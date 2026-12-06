@@ -1,0 +1,22 @@
+{
+  "name": "Word Ladder Solver",
+  "locale": "en",
+  "type": "工具站",
+  "brief": "目标词：首页 word ladder solver（美国月搜 2900，难度 12，前十全是弱站）；内页 /poople-solver 打 poople solver（月搜 5400，难度 25，母词 poople 半年涨到 122 万，热点）。站型：在线工具站，词库和最短路径搜索全在访客浏览器里跑，不花 AI 令牌，免费，靠 AdSense。搜的人要什么：输入两个词马上拿到最短换字路径；Poople 玩家要提示而不是直接剧透。访客会问：会不会剧透当天答案、为什么游戏不收某个词、免费吗、是不是官方。第一页：专门的解题器和答案站，新站 6 个月能排第一。风险：POOPLE 在美国有注册商标（第 21 类）和申请中的第 41 类，所以域名和站名不用 Poople，页面写明非官方、无关联。设计：暖纸方向（参照物：一盒木质拼字牌），记忆点是结果里的字母牌、变化的那个字母高亮；T1 单卡片版式。",
+  "settings": {
+    "icon": {
+      "svg": "/_a/icon.f4d35da7d6.svg",
+      "png512": "/_a/icon-512.dae0bf1169.png",
+      "png192": "/_a/icon-192.80b4e01037.png",
+      "png96": "/_a/icon-96.6f1470baa0.png",
+      "apple": "/_a/icon-180.30dab41eab.png",
+      "ico": "/_a/icon-48.2384edee25.png",
+      "favicon_ico": "/_a/favicon.f174486b0f.ico"
+    },
+    "share_image": {
+      "url": "/_a/share.cde0aa7cab.png",
+      "width": 1200,
+      "height": 630
+    }
+  }
+}

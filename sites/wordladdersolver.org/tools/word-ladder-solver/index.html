@@ -1,0 +1,26 @@
+<form class="solver" data-form novalidate>
+  <div class="field-row">
+    <div class="field">
+      <label class="field-label" for="wl-from">From</label>
+      <input class="word-input" id="wl-from" name="from" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. COLD" aria-describedby="wl-msg">
+    </div>
+    <div class="field">
+      <label class="field-label" for="wl-to">To</label>
+      <input class="word-input" id="wl-to" name="to" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. WARM" aria-describedby="wl-msg">
+    </div>
+  </div>
+  <p class="field-hint">Same length, 3–7 letters.</p>
+  <label class="check"><input type="checkbox" data-common checked> Prefer common words</label>
+  <p class="tool-msg" id="wl-msg" data-msg role="status"></p>
+  <button class="btn" type="submit" data-solve>Solve</button>
+</form>
+<div class="result" data-result hidden>
+  <p class="result-summary" data-summary></p>
+  <ol class="ladder" data-ladder></ol>
+  <p class="result-note" data-note></p>
+  <p class="result-skipped" data-skipped hidden></p>
+  <div class="result-actions">
+    <button class="btn-quiet" type="button" data-another>Another ladder</button>
+    <button class="btn-quiet" type="button" data-unskip hidden>Reset skipped words</button>
+  </div>
+</div>

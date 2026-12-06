@@ -1,0 +1,11 @@
+.ps-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.ps-grid .ps-msg { margin: 0; }
+.ps-grid .ps-msg:empty { display: none; }
+@media (min-width: 641px) {
+  .ps-grid { grid-template-columns: 1fr auto; column-gap: 12px; }
+  .ps-input { grid-column: 1; grid-row: 1; }
+  .ps-btn { grid-column: 2; grid-row: 1; }
+  .ps-check { grid-column: 1 / -1; grid-row: 2; }
+  .ps-msg { grid-column: 1 / -1; grid-row: 3; }
+}
+.ps-grid .ps-check { margin: 0; }

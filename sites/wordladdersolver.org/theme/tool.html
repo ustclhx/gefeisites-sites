@@ -1,0 +1,33 @@
+<article class="sheet">
+  <header class="sheet-head">
+    <h1>{{ page.title }}</h1>
+    {{#if content.tagline}}<p class="tagline">{{ content.tagline }}</p>{{/if}}
+  </header>
+  <section class="workbench" aria-label="{{ tool.title }}">
+    <div data-gf-tool="{{ tool.key }}">{{{ tool.html }}}</div>
+  </section>
+  {{#if content.lede}}<p class="lede lede-after">{{ content.lede }}</p>{{/if}}
+  <div class="ad-slot" aria-hidden="true"></div>
+  <div class="prose">
+    {{{ page.html }}}
+  </div>
+  {{#if content.faq}}
+  <section class="faq" aria-labelledby="faq-title">
+    <h2 id="faq-title">{{ content.faq_title | default "Questions people ask" }}</h2>
+    {{#each content.faq as f}}
+    <details>
+      <summary>{{ f.q }}</summary>
+      <p>{{ f.a }}</p>
+    </details>
+    {{/each}}
+  </section>
+  {{/if}}
+  {{#if content.related}}
+  <aside class="related" aria-labelledby="related-title">
+    <h2 id="related-title">{{ content.related_title | default "More ladder tools" }}</h2>
+    <ul>
+      {{#each content.related as r}}<li><a href="{{ r.href }}">{{ r.label }}</a> <span>{{ r.note }}</span></li>{{/each}}
+    </ul>
+  </aside>
+  {{/if}}
+</article>

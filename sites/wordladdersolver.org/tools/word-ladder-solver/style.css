@@ -1,0 +1,4 @@
+.solver .field { flex: 1 1 140px; }
+.solver .field-hint { color: var(--ink-soft); font-size: 16px; margin: 8px 0 8px; }
+.solver .tool-msg:empty { display: none; }
+.solver .tool-msg { margin: 0 0 16px; }

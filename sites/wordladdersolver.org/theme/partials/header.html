@@ -1,0 +1,9 @@
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="/">{{@icon}}<span>{{ site.name }}</span></a>
+    <nav class="masthead-nav" aria-label="Main">
+      <a href="/"{{#if page.path == "/"}} aria-current="page"{{/if}}>Ladder Solver</a>
+      <a href="/poople-solver"{{#if page.path == "/poople-solver"}} aria-current="page"{{/if}}>Poople Solver</a>
+    </nav>
+  </div>
+</header>

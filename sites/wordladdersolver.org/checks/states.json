@@ -1,0 +1,16 @@
+[
+  { "name": "首页 初始", "path": "/" },
+  { "name": "首页 出结果", "path": "/?from=cold&to=warm" },
+  { "name": "首页 换一条", "path": "/?from=cold&to=warm", "actions": [{ "click": "[data-another]" }] },
+  { "name": "首页 跳过一个词", "path": "/?from=cold&to=warm", "actions": [{ "click": ".rung-word" }] },
+  { "name": "首页 恢复跳过的词", "path": "/?from=cold&to=warm", "actions": [{ "click": ".rung-word" }, { "click": "[data-unskip]" }] },
+  { "name": "首页 取消优先常见词", "path": "/?from=master&to=winter", "actions": [{ "check": ["[data-common]", false] }] },
+  { "name": "首页 7 个字母", "path": "/?from=climber&to=clamber" },
+  { "name": "首页 长度不一致报错", "path": "/", "actions": [{ "fill": ["#wl-from", "cold"] }, { "fill": ["#wl-to", "warmer"] }, { "click": "[data-solve]" }] },
+  { "name": "首页 找不到阶梯", "path": "/", "actions": [{ "fill": ["#wl-from", "zzz"] }, { "fill": ["#wl-to", "eye"] }, { "click": "[data-solve]" }] },
+  { "name": "Poople 初始", "path": "/poople-solver" },
+  { "name": "Poople 提示一步", "path": "/poople-solver?word=love", "actions": [{ "click": "[data-next]" }] },
+  { "name": "Poople 整条", "path": "/poople-solver?word=love", "actions": [{ "click": "[data-all]" }] },
+  { "name": "Poople 报错", "path": "/poople-solver", "actions": [{ "fill": ["#ps-start", "ab"] }, { "click": "[data-solve]" }] },
+  { "name": "关于页", "path": "/about" }
+]

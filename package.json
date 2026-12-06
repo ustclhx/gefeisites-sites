@@ -1,0 +1,21 @@
+{
+  "name": "gefeisites-sites",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "pull": "node scripts/pull.ts",
+    "push": "node scripts/push.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "check:secrets": "node scripts/check-secrets.ts",
+    "check:render": "node shared/checks/render-check.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "playwright": "^1.49.1",
+    "typescript": "^5.9.0"
+  }
+}

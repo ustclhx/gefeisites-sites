@@ -1,0 +1,21 @@
+<form class="solver ps-form" data-form novalidate>
+  <label class="field-label" for="ps-start">Starting word (4 letters)</label>
+  <div class="ps-grid">
+    <input class="word-input ps-input" id="ps-start" name="start" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. LOVE" aria-describedby="ps-msg">
+    <label class="check ps-check"><input type="checkbox" data-common checked> Prefer common words</label>
+    <p class="tool-msg ps-msg" id="ps-msg" data-msg role="status">Loading word list…</p>
+    <button class="btn ps-btn" type="submit" data-solve disabled>Find path to POOP</button>
+  </div>
+</form>
+<div class="result" data-result hidden>
+  <p class="result-summary" data-summary></p>
+  <ol class="ladder" data-ladder></ol>
+  <p class="result-note" data-note></p>
+  <p class="result-skipped" data-skipped hidden></p>
+  <div class="result-actions">
+    <button class="btn-quiet" type="button" data-next>Next step</button>
+    <button class="btn-quiet" type="button" data-all>Show full ladder</button>
+    <button class="btn-quiet" type="button" data-another>Another ladder</button>
+    <button class="btn-quiet" type="button" data-unskip hidden>Reset skipped words</button>
+  </div>
+</div>
