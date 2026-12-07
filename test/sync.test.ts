@@ -64,3 +64,14 @@ test('引擎自己管的站点设置（访问统计）不参与比较', async ()
   assert.deepEqual(withoutEngineManaged({ name: 'x', settings: { comments: 'open', pvuv_site: 'abc', pvuv_ingest_token: '（已配置）' } }), { name: 'x', settings: { comments: 'open' } });
   assert.deepEqual(withoutEngineManaged({ name: 'x' }), { name: 'x' });
 });
+
+test('推页面时 noindex 总是显式传（false 也传），game_id 没写时传空串', async () => {
+  const { pageUpsertArgs } = await import('../scripts/lib/items.ts');
+  const { pick, PAGE_FIELDS } = await import('../scripts/lib/layout.ts');
+  // 仓库页面写着 noindex: false，pick 会丢掉它；推的时候必须补回 false，否则引擎保持原来的 true
+  const meta = pick({ title: 't', noindex: false }, PAGE_FIELDS);
+  const a = pageUpsertArgs('x.com', '/a', { meta, body: 'b' });
+  assert.equal(a.noindex, false);
+  assert.equal(a.game_id, '');
+  assert.equal(pageUpsertArgs('x.com', '/a', { meta: { noindex: true }, body: '' }).noindex, true);
+});
