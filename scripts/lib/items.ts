@@ -144,6 +144,15 @@ function mkdirp(file: string) {
   return file;
 }
 
+/**
+ * page_upsert 的参数。page_upsert 没传的字段保持原样，而 pick 会把 false / 空串当空值丢掉，所以要显式补回：
+ * - 仓库里去掉了绑定的游戏：game_id 传空串，把引擎里的也解开；
+ * - 仓库里取消了不收录（noindex 是 false 或不写）：noindex 传 false，不然引擎一直保持不收录（12-06 Neko Arcade 放开收录两次没送到引擎）。
+ */
+export function pageUpsertArgs(domain: string, path: string, p: { meta: Record<string, unknown>; body: string }): Record<string, unknown> {
+  return { site: domain, path, game_id: '', ...p.meta, noindex: p.meta.noindex === true, body: p.body };
+}
+
 /** 把一个条目写到引擎（只到草稿 / 预览，不发布）。返回新建游戏的 id（其余返回 undefined）。 */
 export async function pushItem(domain: string, key: string, v: unknown): Promise<string | undefined> {
   if (key === 'site') {
@@ -152,8 +161,7 @@ export async function pushItem(domain: string, key: string, v: unknown): Promise
   } else if (key.startsWith('theme:')) await call('theme_put', { site: domain, path: key.slice(6), content: String(v) });
   else if (key.startsWith('page:')) {
     const p = v as { meta: Record<string, unknown>; body: string };
-    // page_upsert 没传的字段保持原样：仓库里去掉了绑定的游戏，要显式传空把引擎里的也解开
-    await call('page_upsert', { site: domain, path: key.slice(5), game_id: '', ...p.meta, body: p.body });
+    await call('page_upsert', pageUpsertArgs(domain, key.slice(5), p));
   } else if (key.startsWith('tool:')) await call('site_tool_put', { site: domain, key: key.slice(5), ...(v as object) });
   else if (key.startsWith('game:')) {
     const r = await call<Record<string, unknown>>('game_upsert', { site: domain, ...(v as object) });
