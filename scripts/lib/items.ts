@@ -33,8 +33,8 @@ interface ToolFull {
   css?: string;
 }
 
-/** 站点设置里由引擎工具自己写、不归仓库管的键（pvuv_connect 写访问统计；令牌读出来是打码的「（已配置）」，推回去会写坏）：比较和拉取时都忽略 */
-export const ENGINE_MANAGED_SETTINGS = ['pvuv_site', 'pvuv_ingest_token'] as const;
+/** 站点设置里由引擎自己写、不归仓库管的键（pvuv_connect 写访问统计，令牌读出来是打码的「（已配置）」，推回去会写坏；抹掉引擎特征写 stealth_*）：比较和拉取时都忽略。和引擎 src/core/publish.ts 的 RUNTIME_SETTING_KEYS 保持一致 */
+export const ENGINE_MANAGED_SETTINGS = ['pvuv_site', 'pvuv_ingest_token', 'pvuv_proxy_ok', 'stealth_key', 'stealth_since', 'migration', 'ads_txt'] as const;
 export function withoutEngineManaged(site: Record<string, unknown>): Record<string, unknown> {
   const settings = site.settings as Record<string, unknown> | undefined;
   if (!settings) return site;
