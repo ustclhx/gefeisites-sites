@@ -7,37 +7,71 @@ function loadList(name) {
     .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(function (arr) { lists[name] = new Set(arr); return lists[name]; });
 }
+var indexes = new WeakMap();
+function wordId(w) {
+  var id = 0;
+  for (var i = 0; i < w.length; i++) id = id * 26 + w.charCodeAt(i) - 97;
+  return id;
+}
 // every shortest ladder from start to target (up to MAX_ROUTES); words in `skip` are never used as steps
 function shortestRoutes(start, target, set, skip) {
   if (start === target) return [[start]];
-  var dist = new Map([[start, 0]]);
-  var preds = new Map();
-  var frontier = [start];
-  var found = false;
-  while (frontier.length && !found) {
-    var next = [];
-    for (var f = 0; f < frontier.length; f++) {
-      var w = frontier[f];
-      for (var i = 0; i < w.length; i++) {
-        for (var c = 97; c <= 122; c++) {
-          var ch = String.fromCharCode(c);
-          if (ch === w[i]) continue;
-          var n = w.slice(0, i) + ch + w.slice(i + 1);
-          if (!set.has(n) || (skip.has(n) && n !== target)) continue;
-          if (!dist.has(n)) {
-            dist.set(n, dist.get(w) + 1);
-            preds.set(n, [w]);
-            next.push(n);
-            if (n === target) found = true;
-          } else if (dist.get(n) === dist.get(w) + 1) {
-            preds.get(n).push(w);
-          }
-        }
+  if (!set.has(target)) return [];
+
+  // Words in each list have equal length. Changing one base-26 digit avoids
+  // constructing a string for every possible spelling at every step.
+  var index = indexes.get(set);
+  if (!index) {
+    index = new Map();
+    for (var word of set) index.set(wordId(word), word);
+    indexes.set(set, index);
+  }
+  function neighbors(w) {
+    var words = [], id = wordId(w), place = 26 ** (w.length - 1);
+    for (var i = 0; i < w.length; i++, place /= 26) {
+      var base = id - (w.charCodeAt(i) - 97) * place;
+      for (var c = 0; c < 26; c++) {
+        var n = index.get(base + c * place);
+        if (n && n !== w && (n === target || !skip.has(n))) words.push(n);
       }
     }
-    frontier = next;
+    return words;
   }
-  if (!found) return [];
+
+  var front = [start], back = [target];
+  var df = new Map([[start, 0]]), db = new Map([[target, 0]]);
+  var preds = new Map();
+  function advance(layer, dist, forward, remaining) {
+    var next = [];
+    var depth = dist.get(layer[0]) + 1;
+    for (var w of layer) {
+      for (var n of neighbors(w)) {
+        if (remaining != null && db.get(n) !== remaining) continue;
+        if (!dist.has(n)) {
+          dist.set(n, depth);
+          next.push(n);
+          if (forward) preds.set(n, []);
+        }
+        if (forward && dist.get(n) === depth) preds.get(n).push(w);
+      }
+    }
+    return next;
+  }
+
+  // Grow complete layers, starting forward so even an unlisted start is valid.
+  // At first contact every shortest route crosses the two current layers.
+  while (front.length && back.length) {
+    if (front.length <= back.length) front = advance(front, df, true);
+    else back = advance(back, db, false);
+    var meeting = front.filter(function (w) { return db.has(w); });
+    if (meeting.length) break;
+  }
+  if (!front.length || !back.length) return [];
+
+  // Keep forward discovery order at the cut, then follow only edges that
+  // shorten the distance to target. This preserves ties even at the 12-route cap.
+  front = meeting;
+  for (var d = db.get(front[0]); d > 0; d--) front = advance(front, df, true, d - 1);
   var routes = [];
   (function walk(w, tail) {
     if (routes.length >= MAX_ROUTES) return;
@@ -50,7 +84,11 @@ function shortestRoutes(start, target, set, skip) {
 // try common words first (if asked), fall back to the full list
 function solveWith(start, target, preferCommon, skip) {
   var n = start.length;
-  return Promise.all([loadList('len' + n), preferCommon ? loadList('common' + n) : Promise.resolve(null)]).then(function (sets) {
+  // Paint the search status before running either search, even with cached lists.
+  var painted = new Promise(function (resolve) {
+    requestAnimationFrame(function () { setTimeout(resolve, 0); });
+  });
+  return Promise.all([loadList('len' + n), preferCommon ? loadList('common' + n) : null, painted]).then(function (sets) {
     var full = sets[0];
     var common = sets[1];
     if (!full.has(target)) return { routes: [], targetUnknown: true };
@@ -156,6 +194,7 @@ function solve(raw, keepSkip) {
   if (!keepSkip || start !== lastStart) skip = new Set();
   var revealed = keepSkip && start === lastStart ? shown : 1;
   lastStart = start;
+  say('Searching…', false);
   solveWith(start, TARGET, commonEl.checked, skip).then(function (r) {
     if (!r.routes.length) {
       say(skip.size ? 'No ladder left. Reset skipped words to try again.' : 'No ladder from ' + start.toUpperCase() + ' to POOP in our word list. Check the spelling, or try the general Word Ladder Solver.', true);

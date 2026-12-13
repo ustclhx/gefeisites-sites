@@ -15,14 +15,14 @@
   "page:/poople-solver": "334c7aba75aea5a1",
   "page:/privacy": "050b8b6fb9f7df39",
   "page:/terms": "450e08b922a26b3e",
-  "site": "1fe2a5d1b579afaa",
-  "theme:layout.html": "407238a7efa6c243",
+  "site": "b7927aa106cc0ff1",
+  "theme:layout.html": "25e104ee2b77f564",
   "theme:legal.html": "52195c6b15f3cba1",
   "theme:page.html": "751e355432e63643",
   "theme:partials/footer.html": "64c64141c419524f",
   "theme:partials/header.html": "89673a3a6b6ff844",
-  "theme:style.css": "15e7c48e470cc04c",
+  "theme:style.css": "8166b075d72733bc",
   "theme:tool.html": "6395283fe95a67cb",
-  "tool:poople-solver": "1c6dccce7d2b3e5d",
-  "tool:word-ladder-solver": "c045ac1ea38de4e3"
+  "tool:poople-solver": "593fd31bea5eba8e",
+  "tool:word-ladder-solver": "4ecbbc955d4a16bc"
 }
