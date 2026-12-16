@@ -12,7 +12,7 @@ await call('brand_set', {
   site: domain,
   icon_svg: readFileSync(join(dir, 'icon.svg'), 'utf8'),
   share_svg: readFileSync(join(dir, 'share.svg'), 'utf8'),
-  share_alt: 'Ramadan 2027 suhoor and iftar times for your city: a 30-day table you can print or add to your calendar, under a crescent moon.',
+  share_alt: 'Ramadan 2027 Suhoor and Iftar times for your city: a 30-day table you can print or add to your calendar, under a crescent moon.',
 });
 const site = await call<{ site: { settings: Record<string, unknown> } }>('get_site', { site: domain });
 const s = site.site.settings;
@@ -28,7 +28,7 @@ const out = {
     url: preview.url,
     width: preview.width,
     height: preview.height,
-    alt: 'Printed Ramadan 2027 timetable for New York: 30 rows with suhoor, sunrise, Dhuhr, Asr, iftar, Isha and fast length',
+    alt: 'Printed Ramadan 2027 timetable for New York: 30 rows with Suhoor ends (Fajr), Iftar (Maghrib), fast length, sunrise, Dhuhr, Asr and Isha',
   },
 };
 writeFileSync(join(dir, 'assets.json'), `${JSON.stringify(out, null, 2)}\n`);

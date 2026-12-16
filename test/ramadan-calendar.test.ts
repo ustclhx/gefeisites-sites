@@ -150,3 +150,65 @@ test('首页工具下方的指南 1,200–1,800 词', () => {
   const words = `${body} ${faq}`.replace(/<[^>]+>|\|[\s-|]*\|/g, ' ').match(/[A-Za-z][A-Za-z'’-]*/g) || [];
   assert.ok(words.length >= 1200 && words.length <= 1800, `指南 ${words.length} 词`);
 });
+
+test('分享链接：计算法、晡礼、12/24 写进网址，打开时原样读回；全是默认值时网址保持干净', () => {
+  const base = { city: 'new-york', method: 'isna', madhab: 'shafi', h12: true, defaultMethod: 'isna', defaultMadhab: 'shafi' };
+  // 城市页：默认设置不带参数，城市也不重复写
+  assert.equal(core.shareQuery({ ...base, cityPage: true, guessed: false }), '');
+  // 改过任何一项：三项都写上，收到链接的人不受自己存的偏好影响
+  const q = core.shareQuery({ ...base, method: 'mwl', madhab: 'hanafi', h12: false, cityPage: true, guessed: false });
+  assert.equal(q, '?method=mwl&asr=hanafi&clock=24');
+  assert.deepEqual(core.readQuery(q), { city: '', method: 'mwl', madhab: 'hanafi', clock: '24' });
+  // 首页：选过的城市写进去；只是按时区猜的、又没改设置，就不写
+  const home = core.shareQuery({ ...base, city: 'lahore', method: 'karachi', defaultMethod: 'karachi', madhab: 'hanafi', defaultMadhab: 'hanafi', cityPage: false, guessed: false });
+  assert.equal(home, '?city=lahore');
+  assert.equal(core.shareQuery({ ...base, cityPage: false, guessed: true }), '');
+  assert.equal(core.shareQuery({ ...base, h12: false, cityPage: false, guessed: true }), '?city=new-york&method=isna&asr=shafi&clock=24');
+  assert.deepEqual(core.readQuery('?city=new-york&method=isna&asr=shafi&clock=24'), { city: 'new-york', method: 'isna', madhab: 'shafi', clock: '24' });
+  // 乱写的值不认
+  assert.deepEqual(core.readQuery('?method=xyz&asr=maliki&clock=13'), { city: '', method: '', madhab: '', clock: '' });
+});
+
+/** 访客能看到的文字：模板、手写页面、内容源和生成的页面 */
+function visibleTexts(): [string, string][] {
+  const out: [string, string][] = [];
+  const walk = (dir: string) => {
+    for (const e of readdirSync(join(SITE, dir), { withFileTypes: true })) {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (/\.(md|html|json)$/.test(e.name) && !/assets\.json|cities\.json|tool\.json/.test(e.name)) out.push([rel(p), readFileSync(join(SITE, p), 'utf8')]);
+    }
+  };
+  for (const d of ['theme', 'pages', 'src/content', 'tools']) walk(d);
+  out.push([rel('src/app.js'), readFileSync(join(SITE, 'src/app.js'), 'utf8')]);
+  return out;
+}
+
+test('文案口径：城市数全站一个数；学派名大写；不露时区代码；斋月结束看的是 Shawwal 新月牙', () => {
+  const { list } = await_cities();
+  const want = `${Math.floor(list / 10) * 10}+`;
+  const bad: string[] = [];
+  for (const [f, text] of visibleTexts()) {
+    for (const m of text.matchAll(/(?:more than |over )?(\d{3})\+?(?= (?:built-in |other )?cities)/g))
+      if (m[0] !== want) bad.push(`${f}：城市数写成「${m[0]}」，全站统一写「${want}」（build.ts 的 cityCountLabel）`);
+    for (const m of text.matchAll(/(?<!['"\w])(shafi'i|maliki|hanbali|hanafi)(?!['"\w])/g)) bad.push(`${f}：学派名「${m[1]}」要首字母大写`);
+    for (const m of text.matchAll(/\b(?:America|Europe|Asia|Australia|Africa)\/[A-Z]\w+/g)) bad.push(`${f}：给读者看的文字里有时区代码「${m[0]}」，改用 core.tzLabel（如 New York local time (EST)）`);
+    if (/new moon is not (?:seen|sighted)/i.test(text)) bad.push(`${f}：第 30 天看的是 Shawwal crescent（新月牙），不是天文上看不见的 new moon`);
+    if (/\{\{\s*year\s*\}\}/.test(text)) bad.push(`${f}：{{ year }} 是渲染当天的年份，页脚年份用 {{ site.data.copyright_year }}（brand.json）`);
+  }
+  assert.deepEqual(bad, []);
+});
+function await_cities() {
+  return { list: (JSON.parse(readFileSync(join(SITE, 'src/cities.json'), 'utf8')) as { cities: unknown[] }).cities.length };
+}
+
+test('关于页写的 adhan 版本和实际打进脚本的一致；城市显示名不重名', async () => {
+  const { ADHAN_VERSION } = await import('../sites/ramadan-calendar/build/load.ts');
+  assert.match(readFileSync(join(SITE, 'pages/about.md'), 'utf8'), new RegExp(`version ${ADHAN_VERSION.replace(/\./g, '\\.')}, MIT License`), '关于页的 adhan 版本过期了');
+  const d = JSON.parse(readFileSync(join(SITE, 'src/cities.json'), 'utf8')) as { countries: [string, string][]; cities: [string, string, number][] };
+  const labels = d.cities.map(([name, region, ci]) => core.cityLabel(name, region, d.countries[ci][0], d.countries[ci][1]));
+  assert.equal(new Set(labels).size, labels.length, '有两个城市显示名一样，搜索时分不清');
+  assert.equal(core.cityLabel('New York', 'New York', 'US', 'United States'), 'New York, NY, USA');
+  assert.equal(core.cityLabel('London', 'England', 'GB', 'United Kingdom'), 'London, UK');
+  assert.equal(core.tzLabel('New York', 'America/New_York', 'US'), 'New York local time (EST)');
+});

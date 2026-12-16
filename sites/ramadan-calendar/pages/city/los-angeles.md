@@ -1,7 +1,7 @@
 ---
 {
   "title": "Ramadan 2027 Los Angeles: Suhoor & Iftar Timetable",
-  "description": "Ramadan 2027 in Los Angeles: suhoor and iftar times for all 30 days (ISNA). Day 1, Feb 8: suhoor ends 5:34 AM, iftar 5:30 PM. Print or add to calendar.",
+  "description": "Ramadan 2027 in Los Angeles: Suhoor and Iftar times for all 30 days (ISNA). Day 1, Feb 8: Suhoor ends 5:34 AM, Iftar 5:30 PM. Print or add to calendar.",
   "kind": "tool",
   "tool": "ramadan-times",
   "status": "ready",
@@ -17,14 +17,16 @@
     "city": {
       "id": "los-angeles",
       "name": "Los Angeles",
-      "label": "Los Angeles, California, United States",
-      "tz_label": "America/Los Angeles",
+      "label": "Los Angeles, CA, USA",
+      "tz_label": "Los Angeles local time (PST)",
+      "first_fajr": "5:34 AM, Mon, Feb 8",
       "method_label": "ISNA (North America) · Fajr 15°, Isha 15° · Standard Asr (Shafi'i, Maliki, Hanbali)"
     },
     "rows": [
       {
         "day": 1,
-        "date": "Mon, Feb 8",
+        "wd": "Mon",
+        "md": "Feb 8",
         "fajr": "5:34 AM",
         "sunrise": "6:44 AM",
         "dhuhr": "12:08 PM",
@@ -35,7 +37,8 @@
       },
       {
         "day": 2,
-        "date": "Tue, Feb 9",
+        "wd": "Tue",
+        "md": "Feb 9",
         "fajr": "5:33 AM",
         "sunrise": "6:44 AM",
         "dhuhr": "12:08 PM",
@@ -46,7 +49,8 @@
       },
       {
         "day": 3,
-        "date": "Wed, Feb 10",
+        "wd": "Wed",
+        "md": "Feb 10",
         "fajr": "5:33 AM",
         "sunrise": "6:43 AM",
         "dhuhr": "12:08 PM",
@@ -57,7 +61,8 @@
       },
       {
         "day": 4,
-        "date": "Thu, Feb 11",
+        "wd": "Thu",
+        "md": "Feb 11",
         "fajr": "5:32 AM",
         "sunrise": "6:42 AM",
         "dhuhr": "12:08 PM",
@@ -68,7 +73,8 @@
       },
       {
         "day": 5,
-        "date": "Fri, Feb 12",
+        "wd": "Fri",
+        "md": "Feb 12",
         "fajr": "5:31 AM",
         "sunrise": "6:41 AM",
         "dhuhr": "12:08 PM",
@@ -79,7 +85,8 @@
       },
       {
         "day": 6,
-        "date": "Sat, Feb 13",
+        "wd": "Sat",
+        "md": "Feb 13",
         "fajr": "5:30 AM",
         "sunrise": "6:40 AM",
         "dhuhr": "12:08 PM",
@@ -90,7 +97,8 @@
       },
       {
         "day": 7,
-        "date": "Sun, Feb 14",
+        "wd": "Sun",
+        "md": "Feb 14",
         "fajr": "5:29 AM",
         "sunrise": "6:39 AM",
         "dhuhr": "12:08 PM",
@@ -101,7 +109,8 @@
       },
       {
         "day": 8,
-        "date": "Mon, Feb 15",
+        "wd": "Mon",
+        "md": "Feb 15",
         "fajr": "5:28 AM",
         "sunrise": "6:38 AM",
         "dhuhr": "12:08 PM",
@@ -112,7 +121,8 @@
       },
       {
         "day": 9,
-        "date": "Tue, Feb 16",
+        "wd": "Tue",
+        "md": "Feb 16",
         "fajr": "5:27 AM",
         "sunrise": "6:37 AM",
         "dhuhr": "12:08 PM",
@@ -123,7 +133,8 @@
       },
       {
         "day": 10,
-        "date": "Wed, Feb 17",
+        "wd": "Wed",
+        "md": "Feb 17",
         "fajr": "5:26 AM",
         "sunrise": "6:36 AM",
         "dhuhr": "12:08 PM",
@@ -134,7 +145,8 @@
       },
       {
         "day": 11,
-        "date": "Thu, Feb 18",
+        "wd": "Thu",
+        "md": "Feb 18",
         "fajr": "5:25 AM",
         "sunrise": "6:35 AM",
         "dhuhr": "12:08 PM",
@@ -145,7 +157,8 @@
       },
       {
         "day": 12,
-        "date": "Fri, Feb 19",
+        "wd": "Fri",
+        "md": "Feb 19",
         "fajr": "5:24 AM",
         "sunrise": "6:33 AM",
         "dhuhr": "12:08 PM",
@@ -156,7 +169,8 @@
       },
       {
         "day": 13,
-        "date": "Sat, Feb 20",
+        "wd": "Sat",
+        "md": "Feb 20",
         "fajr": "5:23 AM",
         "sunrise": "6:32 AM",
         "dhuhr": "12:08 PM",
@@ -167,7 +181,8 @@
       },
       {
         "day": 14,
-        "date": "Sun, Feb 21",
+        "wd": "Sun",
+        "md": "Feb 21",
         "fajr": "5:22 AM",
         "sunrise": "6:31 AM",
         "dhuhr": "12:08 PM",
@@ -178,7 +193,8 @@
       },
       {
         "day": 15,
-        "date": "Mon, Feb 22",
+        "wd": "Mon",
+        "md": "Feb 22",
         "fajr": "5:21 AM",
         "sunrise": "6:30 AM",
         "dhuhr": "12:07 PM",
@@ -189,7 +205,8 @@
       },
       {
         "day": 16,
-        "date": "Tue, Feb 23",
+        "wd": "Tue",
+        "md": "Feb 23",
         "fajr": "5:20 AM",
         "sunrise": "6:29 AM",
         "dhuhr": "12:07 PM",
@@ -200,7 +217,8 @@
       },
       {
         "day": 17,
-        "date": "Wed, Feb 24",
+        "wd": "Wed",
+        "md": "Feb 24",
         "fajr": "5:19 AM",
         "sunrise": "6:28 AM",
         "dhuhr": "12:07 PM",
@@ -211,7 +229,8 @@
       },
       {
         "day": 18,
-        "date": "Thu, Feb 25",
+        "wd": "Thu",
+        "md": "Feb 25",
         "fajr": "5:18 AM",
         "sunrise": "6:27 AM",
         "dhuhr": "12:07 PM",
@@ -222,7 +241,8 @@
       },
       {
         "day": 19,
-        "date": "Fri, Feb 26",
+        "wd": "Fri",
+        "md": "Feb 26",
         "fajr": "5:17 AM",
         "sunrise": "6:25 AM",
         "dhuhr": "12:07 PM",
@@ -233,7 +253,8 @@
       },
       {
         "day": 20,
-        "date": "Sat, Feb 27",
+        "wd": "Sat",
+        "md": "Feb 27",
         "fajr": "5:16 AM",
         "sunrise": "6:24 AM",
         "dhuhr": "12:07 PM",
@@ -244,7 +265,8 @@
       },
       {
         "day": 21,
-        "date": "Sun, Feb 28",
+        "wd": "Sun",
+        "md": "Feb 28",
         "fajr": "5:14 AM",
         "sunrise": "6:23 AM",
         "dhuhr": "12:06 PM",
@@ -255,7 +277,8 @@
       },
       {
         "day": 22,
-        "date": "Mon, Mar 1",
+        "wd": "Mon",
+        "md": "Mar 1",
         "fajr": "5:13 AM",
         "sunrise": "6:22 AM",
         "dhuhr": "12:06 PM",
@@ -266,7 +289,8 @@
       },
       {
         "day": 23,
-        "date": "Tue, Mar 2",
+        "wd": "Tue",
+        "md": "Mar 2",
         "fajr": "5:12 AM",
         "sunrise": "6:20 AM",
         "dhuhr": "12:06 PM",
@@ -277,7 +301,8 @@
       },
       {
         "day": 24,
-        "date": "Wed, Mar 3",
+        "wd": "Wed",
+        "md": "Mar 3",
         "fajr": "5:11 AM",
         "sunrise": "6:19 AM",
         "dhuhr": "12:06 PM",
@@ -288,7 +313,8 @@
       },
       {
         "day": 25,
-        "date": "Thu, Mar 4",
+        "wd": "Thu",
+        "md": "Mar 4",
         "fajr": "5:09 AM",
         "sunrise": "6:18 AM",
         "dhuhr": "12:06 PM",
@@ -299,7 +325,8 @@
       },
       {
         "day": 26,
-        "date": "Fri, Mar 5",
+        "wd": "Fri",
+        "md": "Mar 5",
         "fajr": "5:08 AM",
         "sunrise": "6:17 AM",
         "dhuhr": "12:05 PM",
@@ -310,7 +337,8 @@
       },
       {
         "day": 27,
-        "date": "Sat, Mar 6",
+        "wd": "Sat",
+        "md": "Mar 6",
         "fajr": "5:07 AM",
         "sunrise": "6:15 AM",
         "dhuhr": "12:05 PM",
@@ -321,7 +349,8 @@
       },
       {
         "day": 28,
-        "date": "Sun, Mar 7",
+        "wd": "Sun",
+        "md": "Mar 7",
         "fajr": "5:06 AM",
         "sunrise": "6:14 AM",
         "dhuhr": "12:05 PM",
@@ -332,7 +361,8 @@
       },
       {
         "day": 29,
-        "date": "Mon, Mar 8",
+        "wd": "Mon",
+        "md": "Mar 8",
         "fajr": "5:04 AM",
         "sunrise": "6:13 AM",
         "dhuhr": "12:05 PM",
@@ -344,7 +374,8 @@
       {
         "day": 30,
         "maybe": true,
-        "date": "Tue, Mar 9",
+        "wd": "Tue",
+        "md": "Mar 9",
         "fajr": "5:03 AM",
         "sunrise": "6:12 AM",
         "dhuhr": "12:04 PM",
@@ -357,16 +388,16 @@
     "faq_title": "Ramadan 2027 in Los Angeles: questions",
     "faq": [
       {
-        "q": "What time is iftar in Los Angeles on the first day of Ramadan 2027?",
-        "a": "On Monday, February 8, 2027, iftar (Maghrib) in Los Angeles is at 5:30 PM and suhoor ends at 5:34 AM, using the ISNA (North America) method. The fast lasts 11h 56m."
+        "q": "What time is Iftar in Los Angeles on the first day of Ramadan 2027?",
+        "a": "On Monday, February 8, 2027, Iftar (Maghrib) in Los Angeles is at 5:30 PM and Suhoor ends at 5:34 AM, using the ISNA (North America) method. The fast lasts 11h 56m."
       },
       {
         "q": "How long are the fasts in Los Angeles?",
-        "a": "The first fast in Los Angeles lasts 11h 56m and the last one 12h 53m, so fasts grow by 57 minutes over the month. Times are in America/Los Angeles local time."
+        "a": "The first fast in Los Angeles lasts 11h 56m and the fast on day 29, the last day under the Umm al-Qura calendar, lasts 12h 51m, so fasts grow by 55 minutes over the month. If Ramadan runs 30 days, day 30 lasts 12h 53m. Times are in Los Angeles local time (PST)."
       },
       {
         "q": "Which method does this Los Angeles timetable use?",
-        "a": "ISNA (North America) (Fajr 15°, Isha 15°) with standard Asr (shafi'i, maliki, hanbali). If your mosque uses another method, switch it above; suhoor can move by up to half an hour between methods, iftar hardly at all."
+        "a": "ISNA (North America), using Fajr 15° and Isha 15°, with Standard Asr (Shafi'i, Maliki and Hanbali). If your mosque uses another method, switch it above; Suhoor can move by up to half an hour between methods, Iftar hardly at all."
       }
     ],
     "related_title": "Other city timetables",
@@ -414,24 +445,27 @@
   }
 }
 ---
-Here are the Ramadan 2027 suhoor and iftar times for Los Angeles, California, United States, calculated for all 30 days with the ISNA (North America) method. On the first day, Monday, February 8, 2027, suhoor ends at 5:34 AM and iftar is at 5:30 PM.
+Here are the Ramadan 2027 Suhoor and Iftar times for Los Angeles, CA, USA, calculated for all 30 days with the ISNA (North America) method. Suhoor is the pre-dawn meal, and it must be finished by Fajr; Iftar is the meal that breaks the fast at sunset (Maghrib). On the first day, Monday, February 8, 2027, Suhoor ends at 5:34 AM and Iftar is at 5:30 PM.
 
 ## Ramadan in Los Angeles
 
-Muslims in Los Angeles worship in a wide spread of places, from the Islamic Center of Southern California near Koreatown to large centres in Orange County and the Inland Empire. With so much distance between communities, the same evening can bring different announcements.
+Muslims in Los Angeles worship in a wide spread of places, from the Islamic Center of Southern California near Koreatown to large centers in Orange County and the Inland Empire. With so much distance between communities, the same evening can bring different announcements.
 
 ISNA is the default method for this page. Southern California sits far enough south that the first fast is longer than on the East Coast, and it grows by just under an hour over the month. The table is set for downtown Los Angeles; the coast and the valleys differ by a minute or so.
 
 ## How fasting hours change in Los Angeles
 
-The first fast in Los Angeles lasts 11h 56m and the last one 12h 53m, so fasts grow by 57 minutes over the month. Iftar moves from 5:30 PM on day 1 to 5:56 PM on day 30, while the end of suhoor moves from 5:34 AM to 5:03 AM.
+The first fast in Los Angeles lasts 11h 56m and the fast on day 29, the last day under the Umm al-Qura calendar, lasts 12h 51m, so fasts grow by 55 minutes over the month. Iftar moves from 5:30 PM on day 1 to 5:55 PM on day 29, while the end of Suhoor moves from 5:34 AM to 5:04 AM. If Ramadan runs 30 days, Suhoor on day 30 ends at 5:03 AM and Iftar is at 5:56 PM, a fast of 12h 53m.
 
 | Day | Date | Suhoor ends | Iftar | Fast |
 | --- | --- | --- | --- | --- |
-| 1 | Mon, Feb 8 | 5:34 AM | 5:30 PM | 11h 56m |
-| 8 | Mon, Feb 15 | 5:28 AM | 5:37 PM | 12h 09m |
-| 15 | Mon, Feb 22 | 5:21 AM | 5:43 PM | 12h 22m |
-| 22 | Mon, Mar 1 | 5:13 AM | 5:49 PM | 12h 36m |
-| 29 | Mon, Mar 8 | 5:04 AM | 5:55 PM | 12h 51m |
+| 1 | Mon, Feb 8 | 5:34 AM | 5:30 PM | 11h 56m |
+| 8 | Mon, Feb 15 | 5:28 AM | 5:37 PM | 12h 09m |
+| 15 | Mon, Feb 22 | 5:21 AM | 5:43 PM | 12h 22m |
+| 22 | Mon, Mar 1 | 5:13 AM | 5:49 PM | 12h 36m |
+| 29 | Mon, Mar 8 | 5:04 AM | 5:55 PM | 12h 51m |
+| 30\* | Tue, Mar 9 | 5:03 AM | 5:56 PM | 12h 53m |
 
-Want a different convention? Change the method or the Asr setting above and the whole table recalculates. The [main Ramadan 2027 timetable](/) covers 386+ other cities.
+\* Day 30 is fasted only if the Shawwal crescent is not sighted on the evening of day 29.
+
+Want a different convention? Change the method or the Asr setting above and the whole table recalculates. The [main Ramadan 2027 timetable](/) covers 380+ cities.

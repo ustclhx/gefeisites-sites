@@ -32,6 +32,10 @@ export interface Core {
   formatLongDate(dt: { y: number; m: number; d: number }): string;
   duration(a: Date, b: Date): string;
   zonedMidnight(dt: { y: number; m: number; d: number }, tz: string): number;
+  cityLabel(name: string, region: string, cc: string, country: string): string;
+  tzLabel(cityName: string, tz: string, cc: string): string;
+  shareQuery(s: { city: string; method: string; madhab: string; h12: boolean; defaultMethod: string; defaultMadhab: string; cityPage: boolean; guessed: boolean }): string;
+  readQuery(search: string): { city: string; method: string; madhab: string; clock: string };
   slugify(s: string): string;
   foldLine(line: string): string;
   buildIcs(o: { rows: Row[]; cityName: string; cityId: string; method: string; madhab: string; host: string; siteName: string; now?: Date }): string;

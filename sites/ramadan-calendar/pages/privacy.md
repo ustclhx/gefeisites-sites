@@ -13,9 +13,9 @@ This page explains what happens to your information when you use this Ramadan ti
 
 ## What stays on your device
 
-The city you pick, the calculation method, the Asr setting and the 12- or 24-hour clock are saved in your browser's local storage so the page remembers them next time. They never leave your device and you can clear them by clearing site data in your browser.
+The city you pick, the calculation method, the Asr setting and the 12- or 24-hour clock are saved in your browser's local storage so the page remembers them next time. You can clear them by clearing site data in your browser. When you pick a city or change a setting, they are also added to the page address so you can share the link; like any web address, it reaches our server when someone opens it.
 
-We do not request your location. To suggest a starting city, the page reads the time zone your device is set to (for example America/Chicago) and picks a large city in that zone, all inside your browser.
+We do not request your location. To suggest a starting city, the page reads the time zone your device is set to (for example US Central Time) and picks a large city in that zone, all inside your browser.
 
 Calendar (.ics) files and printed or PDF timetables are created in your browser too. Nothing you download is stored on our side.
 

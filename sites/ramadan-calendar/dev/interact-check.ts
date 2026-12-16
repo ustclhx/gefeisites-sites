@@ -1,4 +1,4 @@
-// 交互自测：按访客的用法点一遍本地站（时区默认城市、搜索、快捷按钮、换方法 / 晡礼 / 12-24 小时、下载 .ics、城市页换城市跳转）。
+// 交互自测：按访客的用法点一遍本地站（时区默认城市、倒计时、搜索、快捷按钮、换方法 / 晡礼 / 12-24 小时、分享链接、下载 .ics、城市页换城市跳转）。
 // 用法：node sites/ramadan-calendar/dev/interact-check.ts [本地地址，默认 http://localhost:5330]
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -23,7 +23,8 @@ const cell = (p: import('playwright').Page, row: number, col: number) => p.locat
 // 1. 访客时区是伦敦：首页默认显示伦敦，不弹定位
 {
   const { ctx, p } = await open('Europe/London');
-  assert.match(await p.locator('#rt-city').inputValue(), /^London, England/);
+  assert.equal(await p.locator('#rt-city').inputValue(), 'London, UK');
+  assert.equal(new URL(p.url()).search, '', '只按时区猜的城市、没改设置：地址栏保持干净');
   assert.match(await p.locator('[data-city-note]').innerText(), /time zone/);
   assert.equal(await cell(p, 1, 3), '5:34 AM');
   ok('伦敦时区的访客打开首页，默认伦敦（MWL），第 1 天封斋结束 5:34 AM');
@@ -34,12 +35,17 @@ const cell = (p: import('playwright').Page, row: number, col: number) => p.locat
   const { ctx, p } = await open('America/New_York');
   assert.match(await p.locator('#rt-city').inputValue(), /^New York/);
   const cd = await p.locator('[data-cd-days]').innerText();
-  assert.ok(Number(cd) > 0, '倒计时天数');
-  ok(`纽约时区默认纽约，倒计时显示 ${cd} 天`);
+  // 倒计时到纽约第 1 天 Fajr（2027-02-08 5:42 AM EST = 10:42 UTC），不是当地午夜
+  const left = (Date.UTC(2027, 1, 8, 10, 42) - Date.now()) / 1000;
+  const shown = Number(cd) * 86400 + Number(await p.locator('[data-cd-hours]').innerText()) * 3600 + Number(await p.locator('[data-cd-mins]').innerText()) * 60;
+  assert.ok(Math.abs(shown - left) < 120, `倒计时 ${shown}s，应为 ${Math.round(left)}s`);
+  assert.equal(await p.locator('[data-cd-label]').innerText(), 'until the first fast begins at Fajr in New York (5:42 AM, Mon, Feb 8)');
+  assert.equal(await p.locator('[data-tz-label]').innerText(), 'Times shown in New York local time (EST)');
+  ok(`纽约时区默认纽约，倒计时到第 1 天 Fajr（5:42 AM）还剩 ${cd} 天，时区写 New York local time (EST)`);
   await p.locator('#rt-city').fill('laho');
   await p.locator('#rt-city-list [role=option]').first().waitFor();
   await p.keyboard.press('Enter');
-  assert.match(await p.locator('#rt-city').inputValue(), /^Lahore, Pakistan/);
+  assert.equal(await p.locator('#rt-city').inputValue(), 'Lahore, Pakistan');
   assert.equal(await p.locator('[data-method]').inputValue(), 'karachi');
   assert.match(p.url(), /\?city=lahore/);
   ok('输入 "laho" 回车选中 Lahore：方法自动换成 Karachi、晡礼 Hanafi，地址栏带 ?city=lahore');
@@ -51,7 +57,23 @@ const cell = (p: import('playwright').Page, row: number, col: number) => p.locat
   await p.locator('[data-method]').selectOption('mwl');
   await p.locator('label:has(input[data-clock][value="24"])').click();
   assert.match(await cell(p, 1, 3), /^\d\d:\d\d$/);
-  ok(`换 MWL、24 小时制：第 1 天封斋结束 ${await cell(p, 1, 3)}`);
+  const lahoreFajr = await cell(p, 1, 3);
+  assert.match(await p.locator('[data-cd-label]').innerText(), new RegExp(`Fajr in Lahore \\(${lahoreFajr}, Mon, Feb 8\\)$`));
+  ok(`换 MWL、24 小时制：第 1 天封斋结束 ${lahoreFajr}，倒计时跟着换成 Lahore 的 Fajr`);
+  const shareUrl = p.url();
+  assert.equal(new URL(shareUrl).search, '?city=lahore&method=mwl&asr=shafi&clock=24');
+  // 收到链接的人：别的时区、没有任何保存的偏好，打开后是同一张表
+  {
+    const other = await open('Australia/Sydney', new URL(shareUrl).pathname + new URL(shareUrl).search);
+    assert.equal(await other.p.locator('#rt-city').inputValue(), 'Lahore, Pakistan');
+    assert.equal(await other.p.locator('[data-method]').inputValue(), 'mwl');
+    assert.ok(await other.p.locator('input[data-asr][value=shafi]').isChecked());
+    assert.ok(await other.p.locator('input[data-clock][value="24"]').isChecked());
+    assert.equal(await cell(other.p, 1, 3), lahoreFajr);
+    assert.equal(await cell(other.p, 1, 8), await cell(p, 1, 8));
+    await other.ctx.close();
+  }
+  ok(`分享链接 ${new URL(shareUrl).search} 在另一台设备（悉尼时区、无偏好）打开：Lahore、MWL、Standard、24h，时刻一致`);
   await p.locator('#rt-city').fill('zzzz');
   assert.match(await p.locator('#rt-city-list').innerText(), /No city matches/);
   await p.keyboard.press('Escape');
@@ -68,7 +90,7 @@ const cell = (p: import('playwright').Page, row: number, col: number) => p.locat
 // 3. 城市页：表是这个城市的；换城市跳到对应城市页 / 首页
 {
   const { ctx, p } = await open('Asia/Tokyo', '/city/houston');
-  assert.match(await p.locator('#rt-city').inputValue(), /^Houston/);
+  assert.equal(await p.locator('#rt-city').inputValue(), 'Houston, TX, USA');
   await p.locator('[data-pick=toronto]').click();
   await p.waitForURL(/\/city\/toronto$/);
   assert.match(await p.locator('h1').innerText(), /Toronto/);
@@ -79,6 +101,24 @@ const cell = (p: import('playwright').Page, row: number, col: number) => p.locat
   await p.waitForURL(/\/\?city=karachi$/);
   assert.match(await p.locator('#rt-city').inputValue(), /^Karachi/);
   ok('城市页里搜索 Karachi（没有单独城市页）→ 跳到首页 /?city=karachi');
+  await ctx.close();
+}
+// 4. 城市页的分享链接：伦敦页切 Hanafi，地址栏带上设置，别人打开也是 Hanafi
+{
+  const { ctx, p } = await open('Europe/London', '/city/london');
+  const std = await cell(p, 1, 8);
+  await p.locator('label:has(input[data-asr][value=hanafi])').click();
+  assert.equal(new URL(p.url()).pathname + new URL(p.url()).search, '/city/london?method=mwl&asr=hanafi&clock=12');
+  const hanafi = await cell(p, 1, 8);
+  const other = await open('America/Chicago', '/city/london?method=mwl&asr=hanafi&clock=12');
+  assert.ok(await other.p.locator('input[data-asr][value=hanafi]').isChecked());
+  assert.equal(await cell(other.p, 1, 8), hanafi);
+  const canonical = await other.p.locator('link[rel=canonical]').getAttribute('href');
+  assert.ok(canonical && !canonical.includes('?'), `规范链接应是干净地址：${canonical}`);
+  await other.ctx.close();
+  await p.locator('label:has(input[data-asr][value=shafi])').click();
+  assert.equal(new URL(p.url()).search, '', '改回默认设置后地址栏恢复干净');
+  ok(`伦敦页切 Hanafi（Asr ${std} → ${hanafi}）：地址栏 /city/london?method=mwl&asr=hanafi&clock=12，别人打开同样是 Hanafi，规范链接仍是 ${canonical}`);
   await ctx.close();
 }
 await browser.close();

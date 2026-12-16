@@ -1,7 +1,7 @@
 ---
 {
   "title": "Ramadan 2027 Dearborn: Suhoor & Iftar Timetable",
-  "description": "Ramadan 2027 in Dearborn: suhoor and iftar times for all 30 days (ISNA). Day 1, Feb 8: suhoor ends 6:20 AM, iftar 5:56 PM. Print or add to calendar.",
+  "description": "Ramadan 2027 in Dearborn: Suhoor and Iftar times for all 30 days (ISNA). Day 1, Feb 8: Suhoor ends 6:20 AM, Iftar 5:56 PM. Print or add to calendar.",
   "kind": "tool",
   "tool": "ramadan-times",
   "status": "ready",
@@ -17,14 +17,16 @@
     "city": {
       "id": "dearborn",
       "name": "Dearborn",
-      "label": "Dearborn, Michigan, United States",
-      "tz_label": "America/Detroit",
+      "label": "Dearborn, MI, USA",
+      "tz_label": "Dearborn local time (EST)",
+      "first_fajr": "6:20 AM, Mon, Feb 8",
       "method_label": "ISNA (North America) · Fajr 15°, Isha 15° · Standard Asr (Shafi'i, Maliki, Hanbali)"
     },
     "rows": [
       {
         "day": 1,
-        "date": "Mon, Feb 8",
+        "wd": "Mon",
+        "md": "Feb 8",
         "fajr": "6:20 AM",
         "sunrise": "7:38 AM",
         "dhuhr": "12:48 PM",
@@ -35,7 +37,8 @@
       },
       {
         "day": 2,
-        "date": "Tue, Feb 9",
+        "wd": "Tue",
+        "md": "Feb 9",
         "fajr": "6:18 AM",
         "sunrise": "7:37 AM",
         "dhuhr": "12:48 PM",
@@ -46,7 +49,8 @@
       },
       {
         "day": 3,
-        "date": "Wed, Feb 10",
+        "wd": "Wed",
+        "md": "Feb 10",
         "fajr": "6:17 AM",
         "sunrise": "7:36 AM",
         "dhuhr": "12:48 PM",
@@ -57,7 +61,8 @@
       },
       {
         "day": 4,
-        "date": "Thu, Feb 11",
+        "wd": "Thu",
+        "md": "Feb 11",
         "fajr": "6:16 AM",
         "sunrise": "7:35 AM",
         "dhuhr": "12:48 PM",
@@ -68,7 +73,8 @@
       },
       {
         "day": 5,
-        "date": "Fri, Feb 12",
+        "wd": "Fri",
+        "md": "Feb 12",
         "fajr": "6:15 AM",
         "sunrise": "7:33 AM",
         "dhuhr": "12:48 PM",
@@ -79,7 +85,8 @@
       },
       {
         "day": 6,
-        "date": "Sat, Feb 13",
+        "wd": "Sat",
+        "md": "Feb 13",
         "fajr": "6:14 AM",
         "sunrise": "7:32 AM",
         "dhuhr": "12:48 PM",
@@ -90,7 +97,8 @@
       },
       {
         "day": 7,
-        "date": "Sun, Feb 14",
+        "wd": "Sun",
+        "md": "Feb 14",
         "fajr": "6:13 AM",
         "sunrise": "7:31 AM",
         "dhuhr": "12:48 PM",
@@ -101,7 +109,8 @@
       },
       {
         "day": 8,
-        "date": "Mon, Feb 15",
+        "wd": "Mon",
+        "md": "Feb 15",
         "fajr": "6:11 AM",
         "sunrise": "7:29 AM",
         "dhuhr": "12:48 PM",
@@ -112,7 +121,8 @@
       },
       {
         "day": 9,
-        "date": "Tue, Feb 16",
+        "wd": "Tue",
+        "md": "Feb 16",
         "fajr": "6:10 AM",
         "sunrise": "7:28 AM",
         "dhuhr": "12:48 PM",
@@ -123,7 +133,8 @@
       },
       {
         "day": 10,
-        "date": "Wed, Feb 17",
+        "wd": "Wed",
+        "md": "Feb 17",
         "fajr": "6:09 AM",
         "sunrise": "7:26 AM",
         "dhuhr": "12:48 PM",
@@ -134,7 +145,8 @@
       },
       {
         "day": 11,
-        "date": "Thu, Feb 18",
+        "wd": "Thu",
+        "md": "Feb 18",
         "fajr": "6:07 AM",
         "sunrise": "7:25 AM",
         "dhuhr": "12:48 PM",
@@ -145,7 +157,8 @@
       },
       {
         "day": 12,
-        "date": "Fri, Feb 19",
+        "wd": "Fri",
+        "md": "Feb 19",
         "fajr": "6:06 AM",
         "sunrise": "7:24 AM",
         "dhuhr": "12:47 PM",
@@ -156,7 +169,8 @@
       },
       {
         "day": 13,
-        "date": "Sat, Feb 20",
+        "wd": "Sat",
+        "md": "Feb 20",
         "fajr": "6:05 AM",
         "sunrise": "7:22 AM",
         "dhuhr": "12:47 PM",
@@ -167,7 +181,8 @@
       },
       {
         "day": 14,
-        "date": "Sun, Feb 21",
+        "wd": "Sun",
+        "md": "Feb 21",
         "fajr": "6:03 AM",
         "sunrise": "7:21 AM",
         "dhuhr": "12:47 PM",
@@ -178,7 +193,8 @@
       },
       {
         "day": 15,
-        "date": "Mon, Feb 22",
+        "wd": "Mon",
+        "md": "Feb 22",
         "fajr": "6:02 AM",
         "sunrise": "7:19 AM",
         "dhuhr": "12:47 PM",
@@ -189,7 +205,8 @@
       },
       {
         "day": 16,
-        "date": "Tue, Feb 23",
+        "wd": "Tue",
+        "md": "Feb 23",
         "fajr": "6:00 AM",
         "sunrise": "7:18 AM",
         "dhuhr": "12:47 PM",
@@ -200,7 +217,8 @@
       },
       {
         "day": 17,
-        "date": "Wed, Feb 24",
+        "wd": "Wed",
+        "md": "Feb 24",
         "fajr": "5:59 AM",
         "sunrise": "7:16 AM",
         "dhuhr": "12:47 PM",
@@ -211,7 +229,8 @@
       },
       {
         "day": 18,
-        "date": "Thu, Feb 25",
+        "wd": "Thu",
+        "md": "Feb 25",
         "fajr": "5:58 AM",
         "sunrise": "7:15 AM",
         "dhuhr": "12:47 PM",
@@ -222,7 +241,8 @@
       },
       {
         "day": 19,
-        "date": "Fri, Feb 26",
+        "wd": "Fri",
+        "md": "Feb 26",
         "fajr": "5:56 AM",
         "sunrise": "7:13 AM",
         "dhuhr": "12:47 PM",
@@ -233,7 +253,8 @@
       },
       {
         "day": 20,
-        "date": "Sat, Feb 27",
+        "wd": "Sat",
+        "md": "Feb 27",
         "fajr": "5:55 AM",
         "sunrise": "7:11 AM",
         "dhuhr": "12:46 PM",
@@ -244,7 +265,8 @@
       },
       {
         "day": 21,
-        "date": "Sun, Feb 28",
+        "wd": "Sun",
+        "md": "Feb 28",
         "fajr": "5:53 AM",
         "sunrise": "7:10 AM",
         "dhuhr": "12:46 PM",
@@ -255,7 +277,8 @@
       },
       {
         "day": 22,
-        "date": "Mon, Mar 1",
+        "wd": "Mon",
+        "md": "Mar 1",
         "fajr": "5:51 AM",
         "sunrise": "7:08 AM",
         "dhuhr": "12:46 PM",
@@ -266,7 +289,8 @@
       },
       {
         "day": 23,
-        "date": "Tue, Mar 2",
+        "wd": "Tue",
+        "md": "Mar 2",
         "fajr": "5:50 AM",
         "sunrise": "7:07 AM",
         "dhuhr": "12:46 PM",
@@ -277,7 +301,8 @@
       },
       {
         "day": 24,
-        "date": "Wed, Mar 3",
+        "wd": "Wed",
+        "md": "Mar 3",
         "fajr": "5:48 AM",
         "sunrise": "7:05 AM",
         "dhuhr": "12:46 PM",
@@ -288,7 +313,8 @@
       },
       {
         "day": 25,
-        "date": "Thu, Mar 4",
+        "wd": "Thu",
+        "md": "Mar 4",
         "fajr": "5:47 AM",
         "sunrise": "7:03 AM",
         "dhuhr": "12:45 PM",
@@ -299,7 +325,8 @@
       },
       {
         "day": 26,
-        "date": "Fri, Mar 5",
+        "wd": "Fri",
+        "md": "Mar 5",
         "fajr": "5:45 AM",
         "sunrise": "7:02 AM",
         "dhuhr": "12:45 PM",
@@ -310,7 +337,8 @@
       },
       {
         "day": 27,
-        "date": "Sat, Mar 6",
+        "wd": "Sat",
+        "md": "Mar 6",
         "fajr": "5:43 AM",
         "sunrise": "7:00 AM",
         "dhuhr": "12:45 PM",
@@ -321,7 +349,8 @@
       },
       {
         "day": 28,
-        "date": "Sun, Mar 7",
+        "wd": "Sun",
+        "md": "Mar 7",
         "fajr": "5:42 AM",
         "sunrise": "6:58 AM",
         "dhuhr": "12:45 PM",
@@ -332,7 +361,8 @@
       },
       {
         "day": 29,
-        "date": "Mon, Mar 8",
+        "wd": "Mon",
+        "md": "Mar 8",
         "fajr": "5:40 AM",
         "sunrise": "6:57 AM",
         "dhuhr": "12:44 PM",
@@ -344,7 +374,8 @@
       {
         "day": 30,
         "maybe": true,
-        "date": "Tue, Mar 9",
+        "wd": "Tue",
+        "md": "Mar 9",
         "fajr": "5:38 AM",
         "sunrise": "6:55 AM",
         "dhuhr": "12:44 PM",
@@ -357,16 +388,16 @@
     "faq_title": "Ramadan 2027 in Dearborn: questions",
     "faq": [
       {
-        "q": "What time is iftar in Dearborn on the first day of Ramadan 2027?",
-        "a": "On Monday, February 8, 2027, iftar (Maghrib) in Dearborn is at 5:56 PM and suhoor ends at 6:20 AM, using the ISNA (North America) method. The fast lasts 11h 36m."
+        "q": "What time is Iftar in Dearborn on the first day of Ramadan 2027?",
+        "a": "On Monday, February 8, 2027, Iftar (Maghrib) in Dearborn is at 5:56 PM and Suhoor ends at 6:20 AM, using the ISNA (North America) method. The fast lasts 11h 36m."
       },
       {
         "q": "How long are the fasts in Dearborn?",
-        "a": "The first fast in Dearborn lasts 11h 36m and the last one 12h 54m, so fasts grow by 1h 18m over the month. Times are in America/Detroit local time."
+        "a": "The first fast in Dearborn lasts 11h 36m and the fast on day 29, the last day under the Umm al-Qura calendar, lasts 12h 51m, so fasts grow by 1h 15m over the month. If Ramadan runs 30 days, day 30 lasts 12h 54m. Times are in Dearborn local time (EST)."
       },
       {
         "q": "Which method does this Dearborn timetable use?",
-        "a": "ISNA (North America) (Fajr 15°, Isha 15°) with standard Asr (shafi'i, maliki, hanbali). If your mosque uses another method, switch it above; suhoor can move by up to half an hour between methods, iftar hardly at all."
+        "a": "ISNA (North America), using Fajr 15° and Isha 15°, with Standard Asr (Shafi'i, Maliki and Hanbali). If your mosque uses another method, switch it above; Suhoor can move by up to half an hour between methods, Iftar hardly at all."
       }
     ],
     "related_title": "Other city timetables",
@@ -414,24 +445,27 @@
   }
 }
 ---
-Here are the Ramadan 2027 suhoor and iftar times for Dearborn, Michigan, United States, calculated for all 30 days with the ISNA (North America) method. On the first day, Monday, February 8, 2027, suhoor ends at 6:20 AM and iftar is at 5:56 PM.
+Here are the Ramadan 2027 Suhoor and Iftar times for Dearborn, MI, USA, calculated for all 30 days with the ISNA (North America) method. Suhoor is the pre-dawn meal, and it must be finished by Fajr; Iftar is the meal that breaks the fast at sunset (Maghrib). On the first day, Monday, February 8, 2027, Suhoor ends at 6:20 AM and Iftar is at 5:56 PM.
 
 ## Ramadan in Dearborn
 
 Dearborn, Michigan, has one of the highest shares of Arab-American residents of any US city and some of the oldest Muslim institutions in the country, including the Islamic Center of America. During Ramadan, Warren Avenue and Michigan Avenue stay busy late into the night.
 
-Local mosques follow different authorities for the start of the month; some follow a calculated calendar and others a sighting, so check with your masjid. ISNA is the default here. Dearborn sits at the western edge of Eastern time, so its iftar comes later on the clock than in New York or Toronto.
+Local mosques follow different authorities for the start of the month; some follow a calendar announced in advance using astronomical criteria and others a sighting, so check with your masjid. ISNA is the default here. Dearborn sits at the western edge of Eastern time, so its Iftar comes later on the clock than in New York or Toronto.
 
 ## How fasting hours change in Dearborn
 
-The first fast in Dearborn lasts 11h 36m and the last one 12h 54m, so fasts grow by 1h 18m over the month. Iftar moves from 5:56 PM on day 1 to 6:32 PM on day 30, while the end of suhoor moves from 6:20 AM to 5:38 AM.
+The first fast in Dearborn lasts 11h 36m and the fast on day 29, the last day under the Umm al-Qura calendar, lasts 12h 51m, so fasts grow by 1h 15m over the month. Iftar moves from 5:56 PM on day 1 to 6:31 PM on day 29, while the end of Suhoor moves from 6:20 AM to 5:40 AM. If Ramadan runs 30 days, Suhoor on day 30 ends at 5:38 AM and Iftar is at 6:32 PM, a fast of 12h 54m.
 
 | Day | Date | Suhoor ends | Iftar | Fast |
 | --- | --- | --- | --- | --- |
-| 1 | Mon, Feb 8 | 6:20 AM | 5:56 PM | 11h 36m |
-| 8 | Mon, Feb 15 | 6:11 AM | 6:05 PM | 11h 54m |
-| 15 | Mon, Feb 22 | 6:02 AM | 6:14 PM | 12h 12m |
-| 22 | Mon, Mar 1 | 5:51 AM | 6:22 PM | 12h 31m |
-| 29 | Mon, Mar 8 | 5:40 AM | 6:31 PM | 12h 51m |
+| 1 | Mon, Feb 8 | 6:20 AM | 5:56 PM | 11h 36m |
+| 8 | Mon, Feb 15 | 6:11 AM | 6:05 PM | 11h 54m |
+| 15 | Mon, Feb 22 | 6:02 AM | 6:14 PM | 12h 12m |
+| 22 | Mon, Mar 1 | 5:51 AM | 6:22 PM | 12h 31m |
+| 29 | Mon, Mar 8 | 5:40 AM | 6:31 PM | 12h 51m |
+| 30\* | Tue, Mar 9 | 5:38 AM | 6:32 PM | 12h 54m |
 
-Want a different convention? Change the method or the Asr setting above and the whole table recalculates. The [main Ramadan 2027 timetable](/) covers 386+ other cities.
+\* Day 30 is fasted only if the Shawwal crescent is not sighted on the evening of day 29.
+
+Want a different convention? Change the method or the Asr setting above and the whole table recalculates. The [main Ramadan 2027 timetable](/) covers 380+ cities.

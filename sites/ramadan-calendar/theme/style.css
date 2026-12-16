@@ -263,6 +263,12 @@ h3 {
   border-radius: 12px;
   background: var(--surface);
 }
+.rt-wd::after {
+  content: ',';
+}
+.swipe-hint {
+  display: none;
+}
 .tt {
   width: 100%;
   border-collapse: collapse;
@@ -399,9 +405,9 @@ h3 {
 .prose th,
 .prose td {
   text-align: left;
+  vertical-align: top;
   padding: 8px 12px;
   border-bottom: 1px solid var(--line);
-  white-space: nowrap;
 }
 .prose th {
   background: var(--surface);
@@ -598,6 +604,37 @@ h3 {
   .sheet {
     padding: 16px;
   }
+  .swipe-hint {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .swipe-hint span {
+    color: var(--accent);
+  }
+  /* weekday above the date: day, date, Suhoor, Iftar and Fast fit a 360px screen */
+  .tt tbody td.rt-date {
+    line-height: 1.15;
+  }
+  .rt-wd {
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .rt-wd::after {
+    content: none;
+  }
+  .table-wrap {
+    /* a soft shadow on the right edge while more columns are hidden; it disappears at the end */
+    background:
+      linear-gradient(to left, var(--surface) 50%, transparent) right center / 32px 100% no-repeat local,
+      linear-gradient(to left, rgba(0, 0, 0, 0.3), transparent) right center / 14px 100% no-repeat scroll,
+      var(--surface);
+  }
   .faq-grid,
   .foot-cols {
     grid-template-columns: minmax(0, 1fr);
@@ -615,7 +652,10 @@ h3 {
   }
   .tt th,
   .tt td {
-    padding: 8px 6px;
+    padding: 8px 4px;
+  }
+  .sheet {
+    padding: 16px 12px;
   }
   .tt tbody td {
     font-size: 16px;

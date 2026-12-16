@@ -1,4 +1,6 @@
 {
   "name": "Ramadan 2027 Calendar",
-  "domain": "ramadan2027.example"
+  "domain": "ramadan2027.example",
+  "contact": "contact@ramadan2027.example",
+  "copyright_year": "2027"
 }

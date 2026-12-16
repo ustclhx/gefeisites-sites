@@ -1,7 +1,7 @@
 ---
 {
-  "title": "About this Ramadan timetable",
-  "description": "Who makes this free Ramadan 2027 timetable, how the suhoor and iftar times are calculated, which data and open-source code it uses, and how to reach us.",
+  "title": "About {{ site.name }}",
+  "description": "Who makes this free Ramadan 2027 timetable, how the Suhoor and Iftar times are calculated, which data and open-source code it uses, and how to reach us.",
   "kind": "page",
   "status": "ready",
   "content": {
@@ -9,21 +9,21 @@
   }
 }
 ---
-This site is a free, independent calculator for Ramadan suhoor and iftar times. It has no sign-up, no paid tier and no app to install: open it, pick a city, and print or save the month.
+This site is a free, independent calculator for Ramadan Suhoor and Iftar times. It has no sign-up, no paid tier and no app to install: open it, pick a city, and print or save the month.
 
 ## How the times are calculated
 
-Prayer times come from the open-source [adhan](https://github.com/batoulapps/adhan-js) library (MIT licence, version noted in the page source), which implements the standard astronomical formulas used by most mosque timetables. You choose the convention: ISNA, Muslim World League, Umm al-Qura, Egyptian General Authority or Karachi, with standard or Hanafi Asr. The calculation runs in your browser and the result is shown in the city's own time zone.
+Prayer times are calculated with the open-source [adhan](https://github.com/batoulapps/adhan-js) library (version 4.4.6, MIT License), which implements the standard astronomical formulas used by most mosque timetables. You choose the convention: ISNA, Muslim World League, Umm al-Qura, Egyptian General Authority or Karachi, with standard or Hanafi Asr. The calculation runs in your browser and the result is shown in the city's own time zone.
 
 We check the output against the PrayTimes reference implementation for sample cities and dates, and the results agree to within a minute or two. Your mosque may still differ slightly, because many mosques add a few minutes of caution or use their own Fajr rule.
 
 ## Dates and moon sighting
 
-The expected start date, Monday, February 8, 2027, and the expected Eid date come from the astronomical new moon and the Umm al-Qura calendar. The real start and end of Ramadan follow the moon sighting and announcements in your community. Please treat every date here as a prediction and confirm it with your mosque.
+The expected start date, Monday, February 8, 2027, and the expected Eid date come from astronomical calculations of the new moon and the Umm al-Qura calendar. The real start and end of Ramadan follow the moon sighting and announcements in your community. Please treat every date here as an estimate and confirm it with your mosque.
 
 ## City data
 
-The built-in list of more than 380 cities, with coordinates and time zones, comes from [GeoNames](https://www.geonames.org/) and is used under the Creative Commons Attribution 4.0 licence. If your city is missing, the nearest large city is usually within a minute or two.
+The built-in list of 380+ cities, with coordinates and time zones, comes from [GeoNames](https://www.geonames.org/) and is used under the Creative Commons Attribution 4.0 License. If your city is missing, the nearest large city is usually within a minute or two.
 
 ## Corrections
 

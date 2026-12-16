@@ -12,6 +12,8 @@ const readJson = <T>(p: string) => JSON.parse(read(p)) as T;
 export interface Brand {
   name: string;
   domain: string;
+  contact: string;
+  copyright_year: string;
 }
 export const brand = (): Brand => readJson<Brand>('brand.json');
 
@@ -55,7 +57,8 @@ export function cities(core: Core): { list: City[]; packed: unknown } {
   return { list, packed };
 }
 
-const label = (c: City) => `${c.name}${c.region ? `, ${c.region}` : ''}, ${c.country}`;
+/** 全站统一的城市数口径：向下取整到十位再加 +（387 → 380+）。手写文案里的「380+ cities」由测试对齐这个数 */
+export const cityCountLabel = (n: number) => `${Math.floor(n / 10) * 10}+`;
 const asrLabel = (m: string) => (m === 'hanafi' ? 'Hanafi Asr' : "Standard Asr (Shafi'i, Maliki, Hanbali)");
 
 interface Table {
@@ -72,7 +75,8 @@ function rowsContent(core: Core, t: Table) {
   return t.rows.map((r) => ({
     day: r.day,
     ...(r.day === 30 ? { maybe: true } : {}),
-    date: core.formatDate(r.date),
+    wd: core.formatDate(r.date).split(', ')[0],
+    md: core.formatDate(r.date).split(', ')[1],
     fajr: t.fmt(r.fajr),
     sunrise: t.fmt(r.sunrise),
     dhuhr: t.fmt(r.dhuhr),
@@ -82,16 +86,21 @@ function rowsContent(core: Core, t: Table) {
     fast: core.duration(r.fajr, r.maghrib),
   }));
 }
+const label = (core: Core, c: City) => core.cityLabel(c.name, c.region, c.cc, c.country);
+const tzLabel = (core: Core, c: City) => core.tzLabel(c.name, c.tz, c.cc);
 function cityContent(core: Core, t: Table) {
   const m = core.METHODS[t.method];
   return {
     id: t.city.id,
     name: t.city.name,
-    label: label(t.city),
-    tz_label: t.city.tz.replace(/_/g, ' '),
+    label: label(core, t.city),
+    tz_label: tzLabel(core, t.city),
+    first_fajr: `${t.fmt(t.rows[0].fajr)}, ${core.formatDate(t.rows[0].date)}`,
     method_label: `${m.label} · ${m.angles} · ${asrLabel(t.madhab)}`,
   };
 }
+/** 正文表格里的时间、时长、日期不在中间断行（表格单元格允许换行，这些值用不换行空格） */
+const nb = (v: string) => v.replace(/ /g, '\u00a0');
 const minutes = (a: Date, b: Date) => Math.round((b.getTime() - a.getTime()) / 60000);
 const hm = (mins: number) => {
   const a = Math.abs(mins);
@@ -113,12 +122,14 @@ function page(meta: Record<string, unknown>, body: string): string {
   return `---\n${JSON.stringify(meta, null, 2)}\n---\n${body.trim()}\n`;
 }
 
-function fastSentence(core: Core, t: Table): string {
+/** 第 29 天是 Umm al-Qura 推算的最后一天；第 30 天只在 29 日晚没看到 Shawwal 新月时才斋，处处带「if」 */
+function fastSentence(core: Core, t: Table, day30 = true): string {
   const first = minutes(t.rows[0].fajr, t.rows[0].maghrib);
-  const last = minutes(t.rows[29].fajr, t.rows[29].maghrib);
-  const diff = last - first;
+  const d29 = minutes(t.rows[28].fajr, t.rows[28].maghrib);
+  const d30 = minutes(t.rows[29].fajr, t.rows[29].maghrib);
+  const diff = d29 - first;
   const way = diff >= 0 ? `grow by ${hm(diff)}` : `shrink by ${hm(diff)}`;
-  return `The first fast in ${t.city.name} lasts ${hm(first)} and the last one ${hm(last)}, so fasts ${way} over the month.`;
+  return `The first fast in ${t.city.name} lasts ${hm(first)} and the fast on day 29, the last day under the Umm al-Qura calendar, lasts ${hm(d29)}, so fasts ${way} over the month.${day30 ? ` If Ramadan runs 30 days, day 30 lasts ${hm(d30)}.` : ''}`;
 }
 
 export function generate(assets: { preview?: { url: string; width: number; height: number; alt: string } } = readAssets()): Map<string, string> {
@@ -141,11 +152,11 @@ export function generate(assets: { preview?: { url: string; width: number; heigh
   const ny = pageCities[0];
   const nyWith = (method: string, madhab = 'shafi') => table(core, ny.city, method, madhab).rows[0];
   const summary = [
-    '| City | Method | Day 1 suhoor ends | Day 1 iftar | First fast | Last fast |',
+    '| City | Method | Day 1 Suhoor ends | Day 1 Iftar | First fast | Day 29 fast |',
     '| --- | --- | --- | --- | --- | --- |',
     ...pageCities.map(
       (t) =>
-        `| [${t.city.name}](/city/${t.city.id}) | ${core.METHODS[t.method].short} | ${t.fmt(t.rows[0].fajr)} | ${t.fmt(t.rows[0].maghrib)} | ${core.duration(t.rows[0].fajr, t.rows[0].maghrib)} | ${core.duration(t.rows[29].fajr, t.rows[29].maghrib)} |`
+        `| [${t.city.name}](/city/${t.city.id}) | ${core.METHODS[t.method].short} | ${nb(t.fmt(t.rows[0].fajr))} | ${nb(t.fmt(t.rows[0].maghrib))} | ${nb(core.duration(t.rows[0].fajr, t.rows[0].maghrib))} | ${nb(core.duration(t.rows[28].fajr, t.rows[28].maghrib))} |`
     ),
   ].join('\n');
   const preview = assets.preview
@@ -166,7 +177,7 @@ export function generate(assets: { preview?: { url: string; width: number; heigh
       {
         title: 'Ramadan 2027: Suhoor & Iftar Calendar for Your City',
         description:
-          'Ramadan 2027 starts around February 8. See suhoor and iftar times for all 30 days in your city, switch ISNA, MWL or Umm al-Qura, then print or save to calendar.',
+          'Ramadan 2027 is expected to begin February 8. Check 30-day Suhoor and Iftar times for your city with ISNA, MWL or Umm al-Qura, then print or save to calendar.',
         kind: 'tool',
         tool: 'ramadan-times',
         status: 'ready',
@@ -180,7 +191,7 @@ export function generate(assets: { preview?: { url: string; width: number; heigh
           faq: readJson<{ q: string; a: string }[]>('src/content/home-faq.json'),
           related_title: 'Ramadan 2027 timetables by city',
           related: related(),
-          tool_jsonld: { applicationCategory: 'LifestyleApplication', name: 'Ramadan 2027 suhoor and iftar timetable' },
+          tool_jsonld: { applicationCategory: 'LifestyleApplication', name: 'Ramadan 2027 Suhoor and Iftar timetable' },
         },
       },
       guide
@@ -193,20 +204,26 @@ export function generate(assets: { preview?: { url: string; width: number; heigh
     const c = t.city;
     const m = core.METHODS[t.method];
     const r0 = t.rows[0];
-    const r29 = t.rows[29];
-    const checkpoints = [0, 7, 14, 21, 28].map((i) => t.rows[i]);
+    const r29 = t.rows[28];
+    const r30 = t.rows[29];
+    const checkpoints = [0, 7, 14, 21, 28, 29].map((i) => t.rows[i]);
     const body = [
-      `Here are the Ramadan 2027 suhoor and iftar times for ${label(c)}, calculated for all 30 days with the ${m.label} method. On the first day, ${core.formatLongDate(r0.date)}, suhoor ends at ${t.fmt(r0.fajr)} and iftar is at ${t.fmt(r0.maghrib)}.`,
+      `Here are the Ramadan 2027 Suhoor and Iftar times for ${label(core, c)}, calculated for all 30 days with the ${m.label} method. Suhoor is the pre-dawn meal, and it must be finished by Fajr; Iftar is the meal that breaks the fast at sunset (Maghrib). On the first day, ${core.formatLongDate(r0.date)}, Suhoor ends at ${t.fmt(r0.fajr)} and Iftar is at ${t.fmt(r0.maghrib)}.`,
       `## Ramadan in ${c.name}`,
       notes[c.id]?.notes ?? '',
       `## How fasting hours change in ${c.name}`,
-      `${fastSentence(core, t)} Iftar moves from ${t.fmt(r0.maghrib)} on day 1 to ${t.fmt(r29.maghrib)} on day 30, while the end of suhoor moves from ${t.fmt(r0.fajr)} to ${t.fmt(r29.fajr)}.`,
-      ['| Day | Date | Suhoor ends | Iftar | Fast |', '| --- | --- | --- | --- | --- |', ...checkpoints.map((r) => `| ${r.day} | ${core.formatDate(r.date)} | ${t.fmt(r.fajr)} | ${t.fmt(r.maghrib)} | ${core.duration(r.fajr, r.maghrib)} |`)].join('\n'),
-      `Want a different convention? Change the method or the Asr setting above and the whole table recalculates. The [main Ramadan 2027 timetable](/) covers ${list.length - 1}+ other cities.`,
+      `${fastSentence(core, t, false)} Iftar moves from ${t.fmt(r0.maghrib)} on day 1 to ${t.fmt(r29.maghrib)} on day 29, while the end of Suhoor moves from ${t.fmt(r0.fajr)} to ${t.fmt(r29.fajr)}. If Ramadan runs 30 days, Suhoor on day 30 ends at ${t.fmt(r30.fajr)} and Iftar is at ${t.fmt(r30.maghrib)}, a fast of ${hm(minutes(r30.fajr, r30.maghrib))}.`,
+      [
+        '| Day | Date | Suhoor ends | Iftar | Fast |',
+        '| --- | --- | --- | --- | --- |',
+        ...checkpoints.map((r) => `| ${r.day}${r.day === 30 ? '\\*' : ''} | ${nb(core.formatDate(r.date))} | ${nb(t.fmt(r.fajr))} | ${nb(t.fmt(r.maghrib))} | ${nb(core.duration(r.fajr, r.maghrib))} |`),
+      ].join('\n'),
+      `\\* Day 30 is fasted only if the Shawwal crescent is not sighted on the evening of day 29.`,
+      `Want a different convention? Change the method or the Asr setting above and the whole table recalculates. The [main Ramadan 2027 timetable](/) covers ${cityCountLabel(list.length)} cities.`,
     ].join('\n\n');
     if (!notes[c.id]) throw new Error(`city-notes.json 缺 ${c.id}`);
     const first = `${t.fmt(r0.fajr)}`;
-    const desc = `Ramadan 2027 in ${c.name}: suhoor and iftar times for all 30 days (${m.short}). Day 1, Feb 8: suhoor ends ${first}, iftar ${t.fmt(r0.maghrib)}. Print or add to calendar.`;
+    const desc = `Ramadan 2027 in ${c.name}: Suhoor and Iftar times for all 30 days (${m.short}). Day 1, Feb 8: Suhoor ends ${first}, Iftar ${t.fmt(r0.maghrib)}. Print or add to calendar.`;
     out.set(
       `pages/city/${c.id}.md`,
       page(
@@ -226,16 +243,16 @@ export function generate(assets: { preview?: { url: string; width: number; heigh
             faq_title: `Ramadan 2027 in ${c.name}: questions`,
             faq: [
               {
-                q: `What time is iftar in ${c.name} on the first day of Ramadan 2027?`,
-                a: `On ${core.formatLongDate(r0.date)}, iftar (Maghrib) in ${c.name} is at ${t.fmt(r0.maghrib)} and suhoor ends at ${t.fmt(r0.fajr)}, using the ${m.label} method. The fast lasts ${core.duration(r0.fajr, r0.maghrib)}.`,
+                q: `What time is Iftar in ${c.name} on the first day of Ramadan 2027?`,
+                a: `On ${core.formatLongDate(r0.date)}, Iftar (Maghrib) in ${c.name} is at ${t.fmt(r0.maghrib)} and Suhoor ends at ${t.fmt(r0.fajr)}, using the ${m.label} method. The fast lasts ${core.duration(r0.fajr, r0.maghrib)}.`,
               },
               {
                 q: `How long are the fasts in ${c.name}?`,
-                a: `${fastSentence(core, t)} Times are in ${c.tz.replace(/_/g, ' ')} local time.`,
+                a: `${fastSentence(core, t)} Times are in ${tzLabel(core, c)}.`,
               },
               {
                 q: `Which method does this ${c.name} timetable use?`,
-                a: `${m.label} (${m.angles}) with ${asrLabel(t.madhab).toLowerCase().replace('asr', 'Asr')}. If your mosque uses another method, switch it above; suhoor can move by up to half an hour between methods, iftar hardly at all.`,
+                a: `${m.label}, using ${m.angles.replace(', ', ' and ')}, with ${t.madhab === 'hanafi' ? 'Hanafi Asr' : "Standard Asr (Shafi'i, Maliki and Hanbali)"}. If your mosque uses another method, switch it above; Suhoor can move by up to half an hour between methods, Iftar hardly at all.`,
               },
             ],
             related_title: 'Other city timetables',
@@ -253,7 +270,7 @@ export function generate(assets: { preview?: { url: string; width: number; heigh
   out.set(
     'tools/ramadan-times/script.js',
     `/* Ramadan timetable tool. Generated by build/build.ts from src/core.js and src/app.js; do not edit by hand.
- * Includes adhan ${ADHAN_VERSION} (https://github.com/batoulapps/adhan-js), MIT licence:
+ * Includes adhan ${ADHAN_VERSION} (https://github.com/batoulapps/adhan-js), MIT License:
 ${license
   .split('\n')
   .map((l) => ` * ${l}`.trimEnd())
@@ -279,7 +296,7 @@ ${read('src/app.js')}`
   const full = [
     `# ${b.name}`,
     '',
-    `> Free Ramadan ${core.START.y} timetable: suhoor (Fajr) and iftar (Maghrib) times for 380+ cities, five calculation methods, printable and exportable to calendar apps.`,
+    `> Free Ramadan ${core.START.y} timetable: Suhoor (Fajr) and Iftar (Maghrib) times for ${cityCountLabel(list.length)} cities, five calculation methods, printable and exportable to calendar apps.`,
     '',
     keyFacts,
     '',
@@ -293,16 +310,16 @@ ${read('src/app.js')}`
     '| Egyptian General Authority | 19.5° | 17.5° | Egypt, Levant, Southeast Asia |',
     '| Karachi | 18° | 18° | Pakistan, India, Bangladesh |',
     '',
-    `## First and last day in major cities (default method, ${core.formatLongDate(core.START)} to ${core.formatLongDate(core.dayDate(29))})`,
+    `## First day and day 29 in major cities (default method, ${core.formatLongDate(core.START)} to ${core.formatLongDate(core.dayDate(28))})`,
     '',
-    '| City | Method | Day 1 suhoor ends | Day 1 iftar | Day 30 suhoor ends | Day 30 iftar |',
+    '| City | Method | Day 1 Suhoor ends | Day 1 Iftar | Day 29 Suhoor ends | Day 29 Iftar |',
     '| --- | --- | --- | --- | --- | --- |',
-    ...pageCities.map((t) => `| [${t.city.name}](/city/${t.city.id}) | ${core.METHODS[t.method].short} | ${t.fmt(t.rows[0].fajr)} | ${t.fmt(t.rows[0].maghrib)} | ${t.fmt(t.rows[29].fajr)} | ${t.fmt(t.rows[29].maghrib)} |`),
+    ...pageCities.map((t) => `| [${t.city.name}](/city/${t.city.id}) | ${core.METHODS[t.method].short} | ${t.fmt(t.rows[0].fajr)} | ${t.fmt(t.rows[0].maghrib)} | ${t.fmt(t.rows[28].fajr)} | ${t.fmt(t.rows[28].maghrib)} |`),
     '',
     '## Notes',
     '',
     '- All times are astronomical estimates in the city’s local time. Many mosques add a few minutes of caution or use their own Fajr rule; follow your mosque.',
-    '- Day 30 is fasted only if the crescent is not seen on the evening of day 29.',
+    '- Day 29 is the last fast under the Umm al-Qura calendar. Day 30 is fasted only if the Shawwal crescent is not sighted on the evening of day 29.',
     '- City coordinates and time zones: GeoNames, CC BY 4.0. Prayer-time formulas: adhan (MIT).',
   ].join('\n');
   const assetSettings = readAssetSettings();
@@ -321,6 +338,8 @@ ${read('src/app.js')}`
           robots_extra: `${bots.map((n) => `User-agent: ${n}`).join('\n')}\nAllow: /`,
           llms_txt_extra: keyFacts,
           llms_full_txt: full,
+          // 模板里的 site.data.contact / site.data.copyright_year：联系邮箱和页脚年份也只在 brand.json 改
+          data: { contact: b.contact, copyright_year: b.copyright_year },
           ...assetSettings,
         },
       },

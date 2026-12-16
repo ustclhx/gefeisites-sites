@@ -10,7 +10,7 @@
           <span class="cd-cell"><b data-cd-mins>--</b><small>min</small></span>
           <span class="cd-cell"><b data-cd-secs>--</b><small>sec</small></span>
         </div>
-        <p class="cd-label" data-cd-label>until the first fast in {{ content.city.name }}</p>
+        <p class="cd-label" data-cd-label>until the first fast begins at Fajr in {{ content.city.name }} ({{ content.city.first_fajr }})</p>
       </div>
       <p class="disclaimer"><strong>Astronomical estimate.</strong> Ramadan begins and ends with the local moon sighting; follow your mosque’s announcement.</p>
     </div>
@@ -24,19 +24,20 @@
         <p class="print-title">Ramadan {{ content.year }} timetable · <span data-city-label>{{ content.city.label }}</span></p>
       </div>
       <h2 id="table-title" class="sheet-title">30-day Ramadan {{ content.year }} timetable for <span data-city-name>{{ content.city.name }}</span></h2>
-      <p class="sheet-meta"><span data-method-label>{{ content.city.method_label }}</span><br><span data-tz-label>Times shown in {{ content.city.tz_label }} local time</span></p>
+      <p class="sheet-meta"><span data-method-label>{{ content.city.method_label }}</span><br><span data-tz-label>Times shown in {{ content.city.tz_label }}</span></p>
+      <p class="swipe-hint" aria-hidden="true">Swipe the table for Sunrise, Dhuhr, Asr and Isha <span>→</span></p>
       <div class="table-wrap" tabindex="0" aria-label="Timetable, scrolls sideways on small screens">
         <table class="tt" data-table>
           <thead>
             <tr><th scope="col">Day</th><th scope="col">Date</th><th scope="col" class="rt-key">Suhoor ends<br><small>Fajr</small></th><th scope="col" class="rt-key">Iftar<br><small>Maghrib</small></th><th scope="col">Fast</th><th scope="col">Sunrise</th><th scope="col">Dhuhr</th><th scope="col">Asr</th><th scope="col">Isha</th></tr>
           </thead>
           <tbody>
-            {{#each content.rows as r}}<tr{{#if r.maybe}} class="is-maybe"{{/if}}><th scope="row"><span class="rt-day">{{ r.day }}{{#if r.maybe}}*{{/if}}</span></th><td class="rt-date">{{ r.date }}</td><td class="rt-key">{{ r.fajr }}</td><td class="rt-key">{{ r.maghrib }}</td><td class="rt-fast">{{ r.fast }}</td><td>{{ r.sunrise }}</td><td>{{ r.dhuhr }}</td><td>{{ r.asr }}</td><td>{{ r.isha }}</td></tr>
+            {{#each content.rows as r}}<tr{{#if r.maybe}} class="is-maybe"{{/if}}><th scope="row"><span class="rt-day">{{ r.day }}{{#if r.maybe}}*{{/if}}</span></th><td class="rt-date"><span class="rt-wd">{{ r.wd }}</span> {{ r.md }}</td><td class="rt-key">{{ r.fajr }}</td><td class="rt-key">{{ r.maghrib }}</td><td class="rt-fast">{{ r.fast }}</td><td>{{ r.sunrise }}</td><td>{{ r.dhuhr }}</td><td>{{ r.asr }}</td><td>{{ r.isha }}</td></tr>
             {{/each}}
           </tbody>
         </table>
       </div>
-      <p class="sheet-foot">* Day 30 is fasted only if the new moon is not seen on the evening of day 29. Under the Umm al-Qura calendar Eid al-Fitr falls on {{ content.eid_long }}. Ramadan 2027 dates are astronomical predictions; the actual start and end follow the local moon sighting and your mosque’s announcement.</p>
+      <p class="sheet-foot">* Day 30 is fasted only if the Shawwal crescent is not sighted on the evening of day 29. Under the Umm al-Qura calendar, Eid al-Fitr falls on {{ content.eid_long }}. Dates and times are astronomical estimates; follow your local moon sighting and your mosque’s announcement.</p>
     </section>
   </div>
 </div>

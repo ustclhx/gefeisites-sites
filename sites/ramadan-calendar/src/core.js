@@ -120,6 +120,59 @@ var RamadanCore = (function (adhan) {
       .replace(/^-+|-+$/g, '');
   }
 
+  // ---- labels people can read ----
+  var REGION_ABBR = {
+    US: { Alabama: 'AL', Alaska: 'AK', Arizona: 'AZ', Arkansas: 'AR', California: 'CA', Colorado: 'CO', Connecticut: 'CT', Delaware: 'DE', 'District of Columbia': 'DC', Florida: 'FL', Georgia: 'GA', Hawaii: 'HI', Idaho: 'ID', Illinois: 'IL', Indiana: 'IN', Iowa: 'IA', Kansas: 'KS', Kentucky: 'KY', Louisiana: 'LA', Maine: 'ME', Maryland: 'MD', Massachusetts: 'MA', Michigan: 'MI', Minnesota: 'MN', Mississippi: 'MS', Missouri: 'MO', Montana: 'MT', Nebraska: 'NE', Nevada: 'NV', 'New Hampshire': 'NH', 'New Jersey': 'NJ', 'New Mexico': 'NM', 'New York': 'NY', 'North Carolina': 'NC', 'North Dakota': 'ND', Ohio: 'OH', Oklahoma: 'OK', Oregon: 'OR', Pennsylvania: 'PA', 'Rhode Island': 'RI', 'South Carolina': 'SC', 'South Dakota': 'SD', Tennessee: 'TN', Texas: 'TX', Utah: 'UT', Vermont: 'VT', Virginia: 'VA', Washington: 'WA', 'West Virginia': 'WV', Wisconsin: 'WI', Wyoming: 'WY' },
+    CA: { Alberta: 'AB', 'British Columbia': 'BC', Manitoba: 'MB', 'New Brunswick': 'NB', 'Newfoundland and Labrador': 'NL', 'Nova Scotia': 'NS', Ontario: 'ON', 'Prince Edward Island': 'PE', Quebec: 'QC', Saskatchewan: 'SK' },
+    AU: { 'Australian Capital Territory': 'ACT', 'New South Wales': 'NSW', 'Northern Territory': 'NT', Queensland: 'QLD', 'South Australia': 'SA', Tasmania: 'TAS', Victoria: 'VIC', 'Western Australia': 'WA' },
+  };
+  var SHORT_COUNTRY = { US: 'USA', GB: 'UK' };
+  /** "New York, NY, USA", "Toronto, ON, Canada", "London, UK", "Lahore, Pakistan". */
+  function cityLabel(name, region, cc, country) {
+    var abbr = REGION_ABBR[cc] && REGION_ABBR[cc][region];
+    if (REGION_ABBR[cc] && region && !abbr) throw new Error('No abbreviation for ' + region + ', ' + cc);
+    return name + (abbr ? ', ' + abbr : '') + ', ' + (SHORT_COUNTRY[cc] || country);
+  }
+  var TZ_LOCALE = { GB: 'en-GB', AU: 'en-AU', CA: 'en-CA', NZ: 'en-NZ' };
+  /** "New York local time (EST)", "Sydney local time (AEDT)", "Lahore local time (GMT+5)", as on the first day of Ramadan. */
+  function tzLabel(cityName, tz, cc) {
+    var at = new Date(zonedMidnight(START, tz) + 12 * 3600000);
+    var parts = new Intl.DateTimeFormat(TZ_LOCALE[cc] || 'en-US', { timeZone: tz, timeZoneName: 'short' }).formatToParts(at);
+    var name = '';
+    for (var i = 0; i < parts.length; i++) if (parts[i].type === 'timeZoneName') name = parts[i].value;
+    name = name.replace(/^(GMT|UTC)[+-]0$/, '$1'); // some browsers say "GMT+0" where Node says "GMT"
+    return cityName + ' local time' + (name ? ' (' + name + ')' : '');
+  }
+
+  // ---- share links: ?city=&method=&asr=&clock= ----
+  /**
+   * Query string for the address bar. Settings are written (all three, so the link does not depend on the
+   * recipient's own saved choices) whenever any of them differs from the city's defaults.
+   * The city is written unless the page itself is that city's page, or it was only guessed from the
+   * time zone and nothing else was changed.
+   * s: { city, method, madhab, h12, defaultMethod, defaultMadhab, cityPage, guessed }
+   */
+  function shareQuery(s) {
+    var custom = s.method !== s.defaultMethod || s.madhab !== s.defaultMadhab || !s.h12;
+    var parts = [];
+    if (!s.cityPage && (custom || !s.guessed)) parts.push('city=' + encodeURIComponent(s.city));
+    if (custom) parts.push('method=' + s.method, 'asr=' + s.madhab, 'clock=' + (s.h12 ? '12' : '24'));
+    return parts.length ? '?' + parts.join('&') : '';
+  }
+  /** Read a share link back; unknown or missing values come back empty. */
+  function readQuery(search) {
+    var p = new URLSearchParams(search);
+    var method = p.get('method') || '';
+    var asr = p.get('asr') || '';
+    var clock = p.get('clock') || '';
+    return {
+      city: p.get('city') || '',
+      method: METHODS[method] ? method : '',
+      madhab: MADHABS[asr] ? asr : '',
+      clock: clock === '12' || clock === '24' ? clock : '',
+    };
+  }
+
   // ---- .ics (RFC 5545) ----
   function icsText(s) {
     return String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
@@ -236,6 +289,10 @@ var RamadanCore = (function (adhan) {
     formatLongDate: formatLongDate,
     duration: duration,
     zonedMidnight: zonedMidnight,
+    cityLabel: cityLabel,
+    tzLabel: tzLabel,
+    shareQuery: shareQuery,
+    readQuery: readQuery,
     slugify: slugify,
     foldLine: foldLine,
     buildIcs: buildIcs,

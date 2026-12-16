@@ -1,15 +1,15 @@
 [
   {
     "q": "What date does Ramadan 2027 start?",
-    "a": "Ramadan 2027 is expected to start on Monday, February 8, 2027, with the first Taraweeh prayer on the evening of Sunday, February 7. The exact day depends on the moon sighting your mosque follows, so a few communities may begin on Tuesday, February 9."
+    "a": "Ramadan 2027 is expected to start on Monday, February 8, 2027, with the first Taraweeh prayer on the evening of Sunday, February 7. The exact day depends on the moon sighting your mosque follows, so some communities may begin on Tuesday, February 9."
   },
   {
     "q": "When is Eid al-Fitr 2027?",
     "a": "Calculated calendars, including Umm al-Qura, place Eid al-Fitr on Tuesday, March 9, 2027. Where Eid waits for an actual crescent sighting it may be Wednesday, March 10, because the moon will be very young on the evening of March 8."
   },
   {
-    "q": "Is the suhoor time the same as Fajr?",
-    "a": "Yes. Suhoor must be finished by the start of Fajr, which is the time in the Suhoor ends column. Some timetables also print an Imsak about ten minutes earlier as a safety margin; stop eating a little before the time shown if you want the same margin."
+    "q": "Is the Suhoor time the same as Fajr?",
+    "a": "Yes. Suhoor, the pre-dawn meal, must be finished by the start of Fajr, which is the time in the Suhoor ends column. Some timetables also print an Imsak about ten minutes earlier as a safety margin; stop eating a little before the time shown if you want the same margin."
   },
   {
     "q": "Why are my mosque's times a few minutes different?",
@@ -17,7 +17,7 @@
   },
   {
     "q": "Do I need to share my location?",
-    "a": "No. To show your Ramadan 2027 times, the page guesses a nearby large city from your device's time zone setting, without asking for location access. You can search for any of the 380+ built-in cities instead."
+    "a": "No. The page picks a nearby large city from your device’s time zone, without asking for location access. You can search for any of the 380+ built-in cities instead."
   },
   {
     "q": "Can I print the Ramadan 2027 calendar?",
@@ -25,7 +25,7 @@
   },
   {
     "q": "How do the calendar reminders work?",
-    "a": "The .ics file adds a suhoor event that ends at Fajr with an alert 15 minutes before, and an iftar event at Maghrib with an alert 10 minutes before, for each of the 30 days. Most calendar apps let you change or silence the alerts afterwards."
+    "a": "The .ics file adds a Suhoor event that ends at Fajr with an alert 15 minutes before, and an Iftar event at Maghrib with an alert 10 minutes before, for each of the 30 days. Most calendar apps let you change or silence the alerts afterwards."
   },
   {
     "q": "Is this an official timetable?",

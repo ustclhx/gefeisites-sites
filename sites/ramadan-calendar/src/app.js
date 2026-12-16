@@ -27,7 +27,7 @@ var cities = D.cities.map(function (c, i) {
 });
 var byId = {};
 cities.forEach(function (c) {
-  c.label = c.name + (c.region ? ', ' + c.region : '') + ', ' + c.country;
+  c.label = C.cityLabel(c.name, c.region, c.cc, c.country);
   c.key = norm(c.name + ' ' + c.region + ' ' + c.country);
   c.nameKey = norm(c.name);
   byId[c.id] = c;
@@ -63,14 +63,14 @@ function savePrefs() {
   }
 }
 
-var params = new URLSearchParams(location.search);
+var shared = C.readQuery(location.search);
 var pageCity = root.getAttribute('data-city');
-var state = { city: null, method: '', madhab: '', h12: prefs.clock !== '24', guessed: false };
+var fixedPage = root.getAttribute('data-fixed') === '1';
+var state = { city: null, method: '', madhab: '', h12: (shared.clock || prefs.clock) !== '24', guessed: false };
 
 function initialCity() {
-  if (pageCity && root.getAttribute('data-fixed') === '1' && byId[pageCity]) return byId[pageCity];
-  var fromUrl = params.get('city');
-  if (fromUrl && byId[fromUrl]) return byId[fromUrl];
+  if (pageCity && fixedPage && byId[pageCity]) return byId[pageCity];
+  if (shared.city && byId[shared.city]) return byId[shared.city];
   if (prefs.city && byId[prefs.city]) return byId[prefs.city];
   // gentle default: the biggest listed city in the visitor's own time zone (no location prompt)
   var tz = '';
@@ -88,14 +88,12 @@ function initialCity() {
 }
 
 function methodFor(city) {
-  var m = params.get('method');
-  if (m && C.METHODS[m]) return m;
+  if (shared.method) return shared.method;
   if (prefs.method && C.METHODS[prefs.method]) return prefs.method;
   return C.defaultMethod(city.cc);
 }
 function madhabFor(city) {
-  var a = params.get('asr');
-  if (a === 'hanafi' || a === 'shafi') return a;
+  if (shared.madhab) return shared.madhab;
   if (prefs.asr === 'hanafi' || prefs.asr === 'shafi') return prefs.asr;
   return C.defaultMadhab(city.cc);
 }
@@ -113,6 +111,12 @@ function todayIndex(city) {
     if (now >= start && now < next) return i;
   }
   return -1;
+}
+
+// "Mon, Feb 8": the weekday sits above the date on phones so the first five columns fit the screen
+function dateCell(dt) {
+  var parts = C.formatDate(dt).split(', ');
+  return '<span class="rt-wd">' + esc(parts[0]) + '</span> ' + esc(parts[1]);
 }
 
 function render() {
@@ -136,7 +140,7 @@ function render() {
     html +=
       '<tr' + (cls.trim() ? ' class="' + cls.trim() + '"' : '') + '>' +
       '<th scope="row"><span class="rt-day">' + r.day + (r.day === 30 ? '*' : '') + '</span></th>' +
-      '<td class="rt-date">' + esc(C.formatDate(r.date)) + '</td>' +
+      '<td class="rt-date">' + dateCell(r.date) + '</td>' +
       '<td class="rt-key">' + t(r.fajr) + '</td>' +
       '<td class="rt-key">' + t(r.maghrib) + '</td>' +
       '<td class="rt-fast">' + C.duration(r.fajr, r.maghrib) + '</td>' +
@@ -160,7 +164,7 @@ function render() {
     el.textContent = m.label + ' · ' + m.angles + ' · ' + asrLabel;
   });
   qa('[data-tz-label]').forEach(function (el) {
-    el.textContent = 'Times shown in ' + city.tz.replace(/_/g, ' ') + ' local time';
+    el.textContent = 'Times shown in ' + C.tzLabel(city.name, city.tz, city.cc);
   });
 
   var idx = today >= 0 ? today : 0;
@@ -185,10 +189,30 @@ function render() {
   var note = q('[data-city-note]');
   note.textContent = state.guessed ? 'Picked from your device’s time zone. Search to change it.' : '';
   msg.textContent = '';
+  syncUrl();
   tick();
 }
 
-// ---- countdown to 1 Ramadan in the chosen city ----
+// The address bar always holds a link that opens these exact times (canonical stays the clean page address).
+function queryFor(city, cityPage) {
+  return C.shareQuery({
+    city: city.id,
+    method: state.method,
+    madhab: state.madhab,
+    h12: state.h12,
+    defaultMethod: C.defaultMethod(city.cc),
+    defaultMadhab: C.defaultMadhab(city.cc),
+    cityPage: cityPage,
+    guessed: state.guessed,
+  });
+}
+function syncUrl() {
+  var query = queryFor(state.city, fixedPage);
+  if (query === location.search || (!query && !location.search)) return;
+  history.replaceState(null, '', location.pathname + query + location.hash);
+}
+
+// ---- countdown to the first Fajr of Ramadan (when the first fast begins) in the chosen city ----
 var cd = {
   days: q('[data-cd-days]'),
   hours: q('[data-cd-hours]'),
@@ -202,7 +226,7 @@ function two(n) {
 }
 function tick() {
   if (!state.city || !cd.box) return;
-  var start = C.zonedMidnight(C.START, state.city.tz);
+  var start = rows.length ? rows[0].fajr.getTime() : C.zonedMidnight(C.START, state.city.tz);
   var end = C.zonedMidnight(C.dayDate(C.DAYS), state.city.tz);
   var now = Date.now();
   if (now < start) {
@@ -211,7 +235,7 @@ function tick() {
     cd.hours.textContent = two(Math.floor((s % 86400) / 3600));
     cd.mins.textContent = two(Math.floor((s % 3600) / 60));
     cd.secs.textContent = two(s % 60);
-    cd.label.textContent = 'until the first fast in ' + state.city.name;
+    cd.label.textContent = 'until the first fast begins at Fajr in ' + state.city.name + ' (' + C.formatTime(rows[0].fajr, state.city.tz, state.h12) + ', ' + C.formatDate(rows[0].date) + ')';
     cd.box.removeAttribute('data-state');
   } else if (now < end) {
     var i = todayIndex(state.city);
@@ -226,10 +250,14 @@ setInterval(tick, 1000);
 
 // ---- choosing a city ----
 function choose(city, how) {
-  if (pageCity && root.getAttribute('data-fixed') === '1' && city.id !== pageCity) {
+  if (pageCity && fixedPage && city.id !== pageCity) {
     prefs.city = city.id;
     savePrefs();
-    location.href = PAGES.indexOf(city.id) >= 0 ? '/city/' + city.id : '/?city=' + encodeURIComponent(city.id);
+    // keep any method / Asr / clock change that came with this page's link
+    state.guessed = false;
+    var page = PAGES.indexOf(city.id) >= 0;
+    var custom = queryFor(state.city, true) !== '';
+    location.href = (page ? '/city/' + city.id : '/') + (custom ? queryFor(city, page) : page ? '' : '?city=' + encodeURIComponent(city.id));
     return;
   }
   state.city = city;
@@ -239,9 +267,6 @@ function choose(city, how) {
   if (how !== 'guess' && how !== 'init') {
     prefs.city = city.id;
     savePrefs();
-    var u = new URL(location.href);
-    u.searchParams.set('city', city.id);
-    history.replaceState(null, '', u.pathname + u.search + u.hash);
   }
   render();
   q('#rt-city').value = city.label;

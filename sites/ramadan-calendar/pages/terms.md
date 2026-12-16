@@ -21,11 +21,11 @@ You may use the timetables for personal and community purposes, including printi
 
 ## Your responsibility
 
-Please check the city, the calculation method and the time zone before relying on a timetable, especially for travel. To the extent the law allows, we are not liable for any loss arising from use of the site, including a missed suhoor or a broken fast.
+Please check the city, the calculation method and the time zone before relying on a timetable, especially for travel. To the extent the law allows, we are not liable for any loss arising from use of the site, including a missed Suhoor or a broken fast.
 
 ## Open-source components
 
-Prayer times are calculated with the adhan library, used under the MIT licence. City data comes from GeoNames under the Creative Commons Attribution 4.0 licence. Their licences apply to those components.
+Prayer times are calculated with the adhan library, used under the MIT License. City data comes from GeoNames under the Creative Commons Attribution 4.0 License. Their licenses apply to those components.
 
 ## Changes
 
