@@ -1,0 +1,26 @@
+{
+  "new-york": {
+    "notes": "New York has one of the most varied Muslim communities in North America, from Bangladeshi and Pakistani neighbourhoods in Queens and Brooklyn to West African, Arab and Bosnian congregations across the five boroughs. Mosques here do not all announce Ramadan on the same evening: some accept the calculated date published by North American councils, others wait for a local sighting or follow Saudi Arabia.\n\nMost local timetables use ISNA angles, which is why this page opens with ISNA. South Asian mosques often print Hanafi Asr times, so switch the Asr setting if that matches your masjid. The times here are for central Manhattan; across the city they differ by only a minute or two."
+  },
+  "london": {
+    "notes": "London's mosques publish their own Ramadan timetables, and they do not all agree on Fajr. In winter the sun stays far enough below the horizon that the Muslim World League angle works, which is why this page uses it, but some mosques prefer a fixed-minute or observation-based Fajr that comes a little later.\n\nThe start of the month is announced by individual mosques and councils; most in London follow either Saudi Arabia or a local or regional sighting, so it is worth checking your own masjid. The table is set for central London. Outer boroughs such as Harrow in the west or Barking in the east sit a minute or so either side."
+  },
+  "chicago": {
+    "notes": "Chicago's Muslim community stretches from the South Side and Devon Avenue to the south-west suburbs around Bridgeview. Many mosques in the region coordinate through the Council of Islamic Organizations of Greater Chicago, though individual congregations still make their own call on the moon.\n\nISNA angles are the usual choice for local timetables and are the default here. Chicago sits on Central time near the eastern edge of the zone, so its sunsets feel early in February; the fasts are short at the start of the month and lengthen by about an hour and a quarter by the end."
+  },
+  "houston": {
+    "notes": "Greater Houston has one of the largest Muslim populations in the American South, with dozens of centres under the Islamic Society of Greater Houston and many independent mosques in suburbs like Sugar Land and Katy.\n\nBecause Houston is far south compared with New York or Chicago, its days are longer in February and its fasts start longer, but they change less over the month. ISNA is the default method here. Houston covers a huge area; from the western suburbs to the east side, prayer times shift by about two minutes."
+  },
+  "toronto": {
+    "notes": "The Greater Toronto Area, including Mississauga, Brampton, Scarborough and Markham, is home to the largest Muslim population in Canada. Congregations span South Asian, Somali, Arab, Afghan and many other communities, and they do not always begin Ramadan on the same day.\n\nISNA angles are the common choice in Canadian mosque timetables and the default here. Mississauga and Brampton are slightly west of downtown, so their times run about a minute later. Canada does not change its clocks until March 14, 2027, after Eid."
+  },
+  "dearborn": {
+    "notes": "Dearborn, Michigan, has one of the highest shares of Arab-American residents of any US city and some of the oldest Muslim institutions in the country, including the Islamic Center of America. During Ramadan, Warren Avenue and Michigan Avenue stay busy late into the night.\n\nLocal mosques follow different authorities for the start of the month; some follow a calculated calendar and others a sighting, so check with your masjid. ISNA is the default here. Dearborn sits at the western edge of Eastern time, so its iftar comes later on the clock than in New York or Toronto."
+  },
+  "los-angeles": {
+    "notes": "Muslims in Los Angeles worship in a wide spread of places, from the Islamic Center of Southern California near Koreatown to large centres in Orange County and the Inland Empire. With so much distance between communities, the same evening can bring different announcements.\n\nISNA is the default method for this page. Southern California sits far enough south that the first fast is longer than on the East Coast, and it grows by just under an hour over the month. The table is set for downtown Los Angeles; the coast and the valleys differ by a minute or so."
+  },
+  "sydney": {
+    "notes": "Sydney's largest Muslim communities are in the western and south-western suburbs, around Lakemba, Auburn, Bankstown and Parramatta, and the Australian National Imams Council issues national announcements for the start of Ramadan. Some mosques follow their own sighting committees.\n\nRamadan 2027 falls in late summer in Australia, so the month starts with long fasts that shorten as autumn approaches. Daylight saving time stays on until April 4, 2027, after Eid. This page uses Muslim World League angles; check whether your mosque prints different Fajr times."
+  }
+}

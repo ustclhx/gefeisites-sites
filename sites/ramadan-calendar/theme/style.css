@@ -1,0 +1,741 @@
+/* Night almanac: a printed Ramadan timetable card under a deep night sky.
+   Pure white page, indigo night band, teal actions, saffron only for the crescent and today's row. */
+:root {
+  --bg: #ffffff;
+  --surface: #f2f4fa;
+  --card: #ffffff;
+  --ink: #161a33;
+  --muted: #4f5775;
+  --line: #d9ddec;
+  --night: #141a3a;
+  --night-2: #1f2753;
+  --on-night: #f6f3ea;
+  --on-night-muted: #c6cbe6;
+  --accent: #0b6b72;
+  --accent-ink: #ffffff;
+  --accent-strong: #08545a;
+  --accent-night: #63d2cd;
+  --saffron: #f2b640;
+  --today: #fff4d6;
+  --today-ink: #4a3300;
+  --shadow: 0 1px 2px rgba(20, 26, 58, 0.06), 0 8px 24px rgba(20, 26, 58, 0.08);
+  --radius: 16px;
+  --font: 'Alegreya Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c0f22;
+    --surface: #1f2753;
+    --card: #141a3a;
+    --ink: #f6f3ea;
+    --muted: #c6cbe6;
+    --line: #2b3260;
+    --night: #0c0f22;
+    --night-2: #141a3a;
+    --accent: #63d2cd;
+    --accent-ink: #141a3a;
+    --accent-strong: #f6f3ea;
+    --today: #4a3300;
+    --today-ink: #fff4d6;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 18px/1.6 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+a:hover {
+  color: var(--accent-strong);
+}
+:focus-visible {
+  outline: 3px solid var(--saffron);
+  outline-offset: 2px;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  margin: 0;
+}
+.skip {
+  position: absolute;
+  left: -9999px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 16px;
+}
+.skip:focus {
+  left: 16px;
+  top: 8px;
+  z-index: 10;
+  background: var(--card);
+  padding: 8px 16px;
+  border-radius: var(--radius);
+}
+
+/* ---- header: centred mark, text links underneath ---- */
+.top {
+  background: var(--night);
+  color: var(--on-night);
+  padding: 16px 16px 0;
+  text-align: center;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--on-night);
+  text-decoration: none;
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: 0.01em;
+  min-height: 44px;
+}
+.brand:hover {
+  color: var(--on-night);
+}
+.brand img {
+  border-radius: 8px;
+}
+.top-nav {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  margin-top: 4px;
+}
+.top-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--on-night-muted);
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 16px;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+}
+.top-nav a:hover,
+.top-nav a[aria-current='page'] {
+  color: var(--on-night);
+  border-bottom-color: var(--saffron);
+}
+
+/* ---- hero: night band with the countdown ---- */
+.hero {
+  background: linear-gradient(180deg, var(--night) 0%, var(--night-2) 100%);
+  color: var(--on-night);
+  padding: 24px 16px 88px;
+}
+.hero-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  text-align: center;
+}
+.eyebrow {
+  display: block;
+  margin: 0 0 12px;
+  color: var(--on-night-muted);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.04em;
+}
+.crescent {
+  display: inline-block;
+  vertical-align: -3px;
+  margin-right: 8px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: inset -5px 2px 0 0 var(--saffron);
+  transform: rotate(-20deg);
+  flex: none;
+}
+.hero h1 {
+  font-size: 48px;
+  font-weight: 800;
+  max-width: 22ch;
+  margin: 0 auto;
+  color: var(--on-night);
+}
+.countdown {
+  margin: 24px auto 0;
+}
+.cd-cells {
+  display: inline-flex;
+  gap: 12px;
+}
+.cd-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 80px;
+  padding: 12px 8px;
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.cd-cell b {
+  font: 500 36px/1.1 var(--mono);
+  color: var(--saffron);
+  font-variant-numeric: tabular-nums;
+}
+.cd-cell small {
+  font-size: 14px;
+  color: var(--on-night-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.countdown[data-state] .cd-cells {
+  display: none;
+}
+.cd-label {
+  margin: 12px 0 0;
+  color: var(--on-night);
+  font-size: 18px;
+}
+.disclaimer {
+  max-width: 640px;
+  margin: 16px auto 0;
+  font-size: 16px;
+  color: var(--on-night-muted);
+}
+.disclaimer strong {
+  color: var(--on-night);
+}
+
+/* ---- split: controls left, live timetable right ---- */
+.split {
+  max-width: 1240px;
+  margin: -64px auto 0;
+  padding: 0 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.controls,
+.sheet {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 24px;
+  min-width: 0;
+}
+.sheet-title {
+  font-size: 22px;
+  font-weight: 800;
+}
+.sheet-meta {
+  margin: 8px 0 16px;
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.sheet-foot {
+  margin: 16px 0 0;
+  font-size: 16px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.table-wrap {
+  overflow-x: auto;
+  border-radius: 12px;
+  background: var(--surface);
+}
+.tt {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.tt th,
+.tt td {
+  padding: 8px 8px;
+  text-align: right;
+}
+.tt thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--muted);
+  vertical-align: bottom;
+  line-height: 1.2;
+  border-bottom: 1px solid var(--line);
+}
+.tt thead th small {
+  font-weight: 400;
+  font-size: 12px;
+}
+.tt thead th:first-child,
+.tt thead th:nth-child(2),
+.tt tbody th {
+  text-align: left;
+}
+.tt tbody td {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 16px;
+}
+.tt tbody td.rt-date {
+  font-family: var(--font);
+  font-size: 16px;
+  text-align: left;
+}
+.tt tbody tr + tr > * {
+  border-top: 1px solid var(--line);
+}
+.tt .rt-fast {
+  border-right: 1px solid var(--line);
+}
+.tt .rt-key {
+  color: var(--ink);
+  font-weight: 700;
+}
+.tt thead .rt-key {
+  color: var(--accent);
+}
+.tt tbody td.rt-key {
+  font-weight: 500;
+  color: var(--accent);
+}
+.rt-day {
+  display: inline-block;
+  min-width: 2ch;
+  font-family: var(--mono);
+  font-weight: 500;
+  font-size: 16px;
+}
+.tt tbody tr.is-today > * {
+  background: var(--today);
+  color: var(--today-ink);
+}
+.tt tbody tr.is-today > th {
+  box-shadow: inset 4px 0 0 var(--saffron);
+}
+.tt tbody tr.is-maybe > * {
+  color: var(--muted);
+}
+.print-head {
+  display: none;
+}
+
+/* ---- the guide below the tool ---- */
+.guide {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 64px 16px;
+}
+.lede {
+  max-width: 70ch;
+  margin: 0 0 32px;
+  font-size: 22px;
+  line-height: 1.5;
+}
+.prose {
+  max-width: 70ch;
+}
+.prose h2,
+.faq h2,
+.related h2 {
+  font-size: 28px;
+  font-weight: 800;
+  margin: 48px 0 16px;
+}
+.prose h2::before,
+.faq h2::before,
+.related h2::before {
+  content: '';
+  display: block;
+  width: 32px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--accent);
+  margin-bottom: 12px;
+}
+.prose h3 {
+  font-size: 22px;
+  font-weight: 700;
+  margin: 32px 0 8px;
+}
+.prose p,
+.prose li {
+  margin: 0 0 16px;
+}
+.prose ul,
+.prose ol {
+  padding-left: 24px;
+}
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0 24px;
+  font-size: 16px;
+  display: block;
+  overflow-x: auto;
+}
+.prose th,
+.prose td {
+  text-align: left;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.prose th {
+  background: var(--surface);
+  font-weight: 700;
+}
+.prose img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  margin: 24px 0;
+}
+.prose code {
+  font-family: var(--mono);
+  font-size: 15px;
+}
+
+.faq-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.faq-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+.faq-card h3 {
+  font-size: 18px;
+  font-weight: 800;
+  margin: 0 0 8px;
+}
+.faq-card p {
+  margin: 0;
+  font-size: 16px;
+}
+
+.city-grid {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.city-grid li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.city-grid a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 800;
+  font-size: 18px;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.city-grid a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+}
+.city-grid a:hover {
+  color: var(--accent);
+}
+.city-meta {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* ---- simple pages ---- */
+.doc {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 48px 16px 64px;
+}
+.doc h1 {
+  font-size: 36px;
+  font-weight: 800;
+  margin-bottom: 16px;
+}
+.doc .prose h2 {
+  font-size: 22px;
+  margin: 32px 0 8px;
+}
+.doc .prose h2::before {
+  display: none;
+}
+.doc-date,
+.doc-contact {
+  color: var(--muted);
+  font-size: 16px;
+}
+.btn-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 24px;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+.btn-link:hover {
+  color: var(--accent-ink);
+  background: var(--accent-strong);
+}
+
+/* ---- footer ---- */
+.foot {
+  background: var(--surface);
+  padding: 48px 16px 32px;
+}
+.foot-cols {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 32px;
+}
+.foot-title {
+  margin: 0 0 8px;
+  font-weight: 800;
+}
+.foot-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+.foot-links a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  font-size: 16px;
+}
+.foot-note {
+  font-size: 14px;
+  color: var(--muted);
+}
+.foot-copy {
+  max-width: 1120px;
+  margin: 24px auto 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* ---- tablets and phones ---- */
+@media (max-width: 900px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .city-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .hero {
+    padding: 24px 16px 80px;
+  }
+  .hero h1 {
+    font-size: 30px;
+  }
+  .cd-cells {
+    gap: 8px;
+  }
+  .cd-cell {
+    min-width: 0;
+    flex: 1;
+    padding: 8px 4px;
+  }
+  .cd-cell b {
+    font-size: 28px;
+  }
+  .split {
+    padding: 0 8px;
+    gap: 16px;
+  }
+  .controls,
+  .sheet {
+    padding: 16px;
+  }
+  .faq-grid,
+  .foot-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .guide {
+    padding: 48px 16px;
+  }
+  .prose h2,
+  .faq h2,
+  .related h2 {
+    font-size: 24px;
+  }
+  .lede {
+    font-size: 20px;
+  }
+  .tt th,
+  .tt td {
+    padding: 8px 6px;
+  }
+  .tt tbody td {
+    font-size: 16px;
+  }
+  .tt tbody th {
+    position: sticky;
+    left: 0;
+    background: var(--surface);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---- print: only a clean 30-day calendar ---- */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  :root {
+    --ink: #000;
+    --muted: #000;
+    --line: rgba(0, 0, 0, 0.3);
+    --surface: #fff;
+    --card: #fff;
+    --accent: #000;
+    --today: #fff;
+    --today-ink: #000;
+  }
+  body {
+    background: #fff;
+    color: #000;
+    font-size: 11pt;
+  }
+  .top,
+  .hero,
+  .controls,
+  .guide,
+  .foot,
+  .skip,
+  .sheet-title {
+    display: none !important;
+  }
+  .split {
+    display: block;
+    margin: 0;
+    padding: 0;
+    max-width: none;
+  }
+  .sheet {
+    box-shadow: none;
+    padding: 0;
+    border-radius: 0;
+    background: #fff;
+  }
+  .print-head {
+    display: block;
+    margin-bottom: 4mm;
+  }
+  .print-site {
+    margin: 0;
+    font-size: 9pt;
+    color: #000;
+  }
+  .print-title {
+    margin: 0;
+    font-size: 16pt;
+    font-weight: 800;
+  }
+  .sheet-meta {
+    margin: 0 0 3mm;
+    font-size: 9pt;
+    color: #000;
+  }
+  .table-wrap {
+    overflow: visible;
+    background: #fff;
+    border-radius: 0;
+  }
+  .tt {
+    font-size: 9pt;
+  }
+  .tt th,
+  .tt td {
+    padding: 0.7mm 2mm;
+    line-height: 1.25;
+  }
+  .tt thead th {
+    position: static;
+    background: #fff;
+    color: #000;
+    font-size: 8.5pt;
+    border-bottom: 1.5pt solid #000;
+  }
+  .tt tbody td,
+  .tt tbody td.rt-date,
+  .rt-day {
+    font-size: 9pt;
+  }
+  .tt tbody tr + tr > * {
+    border-top: 0.5pt solid rgba(0, 0, 0, 0.3);
+  }
+  .tt tbody tr:nth-child(7n) > * {
+    border-bottom: 1pt solid rgba(0, 0, 0, 0.6);
+  }
+  .tt tbody tr.is-today > th {
+    box-shadow: none;
+  }
+  .tt .rt-key,
+  .tt tbody td.rt-key {
+    color: #000;
+    font-weight: 700;
+  }
+  .sheet-foot {
+    font-size: 8.5pt;
+    color: #000;
+    margin-top: 3mm;
+  }
+}

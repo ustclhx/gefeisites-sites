@@ -1,0 +1,25 @@
+{
+  "settings": {
+    "icon": {
+      "svg": "/_a/icon.9e438d8f80.svg",
+      "png512": "/_a/icon-512.f943fbc3a5.png",
+      "png192": "/_a/icon-192.bc8f69b508.png",
+      "png96": "/_a/icon-96.1c87877cda.png",
+      "apple": "/_a/icon-180.d35708a74e.png",
+      "ico": "/_a/icon-48.6da05a6e64.png",
+      "favicon_ico": "/_a/favicon.aeb378571a.ico"
+    },
+    "share_image": {
+      "url": "/_a/share.c47653da6a.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Ramadan 2027 suhoor and iftar times for your city: a 30-day table you can print or add to your calendar, under a crescent moon."
+    }
+  },
+  "preview": {
+    "url": "/_a/ramadan-2027-printable-timetable.023a84b04b.png",
+    "width": 794,
+    "height": 947,
+    "alt": "Printed Ramadan 2027 timetable for New York: 30 rows with suhoor, sunrise, Dhuhr, Asr, iftar, Isha and fast length"
+  }
+}

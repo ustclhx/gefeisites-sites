@@ -1,0 +1,9 @@
+<header class="top">
+  <a class="brand" href="/">{{@icon}}<span>{{ site.name }}</span></a>
+  <nav class="top-nav" aria-label="Main">
+    <a href="/"{{#if page.path == "/"}} aria-current="page"{{/if}}>Timetable</a>
+    <a href="/#cities">City pages</a>
+    <a href="/#methods">Methods</a>
+    <a href="/about"{{#if page.path == "/about"}} aria-current="page"{{/if}}>About</a>
+  </nav>
+</header>

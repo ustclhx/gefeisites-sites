@@ -4,3 +4,6 @@ node_modules/
 !.env.example
 .DS_Store
 .*-tmp.*
+
+# 斋月站还在本地 Demo 阶段：同步记录对应的是本机的本地引擎，不提交；在正式引擎建站后删掉这一行
+sites/ramadan-calendar/.sync.json

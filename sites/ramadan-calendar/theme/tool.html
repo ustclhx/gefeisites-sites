@@ -1,0 +1,71 @@
+<div class="tool" data-gf-tool="{{ tool.key }}" data-city="{{ content.city.id }}" data-fixed="{{ content.fixed }}" data-pages="{{ content.pages }}" data-site="{{ site.name }}">
+  <section class="hero" aria-labelledby="page-title">
+    <div class="hero-inner">
+      <p class="eyebrow"><span class="crescent" aria-hidden="true"></span>1 Ramadan {{ content.hijri }} AH · expected {{ content.start_long }}</p>
+      <h1 id="page-title">{{ content.h1 }}</h1>
+      <div class="countdown" data-countdown>
+        <div class="cd-cells" aria-hidden="true">
+          <span class="cd-cell"><b data-cd-days>--</b><small>days</small></span>
+          <span class="cd-cell"><b data-cd-hours>--</b><small>hours</small></span>
+          <span class="cd-cell"><b data-cd-mins>--</b><small>min</small></span>
+          <span class="cd-cell"><b data-cd-secs>--</b><small>sec</small></span>
+        </div>
+        <p class="cd-label" data-cd-label>until the first fast in {{ content.city.name }}</p>
+      </div>
+      <p class="disclaimer"><strong>Astronomical estimate.</strong> Ramadan begins and ends with the local moon sighting; follow your mosque’s announcement.</p>
+    </div>
+  </section>
+
+  <div class="split">
+    <aside class="controls" aria-label="City and settings">{{{ tool.html }}}</aside>
+    <section class="sheet" aria-labelledby="table-title">
+      <div class="print-head">
+        <p class="print-site">{{ site.name }}</p>
+        <p class="print-title">Ramadan {{ content.year }} timetable · <span data-city-label>{{ content.city.label }}</span></p>
+      </div>
+      <h2 id="table-title" class="sheet-title">30-day Ramadan {{ content.year }} timetable for <span data-city-name>{{ content.city.name }}</span></h2>
+      <p class="sheet-meta"><span data-method-label>{{ content.city.method_label }}</span><br><span data-tz-label>Times shown in {{ content.city.tz_label }} local time</span></p>
+      <div class="table-wrap" tabindex="0" aria-label="Timetable, scrolls sideways on small screens">
+        <table class="tt" data-table>
+          <thead>
+            <tr><th scope="col">Day</th><th scope="col">Date</th><th scope="col" class="rt-key">Suhoor ends<br><small>Fajr</small></th><th scope="col" class="rt-key">Iftar<br><small>Maghrib</small></th><th scope="col">Fast</th><th scope="col">Sunrise</th><th scope="col">Dhuhr</th><th scope="col">Asr</th><th scope="col">Isha</th></tr>
+          </thead>
+          <tbody>
+            {{#each content.rows as r}}<tr{{#if r.maybe}} class="is-maybe"{{/if}}><th scope="row"><span class="rt-day">{{ r.day }}{{#if r.maybe}}*{{/if}}</span></th><td class="rt-date">{{ r.date }}</td><td class="rt-key">{{ r.fajr }}</td><td class="rt-key">{{ r.maghrib }}</td><td class="rt-fast">{{ r.fast }}</td><td>{{ r.sunrise }}</td><td>{{ r.dhuhr }}</td><td>{{ r.asr }}</td><td>{{ r.isha }}</td></tr>
+            {{/each}}
+          </tbody>
+        </table>
+      </div>
+      <p class="sheet-foot">* Day 30 is fasted only if the new moon is not seen on the evening of day 29. Under the Umm al-Qura calendar Eid al-Fitr falls on {{ content.eid_long }}. Ramadan 2027 dates are astronomical predictions; the actual start and end follow the local moon sighting and your mosque’s announcement.</p>
+    </section>
+  </div>
+</div>
+
+<article class="guide">
+  {{#if content.lede}}<p class="lede">{{ content.lede }}</p>{{/if}}
+  <div class="prose">
+    {{{ page.html }}}
+  </div>
+  {{#if content.faq}}
+  <section class="faq" aria-labelledby="faq-title">
+    <h2 id="faq-title">{{ content.faq_title }}</h2>
+    <div class="faq-grid">
+      {{#each content.faq as f}}
+      <div class="faq-card">
+        <h3>{{ f.q }}</h3>
+        <p>{{ f.a }}</p>
+      </div>
+      {{/each}}
+    </div>
+  </section>
+  {{/if}}
+  {{#if content.related}}
+  <nav class="related" id="cities" aria-labelledby="related-title">
+    <h2 id="related-title">{{ content.related_title }}</h2>
+    <ul class="city-grid">
+      {{#each content.related as c}}<li><a href="{{ c.href }}">{{ c.name }}</a><span class="city-meta">Iftar day 1: {{ c.iftar }}</span></li>
+      {{/each}}
+    </ul>
+  </nav>
+  {{/if}}
+</article>
