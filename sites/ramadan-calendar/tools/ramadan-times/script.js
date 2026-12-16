@@ -188,6 +188,20 @@ var RamadanCore = (function (adhan) {
     if (custom) parts.push('method=' + s.method, 'asr=' + s.madhab, 'clock=' + (s.h12 ? '12' : '24'));
     return parts.length ? '?' + parts.join('&') : '';
   }
+  /**
+   * Settings for a city. The method always follows the city's default unless the link names one, so the
+   * table matches the city page's text; Asr school and 12/24-hour clock are personal habits and are
+   * remembered (prefs: { asr, clock } from this device). query: readQuery() result.
+   */
+  function settingsFor(query, prefs, cc) {
+    var asr = MADHABS[prefs.asr] ? prefs.asr : '';
+    var clock = prefs.clock === '12' || prefs.clock === '24' ? prefs.clock : '';
+    return {
+      method: query.method || defaultMethod(cc),
+      madhab: query.madhab || asr || defaultMadhab(cc),
+      h12: (query.clock || clock || '12') === '12',
+    };
+  }
   /** Read a share link back; unknown or missing values come back empty. */
   function readQuery(search) {
     var p = new URLSearchParams(search);
@@ -322,6 +336,7 @@ var RamadanCore = (function (adhan) {
     tzLabel: tzLabel,
     shareQuery: shareQuery,
     readQuery: readQuery,
+    settingsFor: settingsFor,
     slugify: slugify,
     foldLine: foldLine,
     buildIcs: buildIcs,
@@ -383,6 +398,7 @@ function search(text) {
 var prefs = {};
 try {
   prefs = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') || {};
+  delete prefs.method; // older versions remembered the method; it now always follows the city
 } catch (e) {
   prefs = {};
 }
@@ -397,7 +413,7 @@ function savePrefs() {
 var shared = C.readQuery(location.search);
 var pageCity = root.getAttribute('data-city');
 var fixedPage = root.getAttribute('data-fixed') === '1';
-var state = { city: null, method: '', madhab: '', h12: (shared.clock || prefs.clock) !== '24', guessed: false };
+var state = { city: null, method: '', madhab: '', h12: true, guessed: false };
 
 function initialCity() {
   if (pageCity && fixedPage && byId[pageCity]) return byId[pageCity];
@@ -418,16 +434,6 @@ function initialCity() {
   return byId[pageCity] || byId['new-york'] || cities[0];
 }
 
-function methodFor(city) {
-  if (shared.method) return shared.method;
-  if (prefs.method && C.METHODS[prefs.method]) return prefs.method;
-  return C.defaultMethod(city.cc);
-}
-function madhabFor(city) {
-  if (shared.madhab) return shared.madhab;
-  if (prefs.asr === 'hanafi' || prefs.asr === 'shafi') return prefs.asr;
-  return C.defaultMadhab(city.cc);
-}
 
 // ---- rendering ----
 var table = q('[data-table] tbody');
@@ -584,21 +590,22 @@ function choose(city, how) {
   if (pageCity && fixedPage && city.id !== pageCity) {
     prefs.city = city.id;
     savePrefs();
-    // keep any method / Asr / clock change that came with this page's link
-    state.guessed = false;
-    var page = PAGES.indexOf(city.id) >= 0;
-    var custom = queryFor(state.city, true) !== '';
-    location.href = (page ? '/city/' + city.id : '/') + (custom ? queryFor(city, page) : page ? '' : '?city=' + encodeURIComponent(city.id));
+    // the new city opens with its own default method; Asr and clock come from the saved habits
+    location.href = PAGES.indexOf(city.id) >= 0 ? '/city/' + city.id : '/?city=' + encodeURIComponent(city.id);
     return;
   }
-  state.city = city;
-  state.guessed = how === 'guess';
-  state.method = methodFor(city);
-  state.madhab = madhabFor(city);
   if (how !== 'guess' && how !== 'init') {
+    // a link's settings belong to the city it was shared for
+    if (state.city && state.city.id !== city.id) shared = { city: '', method: '', madhab: '', clock: '' };
     prefs.city = city.id;
     savePrefs();
   }
+  state.city = city;
+  state.guessed = how === 'guess';
+  var set = C.settingsFor(shared, prefs, city.cc);
+  state.method = set.method;
+  state.madhab = set.madhab;
+  state.h12 = set.h12;
   render();
   q('#rt-city').value = city.label;
 }
@@ -688,9 +695,8 @@ qa('[data-pick]').forEach(function (b) {
 
 // ---- settings ----
 q('[data-method]').addEventListener('change', function (e) {
+  // not remembered: each city opens with its own default; the address bar carries this choice
   state.method = e.target.value;
-  prefs.method = state.method;
-  savePrefs();
   render();
 });
 qa('[data-asr]').forEach(function (el) {

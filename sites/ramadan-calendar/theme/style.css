@@ -7,6 +7,7 @@
   --ink: #161a33;
   --muted: #4f5775;
   --line: #d9ddec;
+  --field-line: rgba(79, 87, 117, 0.75); /* --muted at 75%: input and toggle borders at least 3:1 against the card */
   --night: #141a3a;
   --night-2: #1f2753;
   --on-night: #f6f3ea;
@@ -32,6 +33,7 @@
     --ink: #f6f3ea;
     --muted: #c6cbe6;
     --line: #2b3260;
+    --field-line: rgba(198, 203, 230, 0.55);
     --night: #0c0f22;
     --night-2: #141a3a;
     --accent: #63d2cd;
@@ -641,6 +643,14 @@ h3 {
   }
   .guide {
     padding: 48px 16px;
+  }
+  .top-nav a {
+    padding: 0 6px;
+  }
+  /* summary tables in the article fit a 360px screen without sideways scrolling */
+  .prose th,
+  .prose td {
+    padding: 8px 4px;
   }
   .prose h2,
   .faq h2,

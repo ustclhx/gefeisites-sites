@@ -152,11 +152,12 @@ export function generate(assets: { preview?: { url: string; width: number; heigh
   const ny = pageCities[0];
   const nyWith = (method: string, madhab = 'shafi') => table(core, ny.city, method, madhab).rows[0];
   const summary = [
-    '| City | Method | Day 1 Suhoor ends | Day 1 Iftar | First fast | Day 29 fast |',
-    '| --- | --- | --- | --- | --- | --- |',
+    // 时长两列紧跟城市：手机窄屏上最先看到的就是要比的数
+    '| City (method) | First fast | Day 29 fast | Day 1 Suhoor ends | Day 1 Iftar |',
+    '| --- | --- | --- | --- | --- |',
     ...pageCities.map(
       (t) =>
-        `| [${t.city.name}](/city/${t.city.id}) | ${core.METHODS[t.method].short} | ${nb(t.fmt(t.rows[0].fajr))} | ${nb(t.fmt(t.rows[0].maghrib))} | ${nb(core.duration(t.rows[0].fajr, t.rows[0].maghrib))} | ${nb(core.duration(t.rows[28].fajr, t.rows[28].maghrib))} |`
+        `| [${t.city.name}](/city/${t.city.id}) (${core.METHODS[t.method].short}) | ${nb(core.duration(t.rows[0].fajr, t.rows[0].maghrib))} | ${nb(core.duration(t.rows[28].fajr, t.rows[28].maghrib))} | ${nb(t.fmt(t.rows[0].fajr))} | ${nb(t.fmt(t.rows[0].maghrib))} |`
     ),
   ].join('\n');
   const preview = assets.preview

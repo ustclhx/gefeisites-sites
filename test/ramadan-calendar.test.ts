@@ -212,3 +212,27 @@ test('关于页写的 adhan 版本和实际打进脚本的一致；城市显示�
   assert.equal(core.cityLabel('London', 'England', 'GB', 'United Kingdom'), 'London, UK');
   assert.equal(core.tzLabel('New York', 'America/New_York', 'US'), 'New York local time (EST)');
 });
+
+test('计算法跟城市走：本机记住的旧方法不盖掉城市默认，只有网址里的 method= 才算；晡礼和 12/24 记住', () => {
+  const none = core.readQuery('');
+  // 1. 本机存过 ISNA（旧版本会存），首页点 London：仍是伦敦默认 MWL，和城市页正文一致
+  assert.equal(core.settingsFor(none, { method: 'isna' }, 'GB').method, 'mwl');
+  // 2. 直接打开不带参数的 /city/london：同上
+  assert.deepEqual(core.settingsFor(none, { method: 'isna', asr: 'hanafi', clock: '24' }, 'GB'), { method: 'mwl', madhab: 'hanafi', h12: false });
+  // 3. 网址显式带 method=isna：用网址的
+  assert.equal(core.settingsFor(core.readQuery('?method=isna'), { method: 'mwl' }, 'GB').method, 'isna');
+  // 网址里的晡礼和 12/24 也比本机习惯优先
+  assert.deepEqual(core.settingsFor(core.readQuery('?asr=shafi&clock=12'), { asr: 'hanafi', clock: '24' }, 'PK'), { method: 'karachi', madhab: 'shafi', h12: true });
+  // 什么都没有：城市默认（巴基斯坦 Karachi + Hanafi）、12 小时
+  assert.deepEqual(core.settingsFor(none, {}, 'PK'), { method: 'karachi', madhab: 'hanafi', h12: true });
+  // 城市页正文写的方法和表格打开时用的方法是同一个
+  for (const [p, text] of generate()) {
+    if (!p.startsWith('pages/city/')) continue;
+    const meta = JSON.parse(text.split('\n---\n')[0].replace(/^---\n/, '')) as { content: { city: { method_label: string } } };
+    const id = p.slice('pages/city/'.length, -3);
+    const d = JSON.parse(readFileSync(join(SITE, 'src/cities.json'), 'utf8')) as { countries: [string, string][]; cities: [string, string, number][] };
+    const row = d.cities.find(([name]) => core.slugify(name) === id)!;
+    const m = core.settingsFor(none, { method: 'isna' }, d.countries[row[2]][0]).method;
+    assert.ok(meta.content.city.method_label.startsWith(core.METHODS[m].label), `${p}：正文 ${meta.content.city.method_label}，打开时算的是 ${m}`);
+  }
+});

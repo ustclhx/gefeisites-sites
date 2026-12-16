@@ -10,8 +10,9 @@ const errors: string[] = [];
 const steps: string[] = [];
 const ok = (s: string) => steps.push(`✔ ${s}`);
 
-async function open(tz: string, path = '/') {
+async function open(tz: string, path = '/', prefs?: Record<string, string>) {
   const ctx = await browser.newContext({ timezoneId: tz, acceptDownloads: true, viewport: { width: 1280, height: 900 } });
+  if (prefs) await ctx.addInitScript((v) => localStorage.setItem('rt-prefs', v), JSON.stringify(prefs));
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errors.push(`${tz} ${path}: ${e.message}`));
   p.on('console', (m) => m.type() === 'error' && errors.push(`${tz} ${path}: ${m.text()}`));
@@ -79,7 +80,7 @@ const cell = (p: import('playwright').Page, row: number, col: number) => p.locat
   await p.keyboard.press('Escape');
   ok('搜不到的城市给出提示');
   await p.locator('[data-pick=sydney]').click();
-  assert.equal(await p.locator('[data-method]').inputValue(), 'mwl'); // 访客自己选过的方法保留
+  assert.equal(await p.locator('[data-method]').inputValue(), 'mwl'); // 悉尼自己的默认方法
   const [dl] = await Promise.all([p.waitForEvent('download'), p.locator('[data-ics]').click()]);
   const ics = readFileSync((await dl.path())!, 'utf8');
   assert.equal(dl.suggestedFilename(), 'ramadan-2027-sydney.ics');
@@ -120,6 +121,27 @@ const cell = (p: import('playwright').Page, row: number, col: number) => p.locat
   assert.equal(new URL(p.url()).search, '', '改回默认设置后地址栏恢复干净');
   ok(`伦敦页切 Hanafi（Asr ${std} → ${hanafi}）：地址栏 /city/london?method=mwl&asr=hanafi&clock=12，别人打开同样是 Hanafi，规范链接仍是 ${canonical}`);
   await ctx.close();
+}
+// 5. 本机存着旧版本记下的 ISNA：换到伦敦、直接开伦敦页都用伦敦默认 MWL（和正文一致）；网址写了 method=isna 才用 ISNA
+{
+  const old = { method: 'isna', asr: 'hanafi', clock: '24' };
+  const a = await open('America/New_York', '/', old);
+  await a.p.locator('[data-pick=london]').click();
+  assert.equal(await a.p.locator('[data-method]').inputValue(), 'mwl');
+  assert.equal(await cell(a.p, 1, 3), '05:34');
+  assert.ok(await a.p.locator('input[data-asr][value=hanafi]').isChecked(), '晡礼习惯照样记住');
+  await a.ctx.close();
+  const b = await open('America/New_York', '/city/london', old);
+  assert.equal(await b.p.locator('[data-method]').inputValue(), 'mwl');
+  assert.equal(await cell(b.p, 1, 3), '05:34');
+  const text = await b.p.locator('.prose').innerText();
+  assert.match(text, /with the Muslim World League method/);
+  assert.match(text, /Suhoor ends at 5:34 AM/);
+  await b.ctx.close();
+  const c = await open('America/New_York', '/city/london?method=isna', old);
+  assert.equal(await c.p.locator('[data-method]').inputValue(), 'isna');
+  await c.ctx.close();
+  ok('本机存过 ISNA：首页点 London 和直接开 /city/london 都是 MWL 05:34（和正文一致，晡礼 Hanafi、24 小时照样记住）；/city/london?method=isna 才是 ISNA');
 }
 await browser.close();
 console.log(steps.join('\n'));

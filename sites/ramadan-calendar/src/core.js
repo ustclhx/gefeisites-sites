@@ -159,6 +159,20 @@ var RamadanCore = (function (adhan) {
     if (custom) parts.push('method=' + s.method, 'asr=' + s.madhab, 'clock=' + (s.h12 ? '12' : '24'));
     return parts.length ? '?' + parts.join('&') : '';
   }
+  /**
+   * Settings for a city. The method always follows the city's default unless the link names one, so the
+   * table matches the city page's text; Asr school and 12/24-hour clock are personal habits and are
+   * remembered (prefs: { asr, clock } from this device). query: readQuery() result.
+   */
+  function settingsFor(query, prefs, cc) {
+    var asr = MADHABS[prefs.asr] ? prefs.asr : '';
+    var clock = prefs.clock === '12' || prefs.clock === '24' ? prefs.clock : '';
+    return {
+      method: query.method || defaultMethod(cc),
+      madhab: query.madhab || asr || defaultMadhab(cc),
+      h12: (query.clock || clock || '12') === '12',
+    };
+  }
   /** Read a share link back; unknown or missing values come back empty. */
   function readQuery(search) {
     var p = new URLSearchParams(search);
@@ -293,6 +307,7 @@ var RamadanCore = (function (adhan) {
     tzLabel: tzLabel,
     shareQuery: shareQuery,
     readQuery: readQuery,
+    settingsFor: settingsFor,
     slugify: slugify,
     foldLine: foldLine,
     buildIcs: buildIcs,

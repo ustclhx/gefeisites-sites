@@ -2,7 +2,7 @@
 
 Type your city in the search box, or tap one of the quick picks. The table fills in all 30 days at once: when Suhoor (the pre-dawn meal) ends at Fajr, when to break your fast with Iftar at Maghrib (sunset), and how long each fast lasts, followed by sunrise, Dhuhr, Asr and Isha. Every time is shown in the city's own time zone, so a family in London can check the times for relatives in Lahore without converting time zones.
 
-The tool starts with a sensible default for your country. Mosques in the United States and Canada mostly publish ISNA times, so North American cities open with ISNA; Gulf cities open with Umm al-Qura, and so on. If your mosque uses a different convention, switch the method and the whole month recalculates instantly. Your choice is remembered on this device.
+The tool starts with a sensible default for your country. Mosques in the United States and Canada mostly publish ISNA times, so North American cities open with ISNA; Gulf cities open with Umm al-Qura, and so on. If your mosque uses a different convention, switch the method and the whole month recalculates instantly; the link in your address bar keeps that choice. Each new city opens with its own default method, while your Asr and clock settings are remembered on this device.
 
 The times are calculated on your device, and we never ask for your location.
 

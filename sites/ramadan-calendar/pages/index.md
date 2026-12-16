@@ -473,7 +473,7 @@
 
 Type your city in the search box, or tap one of the quick picks. The table fills in all 30 days at once: when Suhoor (the pre-dawn meal) ends at Fajr, when to break your fast with Iftar at Maghrib (sunset), and how long each fast lasts, followed by sunrise, Dhuhr, Asr and Isha. Every time is shown in the city's own time zone, so a family in London can check the times for relatives in Lahore without converting time zones.
 
-The tool starts with a sensible default for your country. Mosques in the United States and Canada mostly publish ISNA times, so North American cities open with ISNA; Gulf cities open with Umm al-Qura, and so on. If your mosque uses a different convention, switch the method and the whole month recalculates instantly. Your choice is remembered on this device.
+The tool starts with a sensible default for your country. Mosques in the United States and Canada mostly publish ISNA times, so North American cities open with ISNA; Gulf cities open with Umm al-Qura, and so on. If your mosque uses a different convention, switch the method and the whole month recalculates instantly; the link in your address bar keeps that choice. Each new city opens with its own default method, while your Asr and clock settings are remembered on this device.
 
 The times are calculated on your device, and we never ask for your location.
 
@@ -517,16 +517,16 @@ Pick the one your local mosque prints on its own timetable. If you are not sure,
 
 Ramadan 2027 falls in late winter, so fasts in the Northern Hemisphere are far shorter than in the summer Ramadans of the late 2010s. The days lengthen as the month goes on, so the fast on day 29 runs between about 45 minutes and an hour and three-quarters longer than the first, depending on latitude. In Sydney it works the other way: late summer is turning into autumn, and the fasts get shorter. The figures below use each city's default method.
 
-| City | Method | Day 1 Suhoor ends | Day 1 Iftar | First fast | Day 29 fast |
-| --- | --- | --- | --- | --- | --- |
-| [New York](/city/new-york) | ISNA | 5:42 AM | 5:22 PM | 11h 40m | 12h 51m |
-| [London](/city/london) | MWL | 5:34 AM | 5:02 PM | 11h 28m | 13h 10m |
-| [Chicago](/city/chicago) | ISNA | 5:37 AM | 5:15 PM | 11h 38m | 12h 51m |
-| [Houston](/city/houston) | ISNA | 6:00 AM | 6:05 PM | 12h 05m | 12h 51m |
-| [Toronto](/city/toronto) | ISNA | 6:05 AM | 5:38 PM | 11h 33m | 12h 51m |
-| [Dearborn](/city/dearborn) | ISNA | 6:20 AM | 5:56 PM | 11h 36m | 12h 51m |
-| [Los Angeles](/city/los-angeles) | ISNA | 5:34 AM | 5:30 PM | 11h 56m | 12h 51m |
-| [Sydney](/city/sydney) | MWL | 4:51 AM | 7:55 PM | 15h 04m | 14h 00m |
+| City (method) | First fast | Day 29 fast | Day 1 Suhoor ends | Day 1 Iftar |
+| --- | --- | --- | --- | --- |
+| [New York](/city/new-york) (ISNA) | 11h 40m | 12h 51m | 5:42 AM | 5:22 PM |
+| [London](/city/london) (MWL) | 11h 28m | 13h 10m | 5:34 AM | 5:02 PM |
+| [Chicago](/city/chicago) (ISNA) | 11h 38m | 12h 51m | 5:37 AM | 5:15 PM |
+| [Houston](/city/houston) (ISNA) | 12h 05m | 12h 51m | 6:00 AM | 6:05 PM |
+| [Toronto](/city/toronto) (ISNA) | 11h 33m | 12h 51m | 6:05 AM | 5:38 PM |
+| [Dearborn](/city/dearborn) (ISNA) | 11h 36m | 12h 51m | 6:20 AM | 5:56 PM |
+| [Los Angeles](/city/los-angeles) (ISNA) | 11h 56m | 12h 51m | 5:34 AM | 5:30 PM |
+| [Sydney](/city/sydney) (MWL) | 15h 04m | 14h 00m | 4:51 AM | 7:55 PM |
 
 Each city page has the full 30-day table, a printable version and a short note on how local mosques usually announce the start of the month.
 

@@ -36,6 +36,7 @@ export interface Core {
   tzLabel(cityName: string, tz: string, cc: string): string;
   shareQuery(s: { city: string; method: string; madhab: string; h12: boolean; defaultMethod: string; defaultMadhab: string; cityPage: boolean; guessed: boolean }): string;
   readQuery(search: string): { city: string; method: string; madhab: string; clock: string };
+  settingsFor(query: { method: string; madhab: string; clock: string }, prefs: { asr?: string; clock?: string; method?: string }, cc: string): { method: string; madhab: string; h12: boolean };
   slugify(s: string): string;
   foldLine(line: string): string;
   buildIcs(o: { rows: Row[]; cityName: string; cityId: string; method: string; madhab: string; host: string; siteName: string; now?: Date }): string;
