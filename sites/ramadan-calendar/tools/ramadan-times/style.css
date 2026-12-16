@@ -221,3 +221,36 @@
 .rt-msg:empty {
   display: none;
 }
+/* phones: the first-fast card comes right after the city (source order, so screen readers hear it there too);
+   wider screens keep it below the settings, next to the print and calendar buttons */
+@media (min-width: 601px) {
+  .rt-today {
+    order: 1;
+  }
+  .rt-actions,
+  .rt-msg {
+    order: 2;
+  }
+}
+/* phones: quick picks on one swipeable row so the first-fast card shows on the first screen */
+@media (max-width: 600px) {
+  .rt-panel {
+    gap: 12px;
+  }
+  .rt-quick {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 -16px;
+    padding: 0 16px 2px;
+    scrollbar-width: none;
+  }
+  .rt-quick::-webkit-scrollbar {
+    display: none;
+  }
+  .rt-chip {
+    flex: none;
+  }
+  .rt-today {
+    padding: 12px 16px;
+  }
+}

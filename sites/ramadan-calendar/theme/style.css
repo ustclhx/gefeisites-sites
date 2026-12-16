@@ -582,7 +582,19 @@ h3 {
 }
 @media (max-width: 640px) {
   .hero {
-    padding: 24px 16px 80px;
+    padding: 16px 16px 76px;
+  }
+  .eyebrow {
+    margin-bottom: 8px;
+  }
+  .countdown {
+    margin-top: 16px;
+  }
+  .cd-label {
+    margin-top: 8px;
+  }
+  .disclaimer {
+    margin-top: 8px;
   }
   .hero h1 {
     font-size: 30px;
