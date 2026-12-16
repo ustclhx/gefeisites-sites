@@ -247,6 +247,11 @@
   .rt-quick::-webkit-scrollbar {
     display: none;
   }
+  /* fade on the right while more cities are hidden (app.js sets data-end once scrolled to the end) */
+  .rt-quick:not([data-end]) {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
+  }
   .rt-chip {
     flex: none;
   }

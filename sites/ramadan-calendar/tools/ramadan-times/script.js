@@ -686,6 +686,15 @@ list.addEventListener('mousedown', function (e) {
   choose(found[Number(li.getAttribute('data-i'))], 'search');
   input.blur();
 });
+// quick picks scroll sideways on phones: drop the right-edge fade once the last city is in view
+var quick = q('.rt-quick');
+function quickEnd() {
+  if (quick.scrollLeft + quick.clientWidth >= quick.scrollWidth - 2) quick.setAttribute('data-end', '');
+  else quick.removeAttribute('data-end');
+}
+quick.addEventListener('scroll', quickEnd, { passive: true });
+window.addEventListener('resize', quickEnd);
+quickEnd();
 qa('[data-pick]').forEach(function (b) {
   b.addEventListener('click', function () {
     var c = byId[b.getAttribute('data-pick')];
