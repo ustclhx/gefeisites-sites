@@ -20,8 +20,20 @@ export function externalRoots(root: string): string[] {
   return (JSON.parse(readFileSync(f, 'utf8')) as string[]).map((p) => join(root, p)).filter((p) => existsSync(join(p, 'sites')));
 }
 
+/**
+ * 一个站在仓库里的目录：默认是 sites/<域名>；域名还没定、用占位域名的站（如 sites/charisma-quiz）目录名不是域名，
+ * 它的 brand.json 里写着站名和域名（唯一写域名的地方），按那个认。
+ */
 export function siteDir(root: string, domain: string): string {
   for (const r of [root, ...externalRoots(root)]) if (existsSync(join(r, 'sites', domain))) return join(r, 'sites', domain);
+  for (const r of [root, ...externalRoots(root)]) {
+    const sites = join(r, 'sites');
+    if (!existsSync(sites)) continue;
+    for (const d of readdirSync(sites)) {
+      const f = join(sites, d, 'brand.json');
+      if (existsSync(f) && (JSON.parse(readFileSync(f, 'utf8')) as { domain?: string }).domain === domain) return join(sites, d);
+    }
+  }
   return join(root, 'sites', domain);
 }
 

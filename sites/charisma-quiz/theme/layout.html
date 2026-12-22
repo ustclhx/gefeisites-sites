@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="{{ page.locale }}">
+<head>
+{{@head}}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap">
+{{#if content.crumb}}<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":{{{ site.url | json }}}}{{#if page.path != "/"}},{"@type":"ListItem","position":2,"name":{{{ content.crumb | json }}},"item":{{{ page.url | json }}}}{{/if}}]}</script>{{/if}}
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+{{> partials/header}}
+<main id="main">
+{{@content}}
+</main>
+{{> partials/footer}}
+{{@body_end}}
+</body>
+</html>

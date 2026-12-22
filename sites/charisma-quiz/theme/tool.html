@@ -1,0 +1,38 @@
+<section class="hero wrap" id="quiz" aria-labelledby="page-title">
+  <div class="hero-copy">
+    {{#if content.trail}}<nav class="trail" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <span aria-current="page">{{ content.crumb }}</span></nav>{{/if}}
+    <p class="kicker">{{#if content.glyph}}<span class="glyph g-{{ content.glyph }}" aria-hidden="true"></span>{{/if}}{{ content.kicker }}</p>
+    <h1 id="page-title">{{ content.h1 }}</h1>
+    <p class="lede">{{ content.lede }}</p>
+    {{#if content.styles}}<ul class="mini-styles" aria-label="The four charisma styles">
+      {{#each content.styles as s}}<li><span class="glyph g-{{ s.key }}" aria-hidden="true"></span>{{ s.name }}</li>
+      {{/each}}
+    </ul>{{/if}}
+  </div>
+  <div class="quiz-card" data-gf-tool="{{ tool.key }}" data-page="{{ content.page }}" data-site="{{ site.name }}" data-screen="start">{{{ tool.html }}}</div>
+</section>
+
+<article class="guide wrap">
+  <div class="prose">
+    {{{ page.html }}}
+  </div>
+  {{#if content.preview}}<figure class="preview">
+    <img src="{{ content.preview.url }}" alt="{{ content.preview.alt }}" width="{{ content.preview.width }}" height="{{ content.preview.height }}" loading="lazy">
+    <figcaption>{{ content.preview.caption }}</figcaption>
+  </figure>{{/if}}
+  {{#if content.styles}}<section class="styles" id="styles" aria-labelledby="styles-title">
+    <h2 id="styles-title">{{ content.styles_title }}</h2>
+    <ul class="style-grid">
+      {{#each content.styles as s}}<li class="style-card"><span class="glyph g-{{ s.key }}" aria-hidden="true"></span><a href="/types/{{ s.key }}">{{ s.title }}</a><p>{{ s.tagline }}</p></li>
+      {{/each}}
+    </ul>
+  </section>{{/if}}
+  {{#if content.faq}}<section class="faq" aria-labelledby="faq-title">
+    <h2 id="faq-title">{{ content.faq_title }}</h2>
+    {{#each content.faq as f}}<div class="faq-item">
+      <h3>{{ f.q }}</h3>
+      <p>{{ f.a }}</p>
+    </div>
+    {{/each}}
+  </section>{{/if}}
+</article>

@@ -1,0 +1,204 @@
+{
+  "version": "1",
+  "styles": ["warm", "focus", "authority", "spark"],
+  "tie_order": ["warm", "focus", "authority", "spark"],
+  "scoring": "Each answer adds 3 points to its main style and, for most answers, 1 point to a second style. Shares are each style's points divided by all points, rounded so they add up to 100. The main and second style are the two highest scores; a tie goes to the style that comes first in tie_order.",
+  "questions": [
+    {
+      "q": "You arrive at a party where you only know the host. What do you do first?",
+      "options": [
+        { "t": "Tell whoever is nearby a quick, funny story about getting there", "w": { "spark": 3, "warm": 1 } },
+        { "t": "Look for someone standing alone and go say hi", "w": { "warm": 3, "focus": 1 } },
+        { "t": "Introduce yourself to a group and learn everyone's name", "w": { "authority": 3, "spark": 1 } },
+        { "t": "Settle into one real conversation and give it your full attention", "w": { "focus": 3, "warm": 1 } }
+      ]
+    },
+    {
+      "q": "A friend calls, upset after a rough day at work. You…",
+      "options": [
+        { "t": "Listen without interrupting, then ask what part stung the most", "w": { "focus": 3, "warm": 1 } },
+        { "t": "Tell them their feelings make total sense and you are on their side", "w": { "warm": 3, "focus": 1 } },
+        { "t": "Help them plan exactly what to say tomorrow", "w": { "authority": 3, "focus": 1 } },
+        { "t": "Get them laughing and suggest something fun to reset the evening", "w": { "spark": 3, "warm": 1 } }
+      ]
+    },
+    {
+      "q": "A team meeting has drifted off-topic for ten minutes.",
+      "options": [
+        { "t": "Calmly sum up where things stand and name the next decision", "w": { "authority": 3, "focus": 1 } },
+        { "t": "Pitch a fresh angle that gets people excited again", "w": { "spark": 3, "authority": 1 } },
+        { "t": "Notice who hasn't spoken yet and invite them in", "w": { "warm": 3, "focus": 1 } },
+        { "t": "Ask one sharp question that pulls everyone back to the point", "w": { "focus": 3, "authority": 1 } }
+      ]
+    },
+    {
+      "q": "Someone you just met mentions an unusual hobby.",
+      "options": [
+        { "t": "Keep asking questions until you understand why they love it", "w": { "focus": 3, "spark": 1 } },
+        { "t": "Get excited and start imagining what you could do with it together", "w": { "spark": 3, "warm": 1 } },
+        { "t": "Tell them it sounds great and remember to ask about it next time", "w": { "warm": 3, "focus": 1 } },
+        { "t": "Offer a useful tip or contact that could help them go further", "w": { "authority": 3, "warm": 1 } }
+      ]
+    },
+    {
+      "q": "You've been asked to give a toast at a friend's wedding.",
+      "options": [
+        { "t": "Tell a tender story that makes the couple feel truly seen", "w": { "warm": 3, "focus": 1 } },
+        { "t": "Stand tall, speak slowly and keep it short and confident", "w": { "authority": 3, "focus": 1 } },
+        { "t": "Build it around a funny moment and land a big laugh", "w": { "spark": 3, "authority": 1 } },
+        { "t": "Pause, look around the room, then speak straight to the couple", "w": { "focus": 3, "warm": 1 } }
+      ]
+    },
+    {
+      "q": "Weekend plans in the group chat are going nowhere.",
+      "options": [
+        { "t": "Suggest a place and a time and ask who's in", "w": { "authority": 3, "spark": 1 } },
+        { "t": "Throw out a wild idea nobody saw coming", "w": { "spark": 3, "authority": 1 } },
+        { "t": "Ask what everyone actually feels like doing before suggesting anything", "w": { "warm": 3, "focus": 1 } },
+        { "t": "Read back through the replies and spot the option most people hinted at", "w": { "focus": 3, "authority": 1 } }
+      ]
+    },
+    {
+      "q": "A stranger on the train looks lost and anxious.",
+      "options": [
+        { "t": "Catch their eye, smile and ask if they need a hand", "w": { "warm": 3, "spark": 1 } },
+        { "t": "Quietly ask where they're headed and listen carefully", "w": { "focus": 3, "warm": 1 } },
+        { "t": "Tell them which stop to take and exactly what to do, with total certainty", "w": { "authority": 3, "warm": 1 } },
+        { "t": "Make a light comment to ease the tension, then help them out", "w": { "spark": 3, "warm": 1 } }
+      ]
+    },
+    {
+      "q": "Which compliment would make your day?",
+      "options": [
+        { "t": "“You make people feel at home.”", "w": { "warm": 3 } },
+        { "t": "“You're the best listener I know.”", "w": { "focus": 3 } },
+        { "t": "“People trust you when it really matters.”", "w": { "authority": 3 } },
+        { "t": "“Everything is more fun when you're around.”", "w": { "spark": 3 } }
+      ]
+    },
+    {
+      "q": "In a discussion, you disagree with an idea everyone else likes.",
+      "options": [
+        { "t": "State your view plainly and back it up", "w": { "authority": 3, "focus": 1 } },
+        { "t": "Say what you like about the idea first, then share your concern kindly", "w": { "warm": 3, "authority": 1 } },
+        { "t": "Ask questions until you fully understand it before pushing back", "w": { "focus": 3, "warm": 1 } },
+        { "t": "Offer a bold alternative that changes the whole conversation", "w": { "spark": 3, "authority": 1 } }
+      ]
+    },
+    {
+      "q": "At dinner with friends, you're most likely the one who…",
+      "options": [
+        { "t": "keeps the stories and laughs rolling", "w": { "spark": 3, "warm": 1 } },
+        { "t": "makes sure nobody's glass is empty and nobody's left out", "w": { "warm": 3, "spark": 1 } },
+        { "t": "ends up in a deep one-on-one talk with the person beside you", "w": { "focus": 3, "warm": 1 } },
+        { "t": "picks the restaurant and quietly sorts out the bill", "w": { "authority": 3, "spark": 1 } }
+      ]
+    },
+    {
+      "q": "You're meeting a new manager for the first time.",
+      "options": [
+        { "t": "Give a firm handshake and say what you'll take ownership of", "w": { "authority": 3, "spark": 1 } },
+        { "t": "Ask what success looks like to them and really take it in", "w": { "focus": 3, "authority": 1 } },
+        { "t": "Find something you have in common and keep it friendly", "w": { "warm": 3, "spark": 1 } },
+        { "t": "Share an idea you can't wait to try", "w": { "spark": 3, "focus": 1 } }
+      ]
+    },
+    {
+      "q": "You feel nervous before an important conversation. You…",
+      "options": [
+        { "t": "Remind yourself they're nervous too, and put your attention on them", "w": { "focus": 3, "warm": 1 } },
+        { "t": "Straighten up, slow your breathing and decide your opening line", "w": { "authority": 3, "focus": 1 } },
+        { "t": "Think about how you want them to feel when it's over", "w": { "warm": 3, "focus": 1 } },
+        { "t": "Turn the nerves into energy and enthusiasm", "w": { "spark": 3, "authority": 1 } }
+      ]
+    },
+    {
+      "q": "A coworker makes an awkward mistake in front of a client.",
+      "options": [
+        { "t": "Step in smoothly and take charge of what happens next", "w": { "authority": 3, "warm": 1 } },
+        { "t": "Check in with them privately afterwards and reassure them", "w": { "warm": 3, "focus": 1 } },
+        { "t": "Make a gentle joke so nobody feels embarrassed", "w": { "spark": 3, "warm": 1 } },
+        { "t": "Watch the client's reaction closely and speak to their real concern", "w": { "focus": 3, "authority": 1 } }
+      ]
+    },
+    {
+      "q": "Which weekend sounds best?",
+      "options": [
+        { "t": "A long walk and a long talk with one close friend", "w": { "focus": 3, "warm": 1 } },
+        { "t": "Hosting a cozy dinner for people you care about", "w": { "warm": 3, "spark": 1 } },
+        { "t": "Leading a group trip you planned yourself", "w": { "authority": 3, "spark": 1 } },
+        { "t": "Trying something brand new with a crowd of fun people", "w": { "spark": 3, "authority": 1 } }
+      ]
+    }
+  ],
+  "results": {
+    "warm": {
+      "name": "Warm",
+      "title": "Warm charisma",
+      "tagline": "People relax around you.",
+      "summary": "Your charisma runs on warmth: goodwill that other people can feel. You make others feel accepted, included and safe, so they open up to you faster than they do with most people. Your answers kept reaching for kindness, inclusion and reassurance. In the well-known presence, power and warmth model of charisma, warmth is the part that tells people you're on their side, and you have it in abundance.",
+      "strengths": [
+        "First meetings: strangers relax quickly with you, so small talk turns into real talk.",
+        "Groups: you notice who's being left out and bring them in, and people remember that.",
+        "Hard moments: friends call you when things go wrong, because you make it safe to be honest."
+      ],
+      "tips": [
+        "Share a clear opinion now and then. People trust kindness even more when they also know where you stand.",
+        "Hold eye contact a beat longer while you're speaking, not only while you're listening.",
+        "Say no warmly instead of saying yes reluctantly. Protecting your time keeps your warmth genuine."
+      ],
+      "blend": "a Warm streak: people feel welcome around you as well"
+    },
+    "focus": {
+      "name": "Focus",
+      "title": "Focus charisma",
+      "tagline": "People feel truly heard by you.",
+      "summary": "Your charisma runs on presence. When you talk with someone, your attention is fully on them, and people can tell; most of us rarely get listened to like that. Your answers kept choosing careful listening, good questions and reading what's really going on. Presence is the foundation of the other styles, because warmth and confidence only land when people feel you're actually there with them.",
+      "strengths": [
+        "One-on-ones: a coffee with you feels like the best conversation of someone's week.",
+        "Negotiations and interviews: you pick up on what people mean, not just what they say.",
+        "Friendships: people trust you with the real story, so your relationships run deep."
+      ],
+      "tips": [
+        "Speak up earlier in groups. Your observations are often the most useful thing in the room.",
+        "Share your own stories too, so conversations feel two-sided rather than like an interview.",
+        "Show your attention on the outside: nod, react, and repeat back a word or two they said."
+      ],
+      "blend": "a Focus streak: you also give people your full attention"
+    },
+    "authority": {
+      "name": "Authority",
+      "title": "Authority charisma",
+      "tagline": "People look to you when it matters.",
+      "summary": "Your charisma runs on power: calm confidence and the sense that you can make things happen. When a plan stalls or a moment gets tense, people look to you. Your answers kept choosing to decide, organize and speak plainly. In the presence, power and warmth model, power is what makes people believe you can act on your words, which is why authority charisma is so noticeable in leaders.",
+      "strengths": [
+        "Meetings: you cut through the drift and get the group to a decision.",
+        "Pressure: when something goes wrong, your steadiness calms everyone else down.",
+        "Plans: trips, projects and events actually happen when you're involved."
+      ],
+      "tips": [
+        "Ask one more question before you decide. People follow more willingly when they feel consulted.",
+        "Add small warmth signals, like a real smile or using someone's name, so confidence doesn't read as distance.",
+        "Let people finish their sentences. A short pause before you answer looks even more self-assured."
+      ],
+      "blend": "an Authority streak: people also trust you to take charge"
+    },
+    "spark": {
+      "name": "Spark",
+      "title": "Spark charisma",
+      "tagline": "You make a room come alive.",
+      "summary": "Your charisma runs on energy: humor, enthusiasm and ideas that pull people in. Conversations get livelier when you join, and people leave feeling a little more excited about life. Your answers kept choosing the joke, the bold idea and the new experience. Spark is close to what charisma coaches call visionary charisma: people are drawn to where you're going and how much fun you make the trip.",
+      "strengths": [
+        "Parties: you get the energy going and make strangers feel like part of the fun.",
+        "Pitching ideas: your enthusiasm is contagious, so people want to join in.",
+        "Low moments: you can lift a flat mood with one well-timed laugh."
+      ],
+      "tips": [
+        "Leave pauses. Giving others the floor makes your energy feel generous rather than dominant.",
+        "Follow through on one idea before chasing the next; it turns excitement into trust.",
+        "In serious moments, slow down and turn the spotlight on the other person."
+      ],
+      "blend": "a Spark streak: you also bring the energy and ideas"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+[
+  { "name": "首页 开始", "path": "/" },
+  { "name": "首页 第 1 题", "path": "/", "actions": [{ "click": "[data-begin]" }] },
+  { "name": "首页 第 2 题（选过后返回）", "path": "/", "actions": [{ "click": "[data-begin]" }, { "click": "[data-opt=\"1\"]" }, { "click": "[data-opt=\"2\"]" }, { "click": "[data-back]" }] },
+  { "name": "首页 结果", "path": "/?r=1xh57p" },
+  { "name": "首页 结果 复制链接后", "path": "/?r=1xh57p", "actions": [{ "click": "[data-share]" }] },
+  { "name": "首页 坏的结果链接", "path": "/?r=zzzzzz" },
+  { "name": "原型页 Warm", "path": "/types/warm" },
+  { "name": "原型页 Spark 收到的分享结果", "path": "/types/spark?r=1xh57p" },
+  { "name": "关于页", "path": "/about" },
+  { "name": "隐私页", "path": "/privacy" }
+]

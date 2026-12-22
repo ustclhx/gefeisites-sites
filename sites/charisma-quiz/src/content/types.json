@@ -1,0 +1,46 @@
+{
+  "warm": {
+    "title": "Warm Charisma: Signs, Strengths and How to Grow It",
+    "description": "Warm charisma makes people feel safe and welcome. See the signs, the strengths and blind spots of this style, and simple ways to grow it. Free 2-minute quiz.",
+    "h1": "Warm Charisma: Signs, Strengths and How to Grow It",
+    "lede": "The charisma style built on goodwill. Here's how warmth shows up, where it shines, and how to pair it with a little more confidence.",
+    "faq": [
+      { "q": "What is warm charisma?", "a": "Warm charisma is the ability to make people feel accepted, welcome and safe. It comes from goodwill that others can sense, shown through small, steady signals like a real smile, inclusion and patience." },
+      { "q": "Is warm charisma the same as being nice?", "a": "Not quite. Niceness can be polite distance; warm charisma is genuine interest in the other person. The most charismatic warm people also say what they think, kindly." },
+      { "q": "How do I know if I have warm charisma?", "a": "If friends call you first when something goes wrong and strangers open up to you quickly, warmth is probably one of your main styles. The free two-minute quiz shows your full mix." }
+    ]
+  },
+  "focus": {
+    "title": "Focus Charisma: Signs, Strengths and How to Grow It",
+    "description": "Focus charisma is presence: people feel truly heard by you. Learn the signs, strengths and blind spots of this style and how to grow it. Free 2-minute quiz.",
+    "h1": "Focus Charisma: Signs, Strengths and How to Grow It",
+    "lede": "The charisma style built on presence. Here's what full attention looks like, why people remember it, and how to make it more visible.",
+    "faq": [
+      { "q": "What is focus charisma?", "a": "Focus charisma is presence: giving someone your full attention so they feel genuinely heard. It shows in careful listening, good follow-up questions and remembering details." },
+      { "q": "Can introverts have charisma?", "a": "Yes. Focus charisma is often strongest in quieter people, because it depends on attention rather than volume. Many introverts are remembered as the best listeners they know." },
+      { "q": "How can I be more present in conversations?", "a": "Remove visible distractions, face the person fully, and ask one more question than you normally would. Practicing for a minute at a time builds the habit quickly." }
+    ]
+  },
+  "authority": {
+    "title": "Authority Charisma: Signs, Strengths and How to Grow It",
+    "description": "Authority charisma is calm confidence that people follow. Learn the signs, strengths and blind spots of this style and how to soften it with warmth.",
+    "h1": "Authority Charisma: Signs, Strengths and How to Grow It",
+    "lede": "The charisma style built on calm confidence. Here's how authority shows up, where people look to it, and how to lead without seeming distant.",
+    "faq": [
+      { "q": "What is authority charisma?", "a": "Authority charisma is the impression that you can make things happen. It comes across as composure, clear speech and decisiveness, and it is common in leaders, teachers and organizers." },
+      { "q": "How do I build authority charisma?", "a": "Slow down your speech, use short clear sentences, pause before answering and take responsibility for next steps. Calm posture matters more than volume." },
+      { "q": "Can authority charisma come across as cold?", "a": "It can, when it comes without warmth. Asking one more question, explaining the why and giving credit in public keep confidence feeling approachable." }
+    ]
+  },
+  "spark": {
+    "title": "Spark Charisma: Signs, Strengths and How to Grow It",
+    "description": "Spark charisma brings energy, humor and ideas that pull people in. See the signs, strengths and blind spots of this style and how to grow it. Free quiz.",
+    "h1": "Spark Charisma: Signs, Strengths and How to Grow It",
+    "lede": "The charisma style built on energy and ideas. Here's how spark lights up a room, where it can overwhelm, and how to make it trustworthy too.",
+    "faq": [
+      { "q": "What is spark charisma?", "a": "Spark charisma is the pull of energy, humor and ideas. People with this style make conversations livelier and get others excited about plans and possibilities." },
+      { "q": "Is spark charisma the same as being extroverted?", "a": "Not exactly. Many extroverts have spark, but the style is really about enthusiasm and ideas, which quieter people can show too, often in smaller groups." },
+      { "q": "How do I keep spark charisma from being too much?", "a": "Leave pauses, follow through on one idea at a time and slow down in serious moments. Those habits make your energy feel generous and reliable." }
+    ]
+  }
+}

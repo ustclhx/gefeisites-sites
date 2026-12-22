@@ -13,6 +13,7 @@ sites/<域名>/
   games/games.json 游戏资料（地址、来源、封面）
   data/<集合>/<键>.json  公共存储（题库、每日题）
   .sync.json       上次同步时每一项的指纹，推送时靠它认出引擎里被别处改过的内容
+sites/<目录>/brand.json  域名还没定的站：目录名不是域名，站名和域名只写在这里（脚本按它认站，如 sites/charisma-quiz）
 shared/            几个站共用的东西
 scripts/           推送和拉取脚本
 ```
