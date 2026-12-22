@@ -10,39 +10,39 @@
       "favicon_ico": "/_a/favicon.1d2e99dbfb.ico"
     },
     "share_image": {
-      "url": "/_a/share.b7cd216e48.png",
+      "url": "/_a/share.cda52c6972.png",
       "width": 1200,
       "height": 630,
       "alt": "What’s your charisma style? A free 2-minute quiz with four styles: Warm, Focus, Authority and Spark."
     }
   },
   "preview": {
-    "url": "/_a/result-card-sample.f92b54f9a4.png",
+    "url": "/_a/result-card-sample.83315cdbdc.png",
     "width": 1200,
     "height": 630,
-    "alt": "Sample charisma quiz result card: Spark charisma with a Warm streak, with bars for Spark 49%, Warm 40%, Authority 7%, Focus 4%"
+    "alt": "Sample charisma quiz result card: Spark charisma with a Warm streak, with bars for Spark 49%, Warm 38%, Authority 9%, Focus 4%"
   },
   "types": {
     "warm": {
-      "url": "/_a/og-warm.58a7b2e3be.png",
+      "url": "/_a/og-warm.6d698f4e47.png",
       "width": 1200,
       "height": 630,
       "alt": "Warm charisma: People relax around you."
     },
     "focus": {
-      "url": "/_a/og-focus.84a5de072b.png",
+      "url": "/_a/og-focus.eb0d879c42.png",
       "width": 1200,
       "height": 630,
       "alt": "Focus charisma: People feel truly heard by you."
     },
     "authority": {
-      "url": "/_a/og-authority.441edd542f.png",
+      "url": "/_a/og-authority.637cf00588.png",
       "width": 1200,
       "height": 630,
       "alt": "Authority charisma: People look to you when it matters."
     },
     "spark": {
-      "url": "/_a/og-spark.7abc5ef535.png",
+      "url": "/_a/og-spark.30f6696cf6.png",
       "width": 1200,
       "height": 630,
       "alt": "Spark charisma: You make a room come alive."

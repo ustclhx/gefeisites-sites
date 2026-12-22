@@ -1,4 +1,5 @@
-/* Charisma quiz: one question per screen, result in place, shareable ?r= link, result card drawn in the browser. Nothing is sent to a server. */
+/* Charisma quiz: one question per screen, result in place, shareable ?r= link, result card drawn in the browser.
+   Answers stay in this page: links and the saved last result hold only the result code (ranking + percentages). */
 (function () {
   'use strict';
   const quiz = QUIZ;
@@ -9,11 +10,10 @@
   const siteName = root.getAttribute('data-site') || document.title;
   const canonical = document.querySelector('link[rel=canonical]');
   const siteHost = canonical ? new URL(canonical.href).host : window.location.host;
+  const hero = root.closest('.hero');
   const $ = (s) => root.querySelector(s);
   const screens = { start: $('[data-start]'), quiz: $('[data-quiz]'), result: $('[data-result]') };
   const msg = $('[data-msg]');
-  let answers = [];
-  let at = 0;
   let code = '';
   let cardBlob = null;
 
@@ -32,10 +32,21 @@
   function show(name, focusSel) {
     Object.keys(screens).forEach((k) => { if (screens[k]) screens[k].hidden = k !== name; });
     root.setAttribute('data-screen', name);
+    if (hero) hero.classList.toggle('is-result', name === 'result');
+    if (msg) {
+      if (name !== 'start') msg.textContent = '';
+      // messages show next to the buttons they answer: under the result actions, or at the end of the card
+      const spot = name === 'result' ? screens.result.querySelector('.cq-actions') : null;
+      if (spot) spot.after(msg);
+      else if (msg.parentNode !== root) root.appendChild(msg);
+    }
+    if (name === 'quiz') reserve();
     const f = focusSel && root.querySelector(focusSel);
     if (f) f.focus({ preventScroll: true });
+    // questions: the whole card, Back and Next included, fits on screen; result: the top of the card is near the top
     const box = root.getBoundingClientRect();
-    if (box.top < 0 || box.top > window.innerHeight * 0.6) root.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
+    const off = name === 'quiz' ? box.top < 0 || box.bottom > window.innerHeight : box.top < 0 || box.top > window.innerHeight * 0.4;
+    if (off) root.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
   }
 
   function readStore() {
@@ -65,29 +76,39 @@
   function renderStart() {
     const last = readStore();
     const box = $('[data-last]');
-    if (box) {
-      if (last) {
-        const r = core.score(quiz, core.decode(quiz, last));
-        box.innerHTML = 'Welcome back. Your last result was <strong>' + esc(quiz.results[r.primary].title) + '</strong>. <button type="button" class="cq-linkbtn" data-see-last>See it again</button>';
-        box.hidden = false;
-        box.querySelector('[data-see-last]').addEventListener('click', () => showResult(last, true));
-      } else box.hidden = true;
+    if (!box) return;
+    if (!last) {
+      box.hidden = true;
+      return;
     }
+    const r = core.decode(quiz, last);
+    box.innerHTML = 'Welcome back. Your last result was <strong>' + esc(quiz.results[r.primary].title) + '</strong>. <button type="button" class="cq-linkbtn" data-see-last>See it again</button>';
+    box.hidden = false;
+    box.querySelector('[data-see-last]').addEventListener('click', () => showResult(last, true));
   }
 
   // ---------- questions ----------
+  const flow = core.flow(N, {
+    render: (at) => {
+      renderQuestion(at);
+      const t = screens.quiz.querySelector('[data-q-title]');
+      if (t) t.focus({ preventScroll: true });
+    },
+    finish: finish,
+    later: (fn) => window.setTimeout(fn, reduced() ? 0 : 160),
+    cancel: (id) => window.clearTimeout(id),
+  });
+
   function begin() {
-    answers = [];
-    at = 0;
     code = '';
     setUrl('');
-    renderQuestion();
+    flow.begin();
     show('quiz', '[data-q-title]');
   }
 
-  function renderQuestion() {
+  function renderQuestion(at) {
     const q = quiz.questions[at];
-    const chosen = answers[at];
+    const chosen = flow.answer(at);
     const pct = Math.round((at / N) * 100);
     screens.quiz.innerHTML =
       '<div class="cq-progress"><p class="cq-step" id="cq-step">Question ' + (at + 1) + ' of ' + N + '</p>' +
@@ -102,51 +123,60 @@
         )
         .join('') +
       '</div>' +
-      '<p class="cq-hint">Tip: press 1–' + q.options.length + ' to answer, or use the arrow keys and Enter.</p>' +
+      '<p class="cq-hint">Shortcut: press 1–' + q.options.length + ' to pick an answer.</p>' +
       '<div class="cq-nav">' +
       '<button type="button" class="btn btn-ghost" data-back' + (at === 0 ? ' disabled' : '') + '>Back</button>' +
-      '<button type="button" class="btn btn-main" data-next' + (chosen === undefined ? ' disabled' : '') + '>' + (at === N - 1 ? 'See my result' : 'Next') + '</button>' +
+      // Next stays hidden (its space kept) until this question has an answer: a tap moves on by itself
+      '<button type="button" class="btn btn-main" data-next' + (chosen === undefined ? ' hidden' : '') + '>' + (at === N - 1 ? 'See my result' : 'Next') + '</button>' +
       '</div>';
   }
+
+  /** Room for the longest question at the current width, so the card and its Back / Next buttons don't jump between questions. */
+  function reserve() {
+    if (screens.quiz.hidden) return;
+    const at = flow.at();
+    const active = document.activeElement;
+    const keep = active && screens.quiz.contains(active) ? (active.hasAttribute('data-opt') ? '[data-opt="' + active.getAttribute('data-opt') + '"]' : '[data-q-title]') : '';
+    screens.quiz.style.minHeight = '';
+    let max = 0;
+    for (let i = 0; i < N; i++) {
+      renderQuestion(i);
+      max = Math.max(max, screens.quiz.offsetHeight);
+    }
+    renderQuestion(at);
+    screens.quiz.style.minHeight = max + 'px';
+    const f = keep && screens.quiz.querySelector(keep);
+    if (f) f.focus({ preventScroll: true });
+  }
+  let lastWidth = window.innerWidth;
+  window.addEventListener('resize', () => {
+    if (window.innerWidth === lastWidth) return;
+    lastWidth = window.innerWidth;
+    reserve();
+  });
 
   function select(i, advance) {
     const opts = screens.quiz.querySelectorAll('[data-opt]');
     if (!opts[i]) return;
-    answers[at] = i;
+    flow.choose(i, advance);
     opts.forEach((o, j) => {
       o.setAttribute('aria-checked', String(j === i));
       o.tabIndex = j === i ? 0 : -1;
     });
     opts[i].focus({ preventScroll: true });
-    screens.quiz.querySelector('[data-next]').disabled = false;
-    if (advance) window.setTimeout(next, reduced() ? 0 : 160);
-  }
-
-  function next() {
-    if (answers[at] === undefined) return;
-    if (at < N - 1) {
-      at++;
-      renderQuestion();
-      screens.quiz.querySelector('[data-q-title]').focus({ preventScroll: true });
-    } else finish();
-  }
-  function back() {
-    if (at === 0) return;
-    at--;
-    renderQuestion();
-    screens.quiz.querySelector('[data-q-title]').focus({ preventScroll: true });
+    screens.quiz.querySelector('[data-next]').hidden = false;
   }
 
   screens.quiz.addEventListener('click', (e) => {
     const o = e.target.closest('[data-opt]');
     if (o) return select(Number(o.getAttribute('data-opt')), true);
-    if (e.target.closest('[data-next]')) return next();
-    if (e.target.closest('[data-back]')) return back();
+    if (e.target.closest('[data-next]')) return flow.next();
+    if (e.target.closest('[data-back]')) return flow.back();
   });
   screens.quiz.addEventListener('keydown', (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
-    const count = quiz.questions[at].options.length;
-    const cur = answers[at];
+    const count = quiz.questions[flow.at()].options.length;
+    const cur = flow.answer();
     const inGroup = !!e.target.closest('[role=radiogroup]');
     if (/^[1-9]$/.test(e.key) && Number(e.key) <= count) {
       e.preventDefault();
@@ -154,8 +184,8 @@
     }
     if (inGroup && ['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft'].includes(e.key)) {
       e.preventDefault();
-      const from = cur === undefined ? Number(e.target.getAttribute('data-opt') || 0) - (e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1) : cur;
       const step = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1;
+      const from = cur === undefined ? Number(e.target.getAttribute('data-opt') || 0) - step : cur;
       return select((from + step + count) % count, false);
     }
     if (inGroup && e.key === ' ') {
@@ -165,14 +195,14 @@
     if (inGroup && e.key === 'Enter') {
       e.preventDefault();
       if (cur === undefined) select(Number(e.target.getAttribute('data-opt')), true);
-      else next();
+      else flow.next();
     }
   });
 
-  function finish() {
-    code = core.encode(quiz, answers);
-    writeStore(code);
-    showResult(code, false);
+  function finish(answers) {
+    const c = core.encode(quiz, core.score(quiz, answers));
+    writeStore(c);
+    showResult(c, true);
   }
 
   // ---------- result ----------
@@ -180,43 +210,49 @@
     return window.location.origin + '/types/' + primary + '?r=' + encodeURIComponent(c);
   }
 
-  function showResult(c, fromLink) {
-    const a = core.decode(quiz, c);
-    if (!a) return;
+  /** own: the visitor's own result (just finished, or their saved one); otherwise someone else's shared link. */
+  function showResult(c, own) {
+    const r = core.decode(quiz, c);
+    if (!r) return false;
+    flow.stop();
     code = c;
     cardBlob = null;
     setUrl(c);
-    const r = core.score(quiz, a);
     const main = quiz.results[r.primary];
     const second = quiz.results[r.secondary];
-    const top = r.shares[r.order[0]] || 1;
     const bars = r.order
       .map(
         (s) =>
           '<li class="cq-row' + (s === r.primary ? ' is-main' : '') + '"><span class="cq-row-name">' + esc(quiz.results[s].name) + '</span>' +
-          '<span class="cq-track" aria-hidden="true"><span class="cq-fill" style="width:' + Math.round((r.shares[s] / top) * 100) + '%"></span></span>' +
+          '<span class="cq-track" aria-hidden="true"><span class="cq-fill" style="width:' + r.shares[s] + '%"></span></span>' +
           '<span class="cq-row-val">' + r.shares[s] + '%</span></li>'
       )
       .join('');
-    const more = page === r.primary ? '' : '<p class="cq-more"><a href="/types/' + r.primary + '">Read the full guide to ' + esc(main.title) + '</a></p>';
+    const label = (long, short) => '<span class="cq-long">' + long + '</span><span class="cq-short">' + short + '</span>';
+    const actions = own
+      ? '<button type="button" class="btn btn-main" data-share>' + label('Share my result', 'Share') + '</button>' +
+        '<button type="button" class="btn btn-ghost" data-download>' + label('Download result card', 'Save image') + '</button>'
+      : '<button type="button" class="btn btn-main" data-retake>' + label('Take the quiz yourself', 'Take the quiz') + '</button>';
+    const more = page === r.primary ? '' : '<p class="cq-more"><a href="/types/' + r.primary + '">More on ' + esc(main.title) + '</a></p>';
     screens.result.innerHTML =
-      '<p class="cq-eyebrow">' + (fromLink && !readOwn(c) ? 'A shared result' : 'Your charisma style') + '</p>' +
+      '<div class="cq-res-top">' +
+      '<p class="cq-eyebrow">' + (own ? 'Your charisma style' : 'A shared result') + '</p>' +
       '<h2 class="cq-type" tabindex="-1" data-r-title><span class="glyph g-' + r.primary + '" aria-hidden="true"></span>' + esc(main.title) + '</h2>' +
-      '<p class="cq-tagline">' + esc(main.tagline) + ' With ' + esc(second.blend) + '.</p>' +
-      '<ul class="cq-bars" aria-label="Your charisma mix">' + bars + '</ul>' +
+      '<p class="cq-tagline">' + esc(main.tagline) + ' ' + esc(second.blend) + '</p>' +
+      '<ul class="cq-bars" aria-label="Charisma mix">' + bars + '</ul>' +
+      '<div class="cq-actions">' + actions + '</div>' +
+      '</div>' +
+      '<div class="cq-res-read">' +
       '<p class="cq-summary">' + esc(main.summary) + '</p>' +
       '<div class="cq-cols"><div><h3>Where you shine</h3><ul class="cq-list">' + main.strengths.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul></div>' +
-      '<div><h3>How to grow</h3><ul class="cq-list">' + main.tips.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul></div></div>' +
-      '<div class="cq-actions">' +
-      '<button type="button" class="btn btn-main" data-download>Download result card</button>' +
-      '<button type="button" class="btn btn-ghost" data-share>Share my result</button>' +
-      '<button type="button" class="btn btn-ghost" data-retake>' + (fromLink && !readOwn(c) ? 'Take the quiz' : 'Retake the quiz') + '</button>' +
-      '</div>' +
+      '<div><h3>Try this next</h3><ul class="cq-list">' + main.tips.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul></div></div>' +
       more +
-      '<p class="cq-note">Just for fun: this quiz is a light self-reflection exercise, not a psychological assessment or a clinical diagnosis, and it doesn’t offer medical or mental health advice.</p>';
+      (own ? '<p class="cq-again"><button type="button" class="cq-linkbtn" data-retake>Retake the quiz</button></p>' : '') +
+      '<p class="cq-note">Just for fun and self-reflection: this quiz isn’t a psychological assessment or a clinical diagnosis, and it isn’t medical or mental health advice.</p>' +
+      '</div>';
     show('result', '[data-r-title]');
+    return true;
   }
-  const readOwn = (c) => readStore() === c;
 
   screens.result.addEventListener('click', (e) => {
     if (e.target.closest('[data-retake]')) return begin();
@@ -224,86 +260,15 @@
     if (e.target.closest('[data-share]')) return share();
   });
 
-  // ---------- result card (canvas, 1200×630) ----------
+  // ---------- result card ----------
   async function card() {
     if (cardBlob) return cardBlob;
-    const r = core.score(quiz, core.decode(quiz, code));
-    const W = 1200;
-    const H = 630;
-    const c = document.createElement('canvas');
-    c.width = W;
-    c.height = H;
-    const g = c.getContext('2d');
-    const font = (w, px) => w + ' ' + px + 'px Nunito, "Segoe UI", system-ui, sans-serif';
-    try {
-      await Promise.all([document.fonts.load(font(900, 100)), document.fonts.load(font(700, 30))]);
-    } catch (e) {
-      /* fall back to system fonts */
-    }
-    const fit = (text, w, px, max) => {
-      let s = px;
-      g.font = font(w, s);
-      while (g.measureText(text).width > max && s > 12) g.font = font(w, --s);
-      return s;
-    };
-    g.fillStyle = '#211a3a';
-    g.fillRect(0, 0, W, H);
-    g.fillStyle = '#2d2450';
-    g.beginPath();
-    g.arc(1080, 90, 260, 0, Math.PI * 2);
-    g.fill();
-    // left: who and what
-    g.fillStyle = '#ff7a66';
-    fit('MY CHARISMA STYLE', 700, 28, 520);
-    g.fillText('MY CHARISMA STYLE', 72, 128);
-    g.fillStyle = '#ffffff';
-    const title = quiz.results[r.primary].title;
-    fit(title, 900, 96, 560);
-    g.fillText(title, 72, 236);
-    g.fillStyle = '#d9d2f2';
-    const tag = quiz.results[r.primary].tagline;
-    fit(tag, 600, 34, 560);
-    g.fillText(tag, 72, 296);
-    const sec = 'with ' + an(quiz.results[r.secondary].name) + ' streak';
-    fit(sec, 600, 30, 560);
-    g.fillText(sec, 72, 344);
-    // right: bars
-    const x = 690;
-    const bw = 360;
-    r.order.forEach((s, i) => {
-      const y = 140 + i * 92;
-      g.fillStyle = '#ffffff';
-      fit(quiz.results[s].name, 700, 30, 240);
-      g.fillText(quiz.results[s].name, x, y);
-      const v = r.shares[s] + '%';
-      g.font = font(800, 30);
-      g.fillText(v, x + bw + 70 - g.measureText(v).width, y);
-      g.fillStyle = '#3b3163';
-      roundRect(g, x, y + 16, bw + 70, 22, 11);
-      g.fillStyle = s === r.primary ? '#ff7a66' : '#a993ff';
-      roundRect(g, x, y + 16, Math.max(22, ((bw + 70) * r.shares[s]) / (r.shares[r.order[0]] || 1)), 22, 11);
-    });
-    // footer: site name
-    g.fillStyle = '#ffffff';
-    fit(siteName, 800, 32, 520);
-    g.fillText(siteName, 72, 560);
-    g.fillStyle = '#b7acd9';
-    fit('Take the 2-minute quiz at ' + siteHost, 600, 26, 1050);
-    g.fillText('Take the 2-minute quiz at ' + siteHost, 72, 596);
-    cardBlob = await new Promise((res) => c.toBlob(res, 'image/png'));
+    const canvas = document.createElement('canvas');
+    await CharismaCard.draw(canvas, { quiz: quiz, result: core.decode(quiz, code), host: siteHost, doc: document });
+    cardBlob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
     return cardBlob;
   }
-  function roundRect(g, x, y, w, h, rad) {
-    g.beginPath();
-    g.moveTo(x + rad, y);
-    g.arcTo(x + w, y, x + w, y + h, rad);
-    g.arcTo(x + w, y + h, x, y + h, rad);
-    g.arcTo(x, y + h, x, y, rad);
-    g.arcTo(x, y, x + w, y, rad);
-    g.closePath();
-    g.fill();
-  }
-  const fileName = () => slug(siteName) + '-' + core.score(quiz, core.decode(quiz, code)).primary + '.png';
+  const fileName = () => slug(siteName) + '-' + core.decode(quiz, code).primary + '.png';
 
   async function download() {
     try {
@@ -315,16 +280,16 @@
       a.click();
       a.remove();
       window.setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      say('Your result card is downloading (1200 × 630 PNG).');
+      say('Downloading your result card.');
     } catch (e) {
       say('Sorry, the card could not be created in this browser. You can still share the link.');
     }
   }
 
   async function share() {
-    const r = core.score(quiz, core.decode(quiz, code));
+    const r = core.decode(quiz, code);
     const url = shareUrl(code, r.primary);
-    const text = 'My charisma style is ' + quiz.results[r.primary].title + ', with ' + an(quiz.results[r.secondary].name) + ' streak. What’s yours?';
+    const text = 'I got ' + quiz.results[r.primary].name + ' (with ' + an(quiz.results[r.secondary].name) + ' streak) on this 2-minute charisma quiz. What’s yours?';
     if (navigator.share) {
       try {
         const data = { title: siteName, text: text, url: url };
@@ -352,10 +317,10 @@
   // ---------- start ----------
   $('[data-begin]').addEventListener('click', begin);
   renderStart();
-  const fromUrl = new URLSearchParams(window.location.search).get('r');
-  if (fromUrl && core.decode(quiz, fromUrl)) showResult(fromUrl.toLowerCase(), true);
+  const fromUrl = (new URLSearchParams(window.location.search).get('r') || '').toLowerCase();
+  if (fromUrl && core.decode(quiz, fromUrl)) showResult(fromUrl, readStore() === fromUrl);
   else if (fromUrl) {
     setUrl('');
-    say('That result link is not valid any more, but you can take the quiz in two minutes.');
+    say('That result link isn’t valid anymore, but you can take the quiz in two minutes.');
   }
 })();

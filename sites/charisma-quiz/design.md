@@ -1,13 +1,15 @@
 # 魅力测验站（站名和域名见 brand.json）设计说明
 
-站名、域名、联系邮箱、页脚年份还没定：只写在 `brand.json`（邮箱和年份经 site.json 的 settings.data 给模板用 `{{ site.data.contact }}` / `{{ site.data.copyright_year }}`），改它、跑 `node sites/charisma-quiz/build/build.ts` 就全站换掉（模板里用 `{{ site.name }}`，规范链接、sitemap、分享图、结构化数据由引擎按域名出；分享图里的站名改完要重跑 `dev/og.ts` 和 `dev/assets.ts`）。`test/charisma-quiz.test.ts` 拦着别处写死。
+站名、域名、页脚年份还没定：只写在 `brand.json`；联系邮箱由域名生成（hello@<域名>）。邮箱和年份经 site.json 的 settings.data 给模板用 `{{ site.data.contact }}` / `{{ site.data.copyright_year }}`。改它、跑 `node sites/charisma-quiz/build/build.ts` 就全站换掉（模板里用 `{{ site.name }}`，规范链接、sitemap、结构化数据由引擎按域名出；分享图和示例结果卡上的域名要重跑 `dev/og.ts` 和 `dev/assets.ts`）。`test/charisma-quiz.test.ts` 拦着别处写死，并用换名换域名后重新生成的结果查零残留。
 
-题库、计分、结果文案只在 `tools/charisma-quiz/quiz.json`；计分代码 `tools/charisma-quiz/src/core.js`，界面 `src/app.js`，build 把三样拼成 `script.js`。
+题库、计分、结果文案只在 `tools/charisma-quiz/quiz.json`；计分、结果码和答题流程 `tools/charisma-quiz/src/core.js`，结果卡 `src/card.js`（dev/og.ts 画首页示例卡也用它），界面 `src/app.js`，build 把四样拼成 `script.js`。结果链接 ?r= 和本机保存的上次结果只带名次和四项百分比，不带答案。
 
 - 参照物：杂志里的人格小测验那一页（丁香色纸面、茄紫色大字、一题一屏的胶囊选项）。
 - 记忆点：结果里主风格那一条比例条和进度条是珊瑚色，全站只有这两处用珊瑚色。
-- 首屏：桌面左 5 右 7：左边眉题胶囊 + H1 + 一句说明 + 四种风格小胶囊；右边测验卡（开始页：大号「14」、三个小事实、开始按钮）。开始后题目和结果都在这张卡里原地换，左栏贴顶不动。手机上下叠，开始按钮在首屏内。
-- 下方：指南单栏（最宽 70 个字符，H2 前带编号胶囊）→ 示例结果卡大图 → 风格卡 2×2 → 常见问题单列平铺。
+- 首屏：桌面左 5 右 7：左边眉题胶囊 + H1 + 一句说明 + 四种风格小胶囊（2×2）；右边测验卡（开始页：大号「14」、三个小事实、开始按钮）。全页只有卡里的「Start the quiz」一个实心按钮，页头只有文字链接（手机只留 The 4 styles）。开始后题目在这张卡里原地换，左栏贴顶不动；卡片按最长一题留高度，翻题不跳，没答的题不显示 Next（位置保留）。手机上下叠，开始按钮在首屏内，点 Start 后整张题卡滚进首屏。
+- 结果：左边介绍收起（读屏仍可读），卡占满整行。宽屏（≥1100）卡内两栏：左边类型、比例条、操作，右边解读和建议；窄屏上下叠，比例条下面紧跟操作。自己的结果：分享（主）+ 下载（次），重测是文末文字链接；别人分享的结果只有一个「Take the quiz yourself」。手机用短按钮名并排。比例条按 0–100% 画。
+- 下方：指南单栏（最宽 70 个字符，H2 前带编号胶囊）→ 示例结果卡大图 → 风格卡 2×2（原型页的三张相关类型在宽屏三等列）→ 常见问题单列平铺。
+- 结果卡（1200×630）：左上该类型的图标（太阳、靶心、皇冠、星芒）+ MY CHARISMA STYLE，大字类型名，一句代表语，第二风格小标签；右边四条比例；底部只写域名（42px）。
 - 原型页 /types/<风格>：同一套首屏（面包屑 + 「Charisma style N of 4」+ H1），右边同一个测验卡；带 ?r= 打开直接显示别人分享的结果。
 - 手机上指南里的四列表格改成每种风格一张小卡（列名写在格子前，style.css 里按列号写死，表格列变了要一起改）。
 

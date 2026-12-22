@@ -1,10 +1,13 @@
-// 把 assets/ 里的图标、分享图、原型页分享图和首页示例结果卡传到引擎，返回的地址写进 assets/assets.json（build.ts 读它写进 site.json 和页面）。
-// 图由 dev/og.ts 生成。换了图、或者在新的引擎上建站时跑一次：GEFEISITES_ENGINE=… GEFEISITES_MCP_TOKEN=… node sites/charisma-quiz/dev/assets.ts
+// 只写本机引擎（不是本机地址就在第一次写之前退出）。把 assets/ 里的图标、分享图、原型页分享图和首页示例结果卡传到引擎，返回的地址写进 assets/assets.json（build.ts 读它写进 site.json 和页面）。
+// 图由 dev/og.ts 生成。换了图、或者在新的本地引擎上建站时跑一次：GEFEISITES_ENGINE=https://localhost:<端口> GEFEISITES_MCP_TOKEN=… node sites/charisma-quiz/dev/assets.ts
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { call } from '../../../scripts/lib/mcp.ts';
 import { brand } from '../build/build.ts';
 import { loadCore, loadQuiz, sampleAnswers } from '../build/load.ts';
+import { requireLocalEngine } from './local-only.ts';
+
+requireLocalEngine();
 
 const dir = join(import.meta.dirname, '..', 'assets');
 const { domain } = brand();

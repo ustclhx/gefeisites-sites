@@ -4,8 +4,8 @@
     <p class="kicker">{{#if content.glyph}}<span class="glyph g-{{ content.glyph }}" aria-hidden="true"></span>{{/if}}{{ content.kicker }}</p>
     <h1 id="page-title">{{ content.h1 }}</h1>
     <p class="lede">{{ content.lede }}</p>
-    {{#if content.styles}}<ul class="mini-styles" aria-label="The four charisma styles">
-      {{#each content.styles as s}}<li><span class="glyph g-{{ s.key }}" aria-hidden="true"></span>{{ s.name }}</li>
+    {{#if content.styles}}<ul class="mini-styles" aria-label="Charisma styles">
+      {{#each content.styles as s}}<li><a href="/types/{{ s.key }}"><span class="glyph g-{{ s.key }}" aria-hidden="true"></span>{{ s.name }}</a></li>
       {{/each}}
     </ul>{{/if}}
   </div>
@@ -22,7 +22,7 @@
   </figure>{{/if}}
   {{#if content.styles}}<section class="styles" id="styles" aria-labelledby="styles-title">
     <h2 id="styles-title">{{ content.styles_title }}</h2>
-    <ul class="style-grid">
+    <ul class="style-grid" data-cols="{{ content.styles_cols }}">
       {{#each content.styles as s}}<li class="style-card"><span class="glyph g-{{ s.key }}" aria-hidden="true"></span><a href="/types/{{ s.key }}">{{ s.title }}</a><p>{{ s.tagline }}</p></li>
       {{/each}}
     </ul>

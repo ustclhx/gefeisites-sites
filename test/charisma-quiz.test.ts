@@ -1,11 +1,14 @@
-// 魅力测验站（sites/charisma-quiz）：站名域名只写一处、生成的文件和源头一致、计分（四种结果都能得到、平局规则、比例加起来 100）、结果链接能往返、SEO 长度和标题层级。
+// 魅力测验站（sites/charisma-quiz）：站名域名只写一处（换名换域名后零残留）、生成的文件和源头一致、计分（四种结果都能得到、平局规则、比例加起来 100）、
+// 结果链接只带展示数据、答题流程的自动前进不会把人拉回去、结果条刻度和对比度、本地写入脚本只认本机、文案规则、SEO 长度和标题层级。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { brand, generate, SITE } from '../sites/charisma-quiz/build/build.ts';
+import { brand, contactOf, generate, SITE } from '../sites/charisma-quiz/build/build.ts';
 import { loadCore, loadQuiz, type Style } from '../sites/charisma-quiz/build/load.ts';
+import { ogPages } from '../sites/charisma-quiz/dev/og.ts';
+import { isLocalEngine } from '../sites/charisma-quiz/dev/local-only.ts';
 import { parsePage } from '../scripts/lib/layout.ts';
 
 const root = join(import.meta.dirname, '..');
@@ -16,10 +19,10 @@ const N = quiz.questions.length;
 /** 每题选「这个风格拿 3 分」的那一项 */
 const pick = (s: Style) => quiz.questions.map((q) => q.options.findIndex((o) => o.w[s] === 3));
 
-test('站名和域名只写在 brand.json：别的文件里不许写死', () => {
+test('站名和域名只写在 brand.json：手写的文件里不许写死', () => {
   const { name, domain } = brand();
-  // site.json 由 build 从 brand.json 生成（下一条测试保证它和源头一致），所以也放行
-  const allowed = new Set([rel('brand.json'), rel('site.json')]);
+  // 生成的文件由下一条测试保证和源头一致，换名换域名后零残留由再下一条测试保证
+  const allowed = new Set([rel('brand.json'), ...[...generate().keys()].map(rel)]);
   const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
   const bad: string[] = [];
   for (const f of files) {
@@ -35,9 +38,20 @@ test('站名和域名只写在 brand.json：别的文件里不许写死', () => 
     if (text.toLowerCase().includes(domain.toLowerCase())) bad.push(`${f}：写死了域名「${domain}」，改用 {{ site.domain }} / {{ site.url }}，或从 brand.json 读`);
   }
   assert.deepEqual(bad, []);
-  const site = JSON.parse(readFileSync(join(SITE, 'site.json'), 'utf8'));
-  assert.equal(site.name, name);
-  assert.equal(site.settings.data.contact, brand().contact);
+});
+
+test('换站名和域名：只改 brand.json 重新生成，页面、设置、联系邮箱、分享图里旧站名旧域名零残留', () => {
+  const old = brand();
+  const next = { ...old, name: 'Zeta Sample Site', domain: 'zeta-sample.example' };
+  const out = [...generate(undefined, next)].map(([f, t]) => [f, t] as const).concat(ogPages(next).map(([f, html]) => [`assets/${f}（dev/og.ts 生成的页面）`, html] as const));
+  const left = out.filter(([, t]) => t.includes(old.name) || t.toLowerCase().includes(old.domain.toLowerCase())).map(([f]) => f);
+  assert.deepEqual(left, [], '这些生成结果里还留着旧站名或旧域名');
+  const site = JSON.parse(new Map(generate(undefined, next)).get('site.json')!);
+  assert.equal(site.name, next.name);
+  assert.equal(site.settings.data.contact, `hello@${next.domain}`, '联系邮箱由域名生成（法务页和关于页的联系链接用它）');
+  assert.ok(ogPages(next).every(([, html]) => html.includes(next.domain)), '分享图底部写新域名');
+  // 规范链接（canonical）和结果卡上的网址由引擎按站点域名生成、浏览器从规范链接读，仓库里不写域名（上一条测试守着）
+  assert.equal(JSON.parse(readFileSync(join(SITE, 'site.json'), 'utf8')).settings.data.contact, contactOf(old));
 });
 
 test('生成的文件和源头一致（改了 brand.json、quiz.json、src/ 或内容后要重跑 build）', () => {
@@ -109,22 +123,134 @@ test('计分：四个比例都是整数，加起来正好 100（随机 2,000 组
   }
 });
 
-test('结果链接 ?r=：编码后能原样解回答案（随机 2,000 组 + 全选第一项 + 全选最后一项），乱写的不认', () => {
+test('结果链接 ?r= 和本机保存的上次结果：只带名次和四项百分比，不带答案；能原样还原显示的内容，乱写的不认', () => {
   let seed = 11;
   const rand = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
   const sets = [quiz.questions.map(() => 0), quiz.questions.map((q) => q.options.length - 1)];
   for (let k = 0; k < 2000; k++) sets.push(quiz.questions.map((q) => Math.floor(rand() * q.options.length)));
+  const byCode = new Map<string, string>();
+  let same = 0;
   for (const a of sets) {
-    const code = core.encode(quiz, a);
-    assert.match(code, /^[0-9a-z]{2,9}$/, '链接参数要短、只有小写字母和数字');
-    assert.deepEqual(core.decode(quiz, code), a);
-    assert.deepEqual(core.decode(quiz, code.toUpperCase()), a, '大小写不敏感（有的聊天软件会改大小写）');
+    const r = core.score(quiz, a);
+    const code = core.encode(quiz, r);
+    assert.match(code, /^[0-9a-z]{2,7}$/, '链接参数要短、只有小写字母和数字');
+    const shown = core.decode(quiz, code);
+    assert.deepEqual(shown, { order: r.order, primary: r.primary, secondary: r.secondary, shares: r.shares }, '还原的正好是结果页显示的内容');
+    assert.deepEqual(Object.keys(shown!).sort(), ['order', 'primary', 'secondary', 'shares'], '还原出来的东西里没有答案');
+    assert.deepEqual(core.decode(quiz, code.toUpperCase()), shown, '大小写不敏感（有的聊天软件会改大小写）');
+    const prev = byCode.get(code);
+    if (prev !== undefined && prev !== a.join('')) same++;
+    byCode.set(code, a.join(''));
   }
+  assert.ok(same > 0, '不同的答案会得到同一个码：码里没有答案，从链接反推不出怎么答的');
+  assert.throws(() => core.encode(quiz, quiz.questions.map(() => 0) as never), '只收计分结果，不收答案');
   assert.equal(core.decode(quiz, ''), null);
-  assert.equal(core.decode(quiz, 'zzzzzz'), null, '版本号不对');
-  assert.equal(core.decode(quiz, `${quiz.version}${(4 ** N).toString(36)}`), null, '超出范围');
+  assert.equal(core.decode(quiz, '1xh57p'), null, '旧版（带答案的）链接不再认');
+  assert.equal(core.decode(quiz, `${quiz.version}${(24 * 101 ** 3).toString(36)}`), null, '超出范围');
+  // 名次和比例对不上（第二名比第一名高）
+  assert.equal(core.decode(quiz, `${quiz.version}${(0 * 101 ** 3 + 60 * 101 ** 2 + 0 * 101 + 0).toString(36)}`), null);
   assert.equal(core.decode(quiz, `${quiz.version}ab-c`), null);
-  assert.throws(() => core.encode(quiz, [0, 1]), /one answer per question/);
+  // 页面上：地址栏、分享链接和本机保存都只用这个码，码只由计分结果生成
+  const app = readFileSync(join(SITE, 'tools/charisma-quiz/src/app.js'), 'utf8');
+  assert.deepEqual(app.match(/core\.encode\([^)]*\)\)?/g), ['core.encode(quiz, core.score(quiz, answers))'], 'app.js 只能在答完时用计分结果生成结果码');
+  assert.doesNotMatch(app, /location\.hash|u\.hash\s*=/, '不往地址的 # 片段里放东西');
+});
+
+test('答题流程：点选后的自动前进只对那一题有效；返回、下一题、重测、出结果都会取消它', () => {
+  const timers = new Map<number, () => void>();
+  let id = 0;
+  const finished: number[][] = [];
+  const f = core.flow(N, {
+    render: () => {},
+    finish: (a) => finished.push(a),
+    later: (fn) => (timers.set(++id, fn), id),
+    cancel: (t) => timers.delete(t as number),
+  });
+  const flush = () => {
+    const fns = [...timers.values()];
+    timers.clear();
+    fns.forEach((fn) => fn());
+  };
+  f.begin();
+  f.choose(1, true);
+  flush();
+  assert.equal(f.at(), 1, '点选后自动到下一题');
+  // 点了选项马上按返回：回到上一题，等自动前进的时间过了也不会被拉回去
+  f.choose(2, true);
+  f.back();
+  flush();
+  assert.equal(f.at(), 0, '点选后立刻返回，不能被旧的自动前进拉回第 2 题');
+  assert.equal(f.answer(1), 2, '返回不丢第 2 题的答案');
+  // 同一题连点两次：只前进一题，答案是最后点的
+  f.choose(3, true);
+  f.choose(0, true);
+  flush();
+  assert.equal(f.at(), 1, '同一题连点两次只前进一题');
+  assert.equal(f.answer(0), 0);
+  // 点选后马上按 Next：只前进一题
+  f.choose(1, true);
+  f.next();
+  flush();
+  assert.equal(f.at(), 2, '点选后马上按 Next，自动前进不再多跳一题');
+  // 点选后马上重测：从第 1 题重新开始，不会被拉到第 2 题
+  f.choose(1, true);
+  f.begin();
+  flush();
+  assert.equal(f.at(), 0);
+  assert.equal(f.answer(0), undefined, '重测清空答案');
+  // 出结果时停掉（结果页上不该再有跳题）
+  f.choose(1, true);
+  f.stop();
+  flush();
+  assert.equal(f.at(), 0);
+  // 答完最后一题只出一次结果
+  for (let i = 0; i < N; i++) {
+    f.choose(0, true);
+    flush();
+  }
+  assert.equal(finished.length, 1);
+  assert.equal(finished[0].length, N);
+});
+
+test('结果条：网页和结果卡都按 0–100% 画，0% 没有长度；浅色和深色下填充色和轨道的对比度至少 3:1', () => {
+  const css = readFileSync(join(SITE, 'theme/style.css'), 'utf8');
+  const app = readFileSync(join(SITE, 'tools/charisma-quiz/src/app.js'), 'utf8');
+  const card = readFileSync(join(SITE, 'tools/charisma-quiz/src/card.js'), 'utf8');
+  assert.match(app, /class="cq-fill" style="width:' \+ r\.shares\[s\] \+ '%"/, '网页上的条宽就是百分比');
+  assert.doesNotMatch(css.match(/\.cq-fill \{[^}]*\}/)![0], /min-width/, '.cq-fill 不能有最小宽度（0% 要是 0）');
+  assert.doesNotMatch(css.match(/\.cq-bar span \{[^}]*\}/)![0], /min-width/);
+  assert.match(card, /\(bw \* r\.shares\[s\]\) \/ 100/, '结果卡的条宽按 100% 比例');
+  assert.match(card, /if \(r\.shares\[s\] > 0\)/, '结果卡上 0% 不画色块');
+  const lum = (h: string) => {
+    const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const ratio = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+  const vars = (block: string) => Object.fromEntries([...block.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1], m[2]]));
+  const light = vars(css.slice(css.indexOf(':root {'), css.indexOf('}', css.indexOf(':root {'))));
+  const darkStart = css.indexOf(':root {', css.indexOf('prefers-color-scheme: dark'));
+  const dark = vars(css.slice(darkStart, css.indexOf('}', darkStart)));
+  for (const [scheme, v] of [['浅色', light], ['深色', dark]] as const)
+    for (const fill of ['coral', 'violet']) assert.ok(ratio(v[fill], v.track) >= 3, `${scheme}：--${fill} 和 --track 对比度 ${ratio(v[fill], v.track).toFixed(2)}，要 ≥ 3`);
+  // 结果卡（固定深色）
+  for (const [a, b] of [['#ff7a66', '#3b3163'], ['#a993ff', '#3b3163']]) assert.ok(ratio(a, b) >= 3, `结果卡 ${a} / ${b}`);
+});
+
+test('本地 Demo 的写入脚本：引擎不是本机地址时，在发任何请求之前退出', () => {
+  assert.ok(isLocalEngine('https://localhost:8798') && isLocalEngine('http://127.0.0.1:8787/') && isLocalEngine('https://[::1]:8798'));
+  assert.ok(!isLocalEngine('https://engine.example.com') && !isLocalEngine('https://localhost.example.com') && !isLocalEngine(''));
+  for (const script of ['dev/assets.ts', 'dev/publish-local.ts']) {
+    const r = spawnSync('node', [join(SITE, script)], {
+      cwd: root,
+      encoding: 'utf8',
+      timeout: 20000,
+      // 不可达的地址：万一真发请求会报连接错误（退出码 1），而不是 2
+      env: { ...process.env, GEFEISITES_ENGINE: 'https://engine.invalid', GEFEISITES_MCP_TOKEN: 'test-only' },
+    });
+    assert.equal(r.status, 2, `${script} 应该在第一次写之前以 2 退出：${r.stderr}`);
+    assert.match(r.stderr, /GEFEISITES_ENGINE/, '报错里写明要改哪个设置');
+    assert.doesNotMatch(r.stderr, /engine\.invalid/, '报错只说要改的设置，不回显当前值');
+  }
 });
 
 const pagesDir = join(SITE, 'pages');
@@ -191,5 +317,59 @@ test('声明：结果区和页脚都写明是娱乐自测、不是临床诊断�
     assert.match(text, /for fun/i, `${where}要写 for fun`);
     assert.match(text, /clinical diagnosis/i, `${where}要写 not a clinical diagnosis`);
     assert.match(text, /medical or mental health advice/i, `${where}要写不涉及医疗或心理健康建议`);
+  }
+});
+
+test('计分分布：随机抽 100,000 组答案，四种结果都能到达，每种主风格至少占 15%', () => {
+  let seed = 2026;
+  const rand = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+  const count = Object.fromEntries(quiz.styles.map((s) => [s, 0])) as Record<Style, number>;
+  const K = 100000;
+  for (let k = 0; k < K; k++) count[core.score(quiz, quiz.questions.map((q) => Math.floor(rand() * q.options.length))).primary]++;
+  for (const s of quiz.styles) assert.ok(count[s] / K >= 0.15, `${s} 只占 ${((count[s] * 100) / K).toFixed(2)}%`);
+});
+
+/** 访客看得到的手写文案：页面正文、内容源、题库、模板、测验脚本 */
+const copyFiles = () => [
+  ...pageFiles(pagesDir).map((f) => join('pages', f)),
+  'src/content/home-guide.md',
+  'src/content/home-faq.json',
+  'src/content/types.json',
+  ...readdirSync(join(SITE, 'src/content/types')).map((f) => join('src/content/types', f)),
+  'tools/charisma-quiz/quiz.json',
+  'tools/charisma-quiz/index.html',
+  'tools/charisma-quiz/src/app.js',
+  ...['tool.html', 'page.html', 'legal.html', '404.html', 'partials/header.html', 'partials/footer.html'].map((f) => join('theme', f)),
+];
+
+test('文案：页面正文里不写 {{ }}（引擎只在标题和描述里替换变量，正文会原样显示）', () => {
+  for (const f of pageFiles(pagesDir)) {
+    const { body } = parsePage(readFileSync(join(pagesDir, f), 'utf8'));
+    assert.doesNotMatch(body, /\{\{/, `${f} 正文里有 {{ }}：引擎不会替换，访客会看到原文。改成「this site」这类说法，或挪进模板`);
+  }
+});
+
+test('文案：全站用美式英语（不用英式词）', () => {
+  const british = ['keen', 'holiday', 'straight away', 'any more', 'colour', 'favourite', 'organise', 'realise', 'recognise', 'apologise', 'behaviour', 'centre', 'whilst', 'cosy', 'programme', 'travelling', 'cancelled', 'wellbeing', 'judgement', 'practise', 'mum', 'fortnight', 'queue'];
+  const bad: string[] = [];
+  for (const f of copyFiles()) {
+    const text = readFileSync(join(SITE, f), 'utf8').toLowerCase();
+    for (const w of british) if (new RegExp(`\\b${w}\\b`).test(text)) bad.push(`${f}：「${w}」`);
+  }
+  assert.deepEqual(bad, [], '换成美式说法（vacation、right away、anymore、color、favorite、well-being……）');
+});
+
+test('文案：原型页正文不照搬结果页的优势和建议（不许有连续 6 个词相同）', () => {
+  const words = (t: string) => t.toLowerCase().replace(/[“”"*]/g, '').match(/[a-z0-9']+/g) || [];
+  const grams = (t: string) => {
+    const w = words(t);
+    return new Set(w.slice(0, Math.max(0, w.length - 5)).map((_, i) => w.slice(i, i + 6).join(' ')));
+  };
+  for (const s of quiz.styles) {
+    const body = grams(readFileSync(join(SITE, 'src/content/types', `${s}.md`), 'utf8'));
+    for (const line of [...quiz.results[s].strengths, ...quiz.results[s].tips]) {
+      const hit = [...grams(line)].find((g) => body.has(g));
+      assert.equal(hit, undefined, `src/content/types/${s}.md 照搬了结果页的「${line}」（「${hit}」）：原型页写展开的不同内容`);
+    }
   }
 });

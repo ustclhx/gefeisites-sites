@@ -1,7 +1,7 @@
 ---
 {
   "title": "Privacy Policy",
-  "description": "What this charisma quiz does and does not collect: answers stay in your browser, your last result is saved only on your device, and nothing is sold.",
+  "description": "What this charisma quiz does and does not collect: answers stay in your browser, result links hold only percentages, and nothing is sold.",
   "kind": "legal",
   "status": "ready",
   "content": {
@@ -9,23 +9,23 @@
   }
 }
 ---
-This policy explains what happens to your information when you use {{ site.name }}. The short version: your quiz answers stay in your browser.
+This policy explains what happens to your information when you use this site. The short version: your quiz answers stay in your browser.
 
 ## Your answers
 
 The quiz is scored entirely in your browser. Your answers are not sent to our servers, and we have no way to see them.
 
-When you finish, your browser saves your **last result code** in its local storage, so the site can offer "See it again" next time. It's a short code that stands for your answers, kept only on your device. You can remove it at any time by clearing this site's data in your browser settings.
+When you finish, your browser saves your **last result** in its local storage, so the site can offer "See it again" next time. It holds only your styles and their percentages, not your answers, and it stays on your device. You can remove it at any time by clearing this site's data in your browser settings.
 
 ## Result links and result cards
 
-Your result page has a link with a short code in it (for example `?r=` followed by a few letters). Anyone who opens that link sees the same result, because the code can be turned back into your answers. Only share it with people you're happy to show your result to.
+Your result page has a link with a short code in it (for example `?r=` followed by a few letters). The code holds only what the result shows: the order of the four styles and their percentages. It doesn't contain your answers, and many different sets of answers give the same code, so nobody (including us) can tell from it how you answered. Anyone who opens the link sees the same result, so only share it with people you're happy to show your result to.
 
 The downloadable result card is drawn by your own browser. It is not uploaded anywhere unless you choose to share it.
 
 ## Technical information
 
-Like most websites, our hosting provider processes basic technical data, such as your IP address and browser type, to deliver pages and keep the site secure. If a page script breaks, your browser may send us a short error report (the error message and the page address, without your answers) so we can fix it. The site may also set a small first-party cookie that remembers which website or link brought you here, which helps us understand where visitors come from.
+Like most websites, our hosting provider processes basic technical data, such as your IP address and browser type, to deliver pages and keep the site secure. If a page script breaks, your browser may send us a short error report with the error message and the page address. That address can include the result code above, but never your answers. The site may also set a small first-party cookie that remembers which website or link brought you here, which helps us understand where visitors come from.
 
 Fonts are loaded from Google Fonts, so your browser connects to Google's servers to fetch them; Google's own privacy policy applies to that request.
 

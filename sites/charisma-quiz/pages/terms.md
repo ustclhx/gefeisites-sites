@@ -9,15 +9,15 @@
   }
 }
 ---
-By using {{ site.name }} you agree to these terms. They're short, and we've tried to keep them in plain English.
+By using this site, you agree to these terms. They're short, and we've tried to keep them in plain English.
 
 ## For fun and reflection only
 
-The quiz, results and guides are for entertainment and personal reflection. They are not a psychological assessment, a clinical diagnosis, or medical, mental health or professional advice, and they shouldn't be used to make decisions about hiring, health or anyone else's wellbeing. If you need support, please reach out to a qualified professional.
+The quiz, results, and guides are for entertainment and personal reflection. They are not a psychological assessment or clinical diagnosis, and they aren't medical, mental health, or professional advice. Please don't use them to make decisions about hiring, health, or anyone else's well-being. If you need support, please reach out to a qualified professional.
 
 ## Free to use
 
-The quiz is free and needs no account. You may share your results and result cards wherever you like. Please don't copy the questions, result texts or guides to publish them elsewhere as your own.
+The quiz is free and needs no account. You may share your results and result cards wherever you like. Please don't copy the questions, result texts, or guides to publish them elsewhere as your own.
 
 ## Fair use of the site
 

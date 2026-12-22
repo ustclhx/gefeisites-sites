@@ -1,4 +1,4 @@
-/* Charisma quiz scoring and result links. Pure functions, no page access: the tool script and the unit tests load the same file. */
+/* Charisma quiz scoring, result codes and the question flow. Pure functions, no page access: the tool script and the unit tests load the same file. */
 var CharismaCore = (function () {
   'use strict';
 
@@ -52,15 +52,32 @@ var CharismaCore = (function () {
     return true;
   }
 
-  /** Result code for ?r=: quiz version + the answers as one base-36 number (each answer is one base-4 digit). */
-  function encode(quiz, answers) {
-    if (!complete(quiz, answers)) throw new Error('encode needs one answer per question');
-    var n = 0;
-    for (var i = 0; i < answers.length; i++) n = n * 4 + answers[i];
+  /** Every ordering of the styles, always listed in the same order, so an ordering can be written as one small number. */
+  function orderings(styles) {
+    if (styles.length <= 1) return [styles.slice()];
+    var out = [];
+    styles.forEach(function (s, i) {
+      orderings(styles.slice(0, i).concat(styles.slice(i + 1))).forEach(function (rest) { out.push([s].concat(rest)); });
+    });
+    return out;
+  }
+
+  /**
+   * Result code for ?r= and for the saved last result: quiz version + one base-36 number holding only what the result
+   * screen shows, the ranking of the styles and their percentages. It takes a score, not answers: the answers never
+   * leave the page, and many different answer sets give the same code.
+   */
+  function encode(quiz, result) {
+    var all = orderings(quiz.styles);
+    var key = result.order.join(',');
+    var n = -1;
+    for (var i = 0; i < all.length; i++) if (all[i].join(',') === key) n = i;
+    if (n < 0) throw new Error('encode needs a score that ranks every style');
+    for (var j = 1; j < result.order.length; j++) n = n * 101 + result.shares[result.order[j]];
     return quiz.version + n.toString(36);
   }
 
-  /** Answers from a result code, or null when the code is not a valid result for this version of the quiz. */
+  /** What the result screen shows ({ order, primary, secondary, shares }) from a result code, or null when the code is not valid for this version of the quiz. */
   function decode(quiz, code) {
     var v = String(quiz.version);
     code = String(code || '').trim().toLowerCase();
@@ -68,15 +85,75 @@ var CharismaCore = (function () {
     var body = code.slice(v.length);
     if (!/^[0-9a-z]{1,8}$/.test(body)) return null;
     var n = parseInt(body, 36);
-    var len = quiz.questions.length;
-    if (!(n < Math.pow(4, len))) return null;
-    var answers = [];
-    for (var i = len - 1; i >= 0; i--) {
-      answers[i] = n % 4;
-      n = Math.floor(n / 4);
+    var all = orderings(quiz.styles);
+    var rest = [];
+    for (var i = 1; i < quiz.styles.length; i++) {
+      rest.unshift(n % 101);
+      n = Math.floor(n / 101);
     }
-    return complete(quiz, answers) ? answers : null;
+    if (n >= all.length) return null;
+    var vals = [100 - rest.reduce(function (a, b) { return a + b; }, 0)].concat(rest);
+    for (var j = 0; j < vals.length; j++) if (vals[j] < 0 || (j > 0 && vals[j] > vals[j - 1])) return null;
+    var order = all[n];
+    var out = {};
+    order.forEach(function (s, k) { out[s] = vals[k]; });
+    return { order: order, primary: order[0], secondary: order[1], shares: out };
   }
 
-  return { points: points, ranking: ranking, shares: shares, score: score, complete: complete, encode: encode, decode: decode };
+  /**
+   * Question flow: which question is showing, the answers so far, and the short pause before moving on after a tap.
+   * A pending move only applies to the question that scheduled it; Back, Next, another answer and starting over cancel it.
+   * opts.render(at) shows question `at`; opts.finish(answers) runs after the last one; opts.later(fn) / opts.cancel(id) are the timer.
+   */
+  function flow(n, opts) {
+    var answers = [];
+    var at = 0;
+    var timer = null;
+    function stop() {
+      if (timer !== null) {
+        opts.cancel(timer);
+        timer = null;
+      }
+    }
+    function go() {
+      if (answers[at] === undefined) return;
+      if (at < n - 1) {
+        at++;
+        opts.render(at);
+      } else opts.finish(answers.slice());
+    }
+    return {
+      at: function () { return at; },
+      answer: function (q) { return answers[q === undefined ? at : q]; },
+      begin: function () {
+        stop();
+        answers = [];
+        at = 0;
+        opts.render(at);
+      },
+      choose: function (i, advance) {
+        stop();
+        answers[at] = i;
+        if (!advance) return;
+        var q = at;
+        timer = opts.later(function () {
+          timer = null;
+          if (at === q) go();
+        });
+      },
+      next: function () {
+        stop();
+        go();
+      },
+      back: function () {
+        stop();
+        if (at === 0) return;
+        at--;
+        opts.render(at);
+      },
+      stop: stop,
+    };
+  }
+
+  return { points: points, ranking: ranking, shares: shares, score: score, complete: complete, encode: encode, decode: decode, flow: flow };
 })();

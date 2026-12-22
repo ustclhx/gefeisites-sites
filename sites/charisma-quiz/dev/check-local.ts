@@ -109,7 +109,7 @@ for (const [width, scheme] of [[1280, 'light'], [390, 'light'], [390, 'dark'], [
     await p.close();
   }
   // 测验的两种状态：答题中（最长的一道题）、结果页
-  const code = loadCore().encode(loadQuiz(), sampleAnswers(loadQuiz()));
+  const code = loadCore().encode(loadQuiz(), loadCore().score(loadQuiz(), sampleAnswers(loadQuiz())));
   const longest = loadQuiz().questions.reduce((m, q, i, all) => (JSON.stringify(q).length > JSON.stringify(all[m]).length ? i : m), 0);
   for (const [label, path, act] of [
     ['答题中', '/', async (p: import('playwright').Page) => { await p.click('[data-begin]'); for (let i = 0; i < longest; i++) { await p.click('[data-opt="0"]'); await p.waitForTimeout(220); } }],

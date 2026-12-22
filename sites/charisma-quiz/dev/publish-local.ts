@@ -4,12 +4,9 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { call } from '../../../scripts/lib/mcp.ts';
+import { requireLocalEngine } from './local-only.ts';
 
-const engine = process.env.GEFEISITES_ENGINE || '';
-if (!/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/.test(engine)) {
-  console.error(`只给本地引擎用：GEFEISITES_ENGINE 现在是「${engine}」，要是 https://localhost:<端口>`);
-  process.exit(2);
-}
+requireLocalEngine();
 const root = join(import.meta.dirname, '..', '..', '..');
 const { domain } = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'brand.json'), 'utf8')) as { domain: string };
 execFileSync('node', [join(import.meta.dirname, '..', 'build', 'build.ts')], { stdio: 'inherit' });

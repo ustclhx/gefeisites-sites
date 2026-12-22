@@ -1,10 +1,11 @@
-// 在 Node 里按浏览器里的方式装好计分代码（tools/charisma-quiz/src/core.js）和题库（tools/charisma-quiz/quiz.json），给构建和测试用。
+// 在 Node 里按浏览器里的方式装好计分代码（tools/charisma-quiz/src/core.js）和题库（tools/charisma-quiz/quiz.json），给构建、测试和 dev 脚本用。
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const TOOL_DIR = join(import.meta.dirname, '..', 'tools', 'charisma-quiz');
 export const CORE_FILE = join(TOOL_DIR, 'src', 'core.js');
 export const APP_FILE = join(TOOL_DIR, 'src', 'app.js');
+export const CARD_FILE = join(TOOL_DIR, 'src', 'card.js');
 export const QUIZ_FILE = join(TOOL_DIR, 'quiz.json');
 
 export type Style = 'warm' | 'focus' | 'authority' | 'spark';
@@ -23,12 +24,29 @@ export interface Score {
   secondary: Style;
   shares: Record<Style, number>;
 }
+/** 结果页显示的全部内容：名次和四项百分比（没有答案） */
+export interface Shown {
+  order: Style[];
+  primary: Style;
+  secondary: Style;
+  shares: Record<Style, number>;
+}
+export interface Flow {
+  at(): number;
+  answer(q?: number): number | undefined;
+  begin(): void;
+  choose(i: number, advance: boolean): void;
+  next(): void;
+  back(): void;
+  stop(): void;
+}
 export interface Core {
   points(quiz: Quiz, answers: number[]): Record<Style, number>;
   score(quiz: Quiz, answers: number[]): Score;
   complete(quiz: Quiz, answers: unknown): boolean;
-  encode(quiz: Quiz, answers: number[]): string;
-  decode(quiz: Quiz, code: string): number[] | null;
+  encode(quiz: Quiz, result: Pick<Score, 'order' | 'shares'>): string;
+  decode(quiz: Quiz, code: string): Shown | null;
+  flow(n: number, opts: { render(at: number): void; finish(answers: number[]): void; later(fn: () => void): unknown; cancel(id: unknown): void }): Flow;
 }
 
 export const loadQuiz = (): Quiz => JSON.parse(readFileSync(QUIZ_FILE, 'utf8')) as Quiz;

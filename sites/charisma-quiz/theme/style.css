@@ -9,7 +9,7 @@
   --violet-deep: #47299f;
   --on-violet: #ffffff;
   --coral: #e2533f;
-  --track: #d9d1f0;
+  --track: #ffffff;
   --night: #1e1633;
   --night-ink: #efeafb;
   --night-muted: #bdb3d8;
@@ -79,8 +79,6 @@ p { margin: 0 0 16px; }
 .top-nav { display: flex; align-items: center; gap: 24px; }
 .top-nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); text-decoration: none; font-weight: 700; font-size: 16px; }
 .top-nav a:hover, .top-nav a[aria-current] { color: var(--violet); }
-.top-nav .nav-cta { background: var(--violet); color: var(--on-violet); border-radius: var(--pill); padding: 0 16px; }
-.top-nav .nav-cta:hover { background: var(--violet-deep); color: var(--on-violet); }
 
 /* ---------- glyphs (bold outline marks, one per style) ---------- */
 .glyph { display: inline-block; width: 24px; height: 24px; flex: none; background: currentColor; -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat; }
@@ -100,10 +98,11 @@ p { margin: 0 0 16px; }
 .trail { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .kicker { display: inline-flex; align-items: center; gap: 8px; background: var(--block); color: var(--violet); font-weight: 700; font-size: 16px; padding: 4px 16px 4px 12px; border-radius: var(--pill); margin-bottom: 16px; }
 .kicker .glyph { width: 18px; height: 18px; }
-.hero h1 { font-size: 48px; letter-spacing: -0.01em; margin-bottom: 16px; }
+.hero h1 { font-size: 48px; letter-spacing: -0.01em; margin-bottom: 16px; text-wrap: balance; }
 .lede { font-size: 18px; color: var(--muted); max-width: 46ch; }
-.mini-styles { list-style: none; padding: 0; margin: 24px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.mini-styles li { display: inline-flex; align-items: center; gap: 8px; background: var(--block); border-radius: var(--pill); padding: 8px 16px 8px 12px; font-weight: 700; font-size: 16px; }
+.mini-styles { list-style: none; padding: 0; margin: 24px 0 0; display: grid; grid-template-columns: repeat(2, max-content); gap: 8px; }
+.mini-styles a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; background: var(--block); border-radius: var(--pill); padding: 0 16px 0 12px; font-weight: 700; font-size: 16px; color: var(--ink); text-decoration: none; }
+.mini-styles a:hover { color: var(--violet); }
 .mini-styles .glyph { color: var(--violet); width: 20px; height: 20px; }
 
 .quiz-card { background: var(--block); border-radius: var(--round); padding: 32px; min-height: 440px; scroll-margin-top: 16px; }
@@ -122,19 +121,25 @@ p { margin: 0 0 16px; }
 .cq-progress { margin-bottom: 24px; }
 .cq-step { font-size: 16px; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
 .cq-bar { height: 12px; background: var(--track); border-radius: var(--pill); overflow: hidden; }
-.cq-bar span { display: block; height: 100%; min-width: 12px; background: var(--coral); border-radius: var(--pill); transition: width 0.3s ease; }
+.cq-bar span { display: block; height: 100%; background: var(--coral); border-radius: var(--pill); transition: width 0.3s ease; }
+.cq-quiz:not([hidden]) { display: flex; flex-direction: column; }
 .cq-question { font-size: 28px; margin-bottom: 24px; outline: none; }
 .cq-options { display: grid; gap: 12px; }
 .cq-option {
   display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 12px 24px 12px 12px;
   background: var(--block-2); border-radius: var(--pill); cursor: pointer; font-size: 17px; line-height: 1.4;
 }
-.cq-option:hover { color: var(--violet); }
+@media (hover: hover) { .cq-option:hover { color: var(--violet); } }
 .cq-option[aria-checked="true"] { background: var(--violet); color: var(--on-violet); }
 .cq-key { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--block); color: var(--ink); font-weight: 900; font-size: 15px; }
 .cq-option[aria-checked="true"] .cq-key { background: var(--on-violet); color: var(--violet); }
+.cq-option[aria-checked="true"]::after { content: ""; flex: none; margin-left: auto; width: 22px; height: 22px; background: currentColor; -webkit-mask: var(--check) center / contain no-repeat; mask: var(--check) center / contain no-repeat; }
+.cq-option { --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.5l5 5 10-11'/%3E%3C/svg%3E"); }
 .cq-hint { font-size: 16px; color: var(--muted); margin: 16px 0 0; }
-.cq-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 24px; }
+@media (hover: none), (pointer: coarse) { .cq-hint { display: none; } }
+.cq-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 24px; }
+/* Next waits (its space kept) until the question has an answer; a tap moves on by itself */
+.cq-nav [data-next][hidden] { display: inline-flex; visibility: hidden; }
 
 /* result */
 .cq-eyebrow { font-size: 16px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
@@ -144,7 +149,7 @@ p { margin: 0 0 16px; }
 .cq-bars { list-style: none; padding: 0; margin: 24px 0; display: grid; gap: 12px; }
 .cq-row { display: grid; grid-template-columns: 96px 1fr 48px; align-items: center; gap: 12px; font-weight: 700; font-size: 16px; }
 .cq-track { height: 16px; background: var(--track); border-radius: var(--pill); overflow: hidden; }
-.cq-fill { display: block; height: 100%; min-width: 16px; background: var(--violet); border-radius: var(--pill); }
+.cq-fill { display: block; height: 100%; background: var(--violet); border-radius: var(--pill); }
 .cq-row.is-main .cq-fill { background: var(--coral); }
 .cq-row-val { text-align: right; font-variant-numeric: tabular-nums; }
 .cq-summary { font-size: 17px; }
@@ -154,8 +159,22 @@ p { margin: 0 0 16px; }
 .cq-list { margin: 0; padding-left: 20px; font-size: 16px; }
 .cq-list li + li { margin-top: 8px; }
 .cq-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.cq-short { display: none; }
+.cq-summary { margin-top: 0; }
 .cq-more { margin: 16px 0 0; font-weight: 700; font-size: 16px; }
+.cq-again { margin: 16px 0 0; font-size: 16px; }
+.cq-again .cq-linkbtn { min-height: 44px; }
 .cq-note { margin: 24px 0 0; font-size: 16px; color: var(--muted); }
+/* result: the intro next to the card steps aside (kept for screen readers); on wide screens the card is two columns,
+   the type, mix, and actions on the left and the reading on the right */
+.cq-res-read { margin-top: 24px; }
+.hero.is-result { grid-template-columns: 1fr; }
+.hero.is-result .hero-copy { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (min-width: 1100px) {
+  .cq-result:not([hidden]) { display: grid; grid-template-columns: 5fr 6fr; gap: 48px; align-items: start; }
+  .cq-res-top { position: sticky; top: 24px; }
+  .cq-res-read { margin-top: 0; }
+}
 
 /* ---------- guide ---------- */
 .guide { padding-bottom: 64px; }
@@ -177,6 +196,7 @@ p { margin: 0 0 16px; }
 .styles h2, .faq h2 { font-size: 28px; margin-bottom: 24px; }
 .style-grid { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
 @media (min-width: 640px) { .style-grid { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 900px) { .style-grid[data-cols="3"] { grid-template-columns: repeat(3, 1fr); } }
 .style-card { position: relative; background: var(--block); border-radius: var(--round); padding: 24px; }
 .style-card .glyph { width: 32px; height: 32px; color: var(--violet); display: block; margin-bottom: 12px; }
 .style-card a { font-size: 22px; font-weight: 900; color: var(--ink); text-decoration: none; }
@@ -214,7 +234,7 @@ p { margin: 0 0 16px; }
 @media (max-width: 640px) {
   .wrap { padding-left: 16px; padding-right: 16px; }
   .top-nav { gap: 12px; }
-  .top-nav a:not(.nav-cta) { display: none; }
+  .top-nav a:not(.nav-styles) { display: none; }
   .brand { font-size: 18px; }
   .hero { gap: 24px; padding-top: 8px; }
   .hero h1, .doc h1 { font-size: 32px; }
@@ -231,7 +251,10 @@ p { margin: 0 0 16px; }
   .cq-nav .btn { flex: 1; }
   .cq-type { font-size: 32px; }
   .cq-row { grid-template-columns: 80px 1fr 44px; }
-  .cq-actions .btn { flex: 1 1 100%; }
+  .cq-actions { gap: 8px; }
+  .cq-actions .btn { flex: 1 1 0; min-width: 0; padding: 0 16px; }
+  .cq-long { display: none; }
+  .cq-short { display: inline; }
   .prose h2 { font-size: 24px; }
   /* 手机上四列表改成一张张小卡：每行一种风格，列名写在格子前面 */
   .prose table, .prose tbody, .prose tr, .prose td { display: block; }
