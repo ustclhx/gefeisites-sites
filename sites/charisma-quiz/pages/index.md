@@ -63,7 +63,7 @@
       },
       {
         "q": "Do you store my answers?",
-        "a": "No. Your answers are scored in your browser and never sent to us, and neither is your result. Your browser saves your last result (your styles and percentages) on your own device so you can see it again; clearing your browser data wipes it."
+        "a": "No. Your answers are scored in your browser and aren't sent to us. A shared result link opens the page for your main style, so our server sees which style page was opened; the full ranking and percentages stay in the browser. Your browser saves your last result (your styles and percentages) on your own device so you can see it again; clearing your browser data wipes it."
       }
     ],
     "preview": {
@@ -96,7 +96,7 @@ Every answer adds points to one main charisma style and usually a smaller amount
 - your **second style**, which colors how the main one comes across;
 - your **charisma mix**, a bar for each of the four styles that adds up to 100%.
 
-The scoring is the same for everyone and runs entirely in your browser. Your answers and your result are never sent to us; if you share your result, the link carries your styles and percentages to whoever you send it to. If two styles end up with exactly the same points, the quiz breaks the tie in a fixed order (Warm, Focus, Authority, Spark), so the same answers always give the same result.
+The scoring is the same for everyone and runs entirely in your browser. Your answers, the full ranking, and the percentages stay in your browser. If you share your result, the link opens your main style's page, so our server sees which style page was opened, and it carries your styles and percentages to whoever you send it to. If two styles end up with exactly the same points, the quiz breaks the tie in a fixed order (Warm, Focus, Authority, Spark), so the same answers always give the same result.
 
 ## The four charisma styles
 

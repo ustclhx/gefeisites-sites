@@ -245,14 +245,14 @@ for (const s of quiz.styles) {
   await p.click('[data-see-last]');
   assert.equal(await resultTitle(p), 'Spark charisma');
   ok('答完后再打开首页：显示「Your last result was Spark charisma. See it again」，点了直接看到结果');
-  for (const [label, path] of [['乱写的码', '/#r=zzzzzz'], ['这套题拿不到的 100/0/0/0', `/types/warm#r=${quiz.version}0`]] as const) {
+  for (const [label, path] of [['乱写的码', '/#r=zzzzzz'], ['这套题拿不到的 100/0/0/0', `/types/warm#r=${quiz.version}0`], ['各项都在范围内、但没有一套答案能得到的 76/22/2/0', '/#r=24tbk']] as const) {
     const t = await open(path);
     assert.ok(await t.p.locator('[data-start]').isVisible(), `${label}：留在开始页`);
     assert.match(await t.p.locator('[data-msg]').innerText(), /isn’t valid/, `${label}：提示链接无效`);
     assert.equal(new URL(t.p.url()).hash, '');
     await t.ctx.close();
   }
-  ok('打开乱写的结果码 #r=zzzzzz、或这套题不可能出现的 Warm 100/0/0/0：留在开始页，提示链接无效、去测一下，地址栏去掉 #r=');
+  ok('打开乱写的结果码 #r=zzzzzz、这套题不可能出现的 Warm 100/0/0/0、或各项都在范围内却没有一套答案能得到的 76/22/2/0：留在开始页，提示链接无效、去测一下，地址栏去掉 #r=');
   {
     const warm = core.encode(quiz, core.score(quiz, pick('warm')));
     const t = await open(`/types/authority#r=${warm}`);
@@ -260,6 +260,33 @@ for (const s of quiz.styles) {
     assert.equal(await t.p.locator('[data-msg]').innerText(), '');
     assert.equal(new URL(t.p.url()).pathname + new URL(t.p.url()).hash, '/types/authority');
     ok('在 Authority 页上打开 Warm 的结果码：忽略这个码，照常显示 Authority 原型页（开始页），地址栏去掉 #r=');
+    await t.ctx.close();
+  }
+  {
+    // 同一标签页已经在 /types/authority，再打开同一路径的分享链接：只有 # 后面变了，不刷新也要显示结果；换成坏码要提示无效；普通锚点照常
+    const auth = core.encode(quiz, core.score(quiz, pick('authority')));
+    const t = await open('/types/authority');
+    await t.p.evaluate(() => ((window as unknown as { __samePage: boolean }).__samePage = true));
+    const anchorId = await t.p.evaluate(() => document.querySelector('main h2[id]')?.id ?? '');
+    assert.ok(anchorId, '原型页正文要有带 id 的小标题，用来查普通锚点');
+    await t.p.goto(`${base}/types/authority#${anchorId}`);
+    assert.ok(await t.p.locator('[data-start]').isVisible(), '普通锚点不影响测验');
+    assert.equal(new URL(t.p.url()).hash, `#${anchorId}`, '普通锚点留在地址栏');
+    await t.p.goto(`${base}/types/authority#r=${auth}`);
+    await t.p.locator('[data-result]').waitFor({ state: 'visible' });
+    assert.equal(await resultTitle(t.p), 'Authority charisma');
+    assert.ok(await t.p.evaluate(() => (window as unknown as { __samePage?: boolean }).__samePage), '没有刷新页面');
+    await t.p.goto(`${base}/types/authority#r=zzzzzz`);
+    await t.p.locator('[data-start]').waitFor({ state: 'visible' });
+    await t.p.waitForFunction(() => /isn’t valid/.test(document.querySelector('[data-msg]')?.textContent ?? ''));
+    assert.equal(new URL(t.p.url()).hash, '');
+    await t.p.goto(`${base}/types/authority#r=${auth}`);
+    await t.p.locator('[data-result]').waitFor({ state: 'visible' });
+    await t.p.goto(`${base}/types/authority#r=24tbk`);
+    await t.p.locator('[data-start]').waitFor({ state: 'visible' });
+    await t.p.waitForFunction(() => /isn’t valid/.test(document.querySelector('[data-msg]')?.textContent ?? ''));
+    assert.ok(await t.p.evaluate(() => (window as unknown as { __samePage?: boolean }).__samePage), '全程没有刷新页面');
+    ok(`同一标签页已在 /types/authority，再打开 /types/authority#r=${auth}：不刷新就显示 Authority 结果；换成乱写的码或不可达的 76/22/2/0，回到开始页并提示链接无效；页内锚点 #${anchorId} 照常`);
     await t.ctx.close();
   }
   await ctx.close();

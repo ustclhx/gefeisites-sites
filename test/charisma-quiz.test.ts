@@ -6,7 +6,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { brand, contactOf, generate, SITE } from '../sites/charisma-quiz/build/build.ts';
-import { loadCore, loadQuiz, reachable, shareBounds, type Style } from '../sites/charisma-quiz/build/load.ts';
+import { loadCore, loadQuiz, type Style } from '../sites/charisma-quiz/build/load.ts';
 import { ogPages } from '../sites/charisma-quiz/dev/og.ts';
 import { isLocalEngine } from '../sites/charisma-quiz/dev/local-only.ts';
 import { parsePage } from '../scripts/lib/layout.ts';
@@ -25,8 +25,6 @@ const mulberry32 = (a: number) => () => {
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
-/** 页面脚本里的题库：带构建时算好的每种风格最低、最高百分比 */
-const shipped = { ...quiz, bounds: shareBounds(quiz, core) };
 
 test('站名和域名只写在 brand.json：手写的文件里不许写死', () => {
   const { name, domain } = brand();
@@ -141,17 +139,17 @@ test('结果码（#r= 和本机保存的上次结果）：只带名次和四项�
     const r = core.score(quiz, a);
     const code = core.encode(quiz, r);
     assert.match(code, /^[0-9a-z]{2,7}$/, '链接参数要短、只有小写字母和数字');
-    const shown = core.decode(shipped, code);
+    const shown = core.decode(quiz, code);
     assert.deepEqual(shown, { order: r.order, primary: r.primary, secondary: r.secondary, shares: r.shares }, '还原的正好是结果页显示的内容');
     assert.deepEqual(Object.keys(shown!).sort(), ['order', 'primary', 'secondary', 'shares'], '还原出来的东西里没有答案');
-    assert.deepEqual(core.decode(shipped, code.toUpperCase()), shown, '大小写不敏感（有的聊天软件会改大小写）');
+    assert.deepEqual(core.decode(quiz, code.toUpperCase()), shown, '大小写不敏感（有的聊天软件会改大小写）');
     const prev = byCode.get(code);
     if (prev !== undefined && prev !== a.join('')) same++;
     byCode.set(code, a.join(''));
   }
   assert.ok(same > 0, '码里没有逐题答案，不同的答案常会得到同一个码（极端结果仍可能只对应一套答案，隐私页如实写明）');
   assert.throws(() => core.encode(quiz, quiz.questions.map(() => 0) as never), '只收计分结果，不收答案');
-  assert.equal(core.decode(shipped, ''), null);
+  assert.equal(core.decode(quiz, ''), null);
   assert.equal(core.decode(quiz, '1xh57p'), null, '旧版（带答案的）链接不再认');
   assert.equal(core.decode(quiz, `${quiz.version}${(24 * 101 ** 3).toString(36)}`), null, '超出范围');
   // 名次和比例对不上（第二名比第一名高）
@@ -164,23 +162,30 @@ test('结果码（#r= 和本机保存的上次结果）：只带名次和四项�
   assert.doesNotMatch(app, /searchParams|\?r=|location\.search/, '结果码不进查询参数（查询参数会随请求发给服务器）');
 });
 
-test('结果码的取值范围：按这套题精确算出每种风格的最低、最高百分比，越界的码不认；所有真实能出现的结果都认', () => {
-  const b = shipped.bounds;
-  for (const s of quiz.styles) assert.ok(b[s][0] >= 0 && b[s][1] < 100 && b[s][0] < b[s][1], `${s}：${b[s]}`);
-  // 页面脚本里带的就是这份
-  assert.match(readFileSync(join(SITE, 'tools/charisma-quiz/script.js'), 'utf8'), new RegExp(`"bounds":${JSON.stringify(b).replace(/[[\]{}]/g, '\\$&')}`));
-  // Warm 100/0/0/0（审查实测能显示）：这套题拿不到
-  assert.equal(core.decode(shipped, `${quiz.version}0`), null, 'Warm 100% 越界');
-  assert.ok(core.decode(quiz, `${quiz.version}0`), '同一个码在不带范围的题库里格式是合法的，说明是范围在拦');
-  // 每一种真实可能出现的分数（精确枚举）都能解开，且解出的和计分一致
-  let n = 0;
-  for (const { points } of reachable(quiz)) {
+test('结果码只认这套题真实能出现的结果：精确枚举出所有可达的分数组合，不在其中的码一律无效', () => {
+  const codes = new Set(Object.keys(core.possible(quiz)));
+  assert.equal(codes.size, core.reachable(quiz).length, '每一种可达的分数组合对应一个码');
+  // 每一种真实可能出现的分数都能解开，且解出的和计分一致
+  for (const { points } of core.reachable(quiz)) {
     const order = core.ranking(quiz, points);
     const shares = core.shares(quiz, points, order);
-    assert.deepEqual(core.decode(shipped, core.encode(quiz, { order, shares }))?.shares, shares);
-    n++;
+    assert.deepEqual(core.decode(quiz, core.encode(quiz, { order, shares }))?.shares, shares);
   }
-  assert.ok(n > 1000);
+  // 格式合法、各项也都在单项范围内，但没有任何一套答案能得到：Warm 76 / Focus 22 / Authority 2 / Spark 0（审查举的例子）
+  assert.equal(core.decode(quiz, '24tbk'), null, '76/22/2/0 不可达');
+  assert.equal(core.decode(quiz, `${quiz.version}0`), null, 'Warm 100/0/0/0 不可达');
+  // 随机抽格式合法的码：认的必须正好是可达集合里的
+  const rnd = mulberry32(3);
+  let accepted = 0;
+  for (let i = 0; i < 20000; i++) {
+    const code = `${quiz.version}${Math.floor(rnd() * 24 * 101 ** 3).toString(36)}`;
+    const shown = core.decode(quiz, code);
+    assert.equal(shown !== null, codes.has(code), code);
+    if (shown) accepted++;
+  }
+  assert.ok(accepted < 100, `随机码绝大多数应无效（认了 ${accepted} 个）`);
+  // 页面脚本不另带白名单，浏览器用同一份 core.js 现算
+  assert.doesNotMatch(readFileSync(join(SITE, 'tools/charisma-quiz/script.js'), 'utf8'), /"bounds"|"codes"/);
 });
 
 test('答题流程：点选后的自动前进只对那一题有效；返回、下一题、重测、出结果都会取消它', () => {
@@ -350,7 +355,7 @@ test('声明：结果区和页脚都写明是娱乐自测、不是临床诊断�
 test('计分分布：精确枚举全部答案组合（每题每个选项等可能），四种结果都能到达，每种主风格至少占 15%', () => {
   const count = Object.fromEntries(quiz.styles.map((s) => [s, 0])) as Record<Style, number>;
   let total = 0;
-  for (const { points, count: n } of reachable(quiz)) {
+  for (const { points, count: n } of core.reachable(quiz)) {
     count[core.ranking(quiz, points)[0]] += n;
     total += n;
   }

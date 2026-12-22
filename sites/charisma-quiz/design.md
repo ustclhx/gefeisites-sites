@@ -2,7 +2,7 @@
 
 站名、域名、页脚年份还没定：只写在 `brand.json`；联系邮箱由域名生成（hello@<域名>）。邮箱和年份经 site.json 的 settings.data 给模板用 `{{ site.data.contact }}` / `{{ site.data.copyright_year }}`。改它、跑 `node sites/charisma-quiz/build/build.ts` 就全站换掉（模板里用 `{{ site.name }}`，规范链接、sitemap、结构化数据由引擎按域名出；分享图和示例结果卡上的域名要重跑 `dev/og.ts` 和 `dev/assets.ts`）。`test/charisma-quiz.test.ts` 拦着别处写死，并用换名换域名后重新生成的结果查零残留。
 
-题库、计分、结果文案只在 `tools/charisma-quiz/quiz.json`；计分、结果码和答题流程 `tools/charisma-quiz/src/core.js`，结果卡 `src/card.js`（dev/og.ts 画首页示例卡也用它），界面 `src/app.js`，build 把四样拼成 `script.js`。结果链接和本机保存的上次结果只带名次和四项百分比（不带逐题答案）；链接里的结果码放在 # 后面（/types/<风格>#r=…），浏览器不会把它发给服务器，错误上报也只带路径。越界（这套题拿不到的百分比）或和原型路径不符的码不显示。
+题库、计分、结果文案只在 `tools/charisma-quiz/quiz.json`；计分、结果码和答题流程 `tools/charisma-quiz/src/core.js`，结果卡 `src/card.js`（dev/og.ts 画首页示例卡也用它），界面 `src/app.js`，build 把四样拼成 `script.js`。结果链接和本机保存的上次结果只带名次和四项百分比（不带逐题答案）；链接里的结果码放在 # 后面（/types/<风格>#r=…），浏览器请求页面时不带这部分，服务器只看到被打开的原型页路径，错误上报也只带路径。只认这套题真实能出现的结果：core.js 第一次解码时按题库精确算出全部可达的分数组合（约 1.8 万种，几十毫秒，不往脚本里塞白名单），不在其中的码提示链接无效；和原型路径不符的码忽略。初次加载和只改 # 的跳转（hashchange）走同一套判断，普通页内锚点不受影响。
 
 - 参照物：杂志里的人格小测验那一页（丁香色纸面、茄紫色大字、一题一屏的胶囊选项）。
 - 记忆点：结果里主风格那一条比例条和进度条是珊瑚色，全站只有这两处用珊瑚色。

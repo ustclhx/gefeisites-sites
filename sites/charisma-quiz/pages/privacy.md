@@ -19,7 +19,7 @@ When you finish, your browser saves your **last result** in its local storage, s
 
 ## Result links and result cards
 
-Your result page has a link with a short code at the end (`#r=` followed by a few letters). The code holds what the result shows: the order of the four styles and their percentages, not your individual answers. It sits after the `#` in the address, and browsers never send that part to a website's server, so opening or reloading the link doesn't tell us your result either.
+Your result page has a link with a short code at the end (`#r=` followed by a few letters). The code holds what the result shows: the order of the four styles and their percentages, not your individual answers. It sits after the `#` in the address, and browsers don't include that part when they request a page. Shared links point to the page for your main style (for example, `/types/authority#r=…`), so when someone opens one, our server receives that page address, like any visit to `/types/authority`, and can tell which style page was opened. The full ranking and the four percentages stay in the browser.
 
 The people you share the link with do see your result, the same way you do. Very lopsided results (for example, one style at the very top) can hint at how you answered most questions, so only share the link with people you're happy to show your result to.
 
@@ -27,7 +27,7 @@ The downloadable result card is drawn by your own browser. It is not uploaded an
 
 ## Technical information
 
-Like most websites, our hosting provider processes basic technical data, such as your IP address and browser type, to deliver pages and keep the site secure. If a page script breaks, your browser may send us a short error report with the error message and the page path (such as `/types/warm`). It never includes the part after the `#`, so it holds neither your answers nor your result. The site may also set a small first-party cookie that remembers which website or link brought you here, which helps us understand where visitors come from.
+Like most websites, our hosting provider processes basic technical data, such as your IP address and browser type, to deliver pages and keep the site secure. If a page script breaks, your browser may send us a short error report with the error message and the page path (such as `/types/warm`). Because shared links open the page for the main style, that path can show which style page someone was on. The report doesn't include the part after the `#`, so it doesn't carry your answers, the full ranking, or the percentages. The site may also set a small first-party cookie that remembers which website or link brought you here, which helps us understand where visitors come from.
 
 Fonts are loaded from Google Fonts, so your browser connects to Google's servers to fetch them; Google's own privacy policy applies to that request.
 
@@ -39,7 +39,7 @@ The site is meant for a general audience and is not directed at children under 1
 
 ## Keeping and deleting data
 
-We don't receive or hold quiz answers or results, so there's nothing on our side to delete; your saved last result lives only in your browser. Error reports are kept only as long as we need them to fix problems. If you email us, we keep the conversation only as long as needed to reply, and we'll delete it on request.
+Quiz answers, rankings, and percentages stay in your browser, so we have none of them to delete; your saved last result lives only in your browser. Ordinary page requests, including which style page was opened, are handled as described under Technical information. Error reports are kept only as long as we need them to fix problems. If you email us, we keep the conversation only as long as needed to reply, and we'll delete it on request.
 
 ## Changes
 

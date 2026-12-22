@@ -1,6 +1,6 @@
 /* Charisma quiz: one question per screen, result in place, shareable #r= link, result card drawn in the browser.
    Answers stay in this page. Links and the saved last result hold only the result code (ranking + percentages), and the
-   code sits in the # part of the address, which browsers never send to the server. */
+   code sits in the # part of the address, which browsers leave out of page requests. */
 (function () {
   'use strict';
   const quiz = QUIZ;
@@ -320,12 +320,28 @@
   // ---------- start ----------
   $('[data-begin]').addEventListener('click', begin);
   renderStart();
-  const fromUrl = codeInUrl().toLowerCase();
-  const shown = fromUrl && core.decode(quiz, fromUrl);
-  if (shown && (page === 'home' || page === shown.primary)) showResult(fromUrl, readStore() === fromUrl);
-  else if (shown) setUrl(''); // a result for another style on this style's page: show the page as it is
-  else if (window.location.hash.indexOf('#r=') === 0) {
+  /**
+   * A #r= result code in the address, checked the same way on load and when only the # part changes (a shared link
+   * opened in a tab already on this page). Other # links, such as jumps to a section, are left alone.
+   */
+  function fromAddress() {
+    if (window.location.hash.indexOf('#r=') !== 0) return;
+    const c = codeInUrl().toLowerCase();
+    if (c && c === code && !screens.result.hidden) return;
+    const r = c && core.decode(quiz, c);
+    if (r && (page === 'home' || page === r.primary)) {
+      showResult(c, readStore() === c);
+      return;
+    }
     setUrl('');
+    if (r) return; // a result for another style on this style's page: show the page as it is
+    if (!screens.result.hidden) {
+      code = '';
+      renderStart();
+      show('start');
+    }
     say('That result link isn’t valid, but you can take the quiz yourself in two minutes.');
   }
+  fromAddress();
+  window.addEventListener('hashchange', fromAddress);
 })();

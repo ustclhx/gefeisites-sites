@@ -67,17 +67,21 @@ var CharismaCore = (function () {
    * screen shows, the ranking of the styles and their percentages. It takes a score, not answers: the answers never
    * leave the page, and many different answer sets give the same code.
    */
+  var rankIndex = { styles: '', index: null };
   function encode(quiz, result) {
-    var all = orderings(quiz.styles);
-    var key = result.order.join(',');
-    var n = -1;
-    for (var i = 0; i < all.length; i++) if (all[i].join(',') === key) n = i;
-    if (n < 0) throw new Error('encode needs a score that ranks every style');
+    var styles = quiz.styles.join(',');
+    if (rankIndex.styles !== styles) {
+      var index = {};
+      orderings(quiz.styles).forEach(function (o, i) { index[o.join(',')] = i; });
+      rankIndex = { styles: styles, index: index };
+    }
+    var n = rankIndex.index[result.order.join(',')];
+    if (n === undefined) throw new Error('encode needs a score that ranks every style');
     for (var j = 1; j < result.order.length; j++) n = n * 101 + result.shares[result.order[j]];
     return quiz.version + n.toString(36);
   }
 
-  /** What the result screen shows ({ order, primary, secondary, shares }) from a result code, or null when the code is not valid for this version of the quiz or shows a share no set of answers can give. */
+  /** What the result screen shows ({ order, primary, secondary, shares }) from a result code, or null when the code is not valid for this version of the quiz or shows a result no set of answers can give. */
   function decode(quiz, code) {
     var v = String(quiz.version);
     code = String(code || '').trim().toLowerCase();
@@ -97,12 +101,54 @@ var CharismaCore = (function () {
     var order = all[n];
     var out = {};
     order.forEach(function (s, k) { out[s] = vals[k]; });
-    // quiz.bounds (added by the build): the lowest and highest share each style can really get with these questions
-    if (quiz.bounds) for (var b = 0; b < order.length; b++) {
-      var lim = quiz.bounds[order[b]];
-      if (lim && (out[order[b]] < lim[0] || out[order[b]] > lim[1])) return null;
-    }
+    if (!possible(quiz)[encode(quiz, { order: order, shares: out })]) return null;
     return { order: order, primary: order[0], secondary: order[1], shares: out };
+  }
+
+  /**
+   * Every point total the questions can produce, with how many answer sets give it. Built question by question
+   * (merging equal totals), so it never walks all the answer sets one by one. Totals are packed 7 bits per style.
+   */
+  function reachable(quiz) {
+    var k = quiz.styles.length;
+    var pack = function (w) {
+      var n = 0;
+      for (var i = 0; i < k; i++) n = n * 128 + (w[quiz.styles[i]] || 0);
+      return n;
+    };
+    var st = new Map([[0, 1]]);
+    quiz.questions.forEach(function (q) {
+      var add = q.options.map(function (o) { return pack(o.w); });
+      var next = new Map();
+      st.forEach(function (n, key) {
+        for (var j = 0; j < add.length; j++) next.set(key + add[j], (next.get(key + add[j]) || 0) + n);
+      });
+      st = next;
+    });
+    var out = [];
+    st.forEach(function (count, key) {
+      var points = {};
+      for (var i = k - 1; i >= 0; i--) {
+        points[quiz.styles[i]] = key % 128;
+        key = Math.floor(key / 128);
+      }
+      out.push({ points: points, count: count });
+    });
+    return out;
+  }
+
+  /** The result codes some set of answers really gives (worked out once per quiz, the first time a code is checked). */
+  var known = { quiz: null, codes: null };
+  function possible(quiz) {
+    if (known.quiz !== quiz) {
+      var codes = {};
+      reachable(quiz).forEach(function (r) {
+        var order = ranking(quiz, r.points);
+        codes[encode(quiz, { order: order, shares: shares(quiz, r.points, order) })] = true;
+      });
+      known = { quiz: quiz, codes: codes };
+    }
+    return known.codes;
   }
 
   /**
@@ -160,5 +206,5 @@ var CharismaCore = (function () {
     };
   }
 
-  return { points: points, ranking: ranking, shares: shares, score: score, complete: complete, encode: encode, decode: decode, flow: flow };
+  return { points: points, ranking: ranking, shares: shares, score: score, complete: complete, encode: encode, decode: decode, reachable: reachable, possible: possible, flow: flow };
 })();
