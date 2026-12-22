@@ -1,6 +1,6 @@
 // 本地站自查：从首页爬遍站内链接（加上 sitemap 里的页面），查死链、标题和描述长度、H1、标题层级、图片 alt / 宽高、结构化数据；
 // 再用 Chrome 在桌面 1280 和手机 390、浅色和深色下打开每一页，查控制台报错、pageerror、横向溢出。
-// 测验的答题中、结果页（首页 ?r= 和原型页 ?r=）两种状态也在每种宽度和深浅色下各查一次。
+// 测验的答题中、结果页（首页 #r= 和原型页 #r=）两种状态也在每种宽度和深浅色下各查一次。
 // 用法：node sites/charisma-quiz/dev/check-local.ts [本地地址，默认 http://localhost:5378]
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -113,8 +113,8 @@ for (const [width, scheme] of [[1280, 'light'], [390, 'light'], [390, 'dark'], [
   const longest = loadQuiz().questions.reduce((m, q, i, all) => (JSON.stringify(q).length > JSON.stringify(all[m]).length ? i : m), 0);
   for (const [label, path, act] of [
     ['答题中', '/', async (p: import('playwright').Page) => { await p.click('[data-begin]'); for (let i = 0; i < longest; i++) { await p.click('[data-opt="0"]'); await p.waitForTimeout(220); } }],
-    ['结果页', `/?r=${code}`, async () => {}],
-    ['原型页上的分享结果', `/types/spark?r=${code}`, async () => {}],
+    ['结果页', `/#r=${code}`, async () => {}],
+    ['原型页上的分享结果', `/types/spark#r=${code}`, async () => {}],
   ] as const) {
     const p = await ctx.newPage();
     p.on('pageerror', (e) => { errs++; problems.push(`${width} ${scheme} ${label}：pageerror ${e.message}`); });

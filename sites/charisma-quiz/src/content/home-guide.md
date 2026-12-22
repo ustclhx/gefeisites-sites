@@ -14,7 +14,7 @@ Every answer adds points to one main charisma style and usually a smaller amount
 - your **second style**, which colors how the main one comes across;
 - your **charisma mix**, a bar for each of the four styles that adds up to 100%.
 
-The scoring is the same for everyone and runs entirely in your browser. Your answers are never sent to us, and the link to your result holds only your styles and percentages. If two styles end up with exactly the same points, the quiz breaks the tie in a fixed order (Warm, Focus, Authority, Spark), so the same answers always give the same result.
+The scoring is the same for everyone and runs entirely in your browser. Your answers and your result are never sent to us; if you share your result, the link carries your styles and percentages to whoever you send it to. If two styles end up with exactly the same points, the quiz breaks the tie in a fixed order (Warm, Focus, Authority, Spark), so the same answers always give the same result.
 
 ## The four charisma styles
 

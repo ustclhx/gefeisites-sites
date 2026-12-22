@@ -63,7 +63,7 @@ var CharismaCore = (function () {
   }
 
   /**
-   * Result code for ?r= and for the saved last result: quiz version + one base-36 number holding only what the result
+   * Result code for the #r= link and for the saved last result: quiz version + one base-36 number holding only what the result
    * screen shows, the ranking of the styles and their percentages. It takes a score, not answers: the answers never
    * leave the page, and many different answer sets give the same code.
    */
@@ -77,7 +77,7 @@ var CharismaCore = (function () {
     return quiz.version + n.toString(36);
   }
 
-  /** What the result screen shows ({ order, primary, secondary, shares }) from a result code, or null when the code is not valid for this version of the quiz. */
+  /** What the result screen shows ({ order, primary, secondary, shares }) from a result code, or null when the code is not valid for this version of the quiz or shows a share no set of answers can give. */
   function decode(quiz, code) {
     var v = String(quiz.version);
     code = String(code || '').trim().toLowerCase();
@@ -97,6 +97,11 @@ var CharismaCore = (function () {
     var order = all[n];
     var out = {};
     order.forEach(function (s, k) { out[s] = vals[k]; });
+    // quiz.bounds (added by the build): the lowest and highest share each style can really get with these questions
+    if (quiz.bounds) for (var b = 0; b < order.length; b++) {
+      var lim = quiz.bounds[order[b]];
+      if (lim && (out[order[b]] < lim[0] || out[order[b]] > lim[1])) return null;
+    }
     return { order: order, primary: order[0], secondary: order[1], shares: out };
   }
 

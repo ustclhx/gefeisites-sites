@@ -99,7 +99,7 @@ for (const w of [390, 1280] as const)
     const code = core.encode(quiz, core.score(quiz, answersFor('authority')));
     const fresh = await ctxFor(w, scheme);
     const sp = await fresh.newPage();
-    await sp.goto(`${base}/types/authority?r=${code}`, { waitUntil: 'networkidle' });
+    await sp.goto(`${base}/types/authority#r=${code}`, { waitUntil: 'networkidle' });
     await shot(sp, `result-authority-shared-${tag}.png`);
     await fresh.close();
     await ctx.close();

@@ -1,4 +1,4 @@
-// 交互自测：按访客的用法在本地站上点一遍（四种结果都真实点到、结果链接只带展示数据、返回上一题和快速返回、键盘作答、刷新和分享链接还原、
+// 交互自测：按访客的用法在本地站上点一遍（四种结果都真实点到、结果码只在 # 片段里且不随请求发出、越界和路径不符的码、结果页 Tab 顺序、返回上一题和快速返回、键盘作答、刷新和分享链接还原、
 // 下载结果卡、复制链接、坏链接、本机记住上次结果、手机首屏能看到首题按钮和结果操作、翻题时卡片不跳）。
 // 每种结果截一张结果页（桌面 1280）存到 --shots 目录。
 // 用法：node sites/charisma-quiz/dev/interact-check.ts [本地地址，默认 http://localhost:5378] [--shots <目录>]
@@ -19,6 +19,8 @@ const browser = await chromium.launch({ channel: 'chrome' });
 const errors: string[] = [];
 const steps: string[] = [];
 const ok = (s: string) => steps.push(`✔ ${s}`);
+/** 浏览器发给本地站的每个请求地址：结果码不该出现在任何一个里 */
+const requests: string[] = [];
 
 async function open(path = '/', opts: { width?: number; height?: number; share?: 'none' | 'record' } = {}) {
   const ctx = await browser.newContext({ viewport: { width: opts.width ?? 1280, height: opts.height ?? 900 }, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] });
@@ -29,6 +31,7 @@ async function open(path = '/', opts: { width?: number; height?: number; share?:
       Object.defineProperty(Navigator.prototype, 'share', { configurable: true, value: (d: ShareData) => { (window as unknown as { shared: unknown }).shared = { url: d.url, text: d.text, files: (d.files || []).map((f) => [f.name, f.type, f.size]) }; return Promise.resolve(); } });
     });
   const p = await ctx.newPage();
+  p.on('request', (r) => { if (r.url().startsWith(base)) requests.push(r.url()); });
   p.on('pageerror', (e) => errors.push(`${path}: ${e.message}`));
   p.on('console', (m) => m.type() === 'error' && errors.push(`${path}: ${m.text()}`));
   await p.goto(base + path, { waitUntil: 'networkidle' });
@@ -60,15 +63,16 @@ for (const s of quiz.styles) {
   assert.equal(navigations, 0, '回答过程中页面不该跳转或刷新');
   assert.equal(await resultTitle(p), quiz.results[s].title);
   const r = core.score(quiz, answers);
-  const r0 = new URL(p.url()).searchParams.get('r')!;
-  assert.equal(r0, core.encode(quiz, r), '地址栏的结果码由计分结果生成');
+  const u0 = new URL(p.url());
+  assert.equal(u0.search, '', '地址里没有查询参数');
+  const r0 = u0.hash.replace(/^#r=/, '');
+  assert.equal(u0.hash, `#r=${core.encode(quiz, r)}`, '结果码只在 # 片段里，由计分结果生成');
   assert.deepEqual(Object.keys(core.decode(quiz, r0)!).sort(), ['order', 'primary', 'secondary', 'shares'], '结果码只还原名次和比例');
-  assert.equal(new URL(p.url()).hash, '', '地址里没有 # 片段');
   const stored = await p.evaluate(() => localStorage.getItem('cq-last'));
   assert.equal(stored, JSON.stringify({ code: r0 }), '本机只存结果码');
   assert.deepEqual(await bars(p), r.order.map((k) => `${quiz.results[k].name}\n${r.shares[k]}%`));
   if (shots) await p.locator('.quiz-card').screenshot({ path: join(shots, `result-${s}.png`) });
-  ok(`每题选 ${quiz.results[s].name} 那一项：结果 ${quiz.results[s].title}（${r.order.map((k) => `${quiz.results[k].name} ${r.shares[k]}%`).join('，')}），全程没有跳页；地址栏 ?r=${r0} 只带名次和比例，本机也只存这个码`);
+  ok(`每题选 ${quiz.results[s].name} 那一项：结果 ${quiz.results[s].title}（${r.order.map((k) => `${quiz.results[k].name} ${r.shares[k]}%`).join('，')}），全程没有跳页；地址是 /#r=${r0}（没有查询参数，码只在片段里），本机也只存这个码`);
   await ctx.close();
 }
 
@@ -184,7 +188,7 @@ for (const s of quiz.styles) {
   const link = await p.evaluate(() => navigator.clipboard.readText());
   const code = core.encode(quiz, core.score(quiz, answers));
   const primary = core.score(quiz, answers).primary;
-  assert.equal(link, `${base}/types/${primary}?r=${code}`);
+  assert.equal(link, `${base}/types/${primary}#r=${code}`);
   ok(`点「Share my result」：不支持系统分享时复制链接 ${link.replace(base, '')}，提示 Link copied`);
   // 下载结果卡：1200×630 PNG
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-download]')]);
@@ -201,7 +205,8 @@ for (const s of quiz.styles) {
     // 同一台设备上自己的结果（本机记着这个码）才有分享按钮
     const s = await open('/', { share: 'record' });
     await s.p.evaluate((c) => localStorage.setItem('cq-last', JSON.stringify({ code: c })), code);
-    await s.p.goto(`${base}/?r=${code}`, { waitUntil: 'networkidle' });
+    await s.p.goto(`${base}/#r=${code}`, { waitUntil: 'networkidle' });
+    await s.p.reload({ waitUntil: 'networkidle' }); // 只改 # 不会重新加载页面
     await s.p.click('[data-share]');
     await s.p.waitForFunction(() => (window as unknown as { shared?: unknown }).shared);
     const shared = await s.p.evaluate(() => (window as unknown as { shared: { url: string; text: string; files: [string, string, number][] } }).shared);
@@ -226,8 +231,8 @@ for (const s of quiz.styles) {
   ok(`分享链接在新浏览器打开：同一结果、同样的四条比例，标成 A shared result，主按钮是 Take the quiz yourself（没有分享、下载）；规范链接 ${canonical}，预览图是 ${primary} 的分享图`);
   await other.p.click('[data-retake]');
   await other.p.locator('[data-q-title]').waitFor();
-  assert.equal(new URL(other.p.url()).search, '', '重新测时地址栏去掉 ?r=');
-  ok('在分享链接上点 Take the quiz yourself：原地开始答题，地址栏去掉 ?r=');
+  assert.equal(new URL(other.p.url()).hash, '', '重新测时地址栏去掉 #r=');
+  ok('在分享链接上点 Take the quiz yourself：原地开始答题，地址栏去掉 #r=');
   await other.ctx.close();
 }
 
@@ -240,11 +245,23 @@ for (const s of quiz.styles) {
   await p.click('[data-see-last]');
   assert.equal(await resultTitle(p), 'Spark charisma');
   ok('答完后再打开首页：显示「Your last result was Spark charisma. See it again」，点了直接看到结果');
-  await p.goto(base + '/?r=zzzzzz', { waitUntil: 'networkidle' });
-  assert.ok(await p.locator('[data-start]').isVisible());
-  assert.match(await p.locator('[data-msg]').innerText(), /isn’t valid anymore/);
-  assert.equal(new URL(p.url()).search, '');
-  ok('打开坏的结果链接 ?r=zzzzzz：留在开始页，提示链接无效，地址栏去掉参数');
+  for (const [label, path] of [['乱写的码', '/#r=zzzzzz'], ['这套题拿不到的 100/0/0/0', `/types/warm#r=${quiz.version}0`]] as const) {
+    const t = await open(path);
+    assert.ok(await t.p.locator('[data-start]').isVisible(), `${label}：留在开始页`);
+    assert.match(await t.p.locator('[data-msg]').innerText(), /isn’t valid/, `${label}：提示链接无效`);
+    assert.equal(new URL(t.p.url()).hash, '');
+    await t.ctx.close();
+  }
+  ok('打开乱写的结果码 #r=zzzzzz、或这套题不可能出现的 Warm 100/0/0/0：留在开始页，提示链接无效、去测一下，地址栏去掉 #r=');
+  {
+    const warm = core.encode(quiz, core.score(quiz, pick('warm')));
+    const t = await open(`/types/authority#r=${warm}`);
+    assert.ok(await t.p.locator('[data-start]').isVisible(), '原型路径和码里的主类型不符：按原型页正常显示');
+    assert.equal(await t.p.locator('[data-msg]').innerText(), '');
+    assert.equal(new URL(t.p.url()).pathname + new URL(t.p.url()).hash, '/types/authority');
+    ok('在 Authority 页上打开 Warm 的结果码：忽略这个码，照常显示 Authority 原型页（开始页），地址栏去掉 #r=');
+    await t.ctx.close();
+  }
   await ctx.close();
 }
 
@@ -275,7 +292,7 @@ for (const [w, h] of [[390, 844], [1280, 800]] as const) {
     const code = core.encode(quiz, core.score(quiz, answers));
     const { ctx, p } = await open('/', { width: w, height: h });
     if (own) await answerByClick(p, answers);
-    else await p.goto(`${base}/types/focus?r=${code}`, { waitUntil: 'networkidle' });
+    else await p.goto(`${base}/types/authority#r=${code}`, { waitUntil: 'networkidle' });
     await p.waitForTimeout(600);
     const boxes = await p.evaluate(() =>
       [...document.querySelectorAll('[data-r-title], .cq-row-val, .cq-actions .btn')].map((e) => {
@@ -292,6 +309,40 @@ for (const [w, h] of [[390, 844], [1280, 800]] as const) {
     await ctx.close();
   }
 }
+
+// 8. 结果页的键盘顺序：从结果标题往前、往后按 Tab，焦点都不会落到被收起的介绍区（面包屑、类型链接）或其他看不见的元素上
+for (const [label, w, path, own] of [['1280 首页自己的结果', 1280, '/', true], ['390 原型页上别人分享的结果', 390, '', false]] as const) {
+  const answers = pick('authority').map((a, i) => (i < 4 ? pick('spark')[i] : a));
+  const code = core.encode(quiz, core.score(quiz, answers));
+  const { ctx, p } = await open(own ? path : `/types/authority#r=${code}`, { width: w, height: w === 390 ? 844 : 800 });
+  if (own) await answerByClick(p, answers);
+  const where = () =>
+    p.evaluate(() => {
+      const e = document.activeElement as HTMLElement | null;
+      if (!e || e === document.body) return { ok: true, what: 'body' };
+      const r = e.getBoundingClientRect();
+      const s = getComputedStyle(e);
+      const hidden = r.width < 2 || r.height < 2 || s.visibility === 'hidden' || !!e.closest('.hero.is-result .hero-copy');
+      return { ok: !hidden, what: `${e.tagName.toLowerCase()} ${(e.textContent || '').trim().slice(0, 30)}` };
+    });
+  const seen: string[] = [];
+  for (const key of ['Shift+Tab', 'Tab'] as const) {
+    await p.locator('[data-r-title]').focus();
+    for (let i = 0; i < 12; i++) {
+      await p.keyboard.press(key);
+      const f = await where();
+      assert.ok(f.ok, `${label}：按 ${key} 第 ${i + 1} 次落到了看不见的「${f.what}」`);
+      seen.push(f.what);
+    }
+  }
+  assert.equal(await p.locator('#page-title').count(), 1, '给读屏的页面标题还在');
+  ok(`${label}：从结果标题往前、往后各按 12 次 Tab，焦点都在看得见的元素上（被收起的面包屑和类型链接不在 Tab 顺序里，H1 仍留给读屏）`);
+  await ctx.close();
+}
+
+const leaked = requests.filter((u) => /[?&]r=|#/.test(u));
+assert.deepEqual(leaked, [], '浏览器发给站点的请求里不该出现结果码');
+ok(`全程浏览器向本地站发了 ${requests.length} 个请求，没有一个带结果码（# 后面的部分不会发给服务器）`);
 
 await browser.close();
 console.log(steps.join('\n'));

@@ -19,7 +19,7 @@ Our four styles are our own simple way of turning that idea into a quiz. **Warm*
 
 ## How scoring works
 
-Each answer gives points to one main style and usually a smaller amount to a second style. Your result shows the style with the most points, the runner-up, and the share of points for each of the four. Ties are settled in a fixed order (Warm, Focus, Authority, Spark), so the same answers always give the same result. All of this runs in your browser, and your answers are never sent to us. The link to your result holds only your styles and percentages.
+Each answer gives points to one main style and usually a smaller amount to a second style. Your result shows the style with the most points, the runner-up, and the share of points for each of the four. Ties are settled in a fixed order (Warm, Focus, Authority, Spark), so the same answers always give the same result. All of this runs in your browser: neither your answers nor your result are sent to us. If you share your result, the link carries your main style and your four percentages, so the people you send it to can see them.
 
 ## What this quiz is not
 

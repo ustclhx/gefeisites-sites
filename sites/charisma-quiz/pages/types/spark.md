@@ -11,8 +11,8 @@
     "crumb": "Spark charisma",
     "glyph": "spark",
     "kicker": "Charisma style 4 of 4",
-    "h1": "Spark Charisma: High Energy, Big Ideas & What to Watch",
-    "lede": "You're the reason a dull room wakes up. Here's what makes spark charisma magnetic, where high energy can crowd others out, and how to turn excitement into trust.",
+    "h1": "Spark Charisma",
+    "lede": "High energy, big ideas, and what to watch. You're the reason a dull room wakes up; here's what makes spark charisma magnetic, where it can crowd others out, and how to turn excitement into trust.",
     "styles": [
       {
         "key": "warm",

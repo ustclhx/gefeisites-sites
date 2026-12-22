@@ -11,8 +11,8 @@
     "crumb": "Warm charisma",
     "glyph": "warm",
     "kicker": "Charisma style 1 of 4",
-    "h1": "Warm Charisma: What It Looks Like, Strengths & Blind Spots",
-    "lede": "People relax before you've said much. Here's how warm charisma works, why it builds trust so fast, and how to pair kindness with backbone.",
+    "h1": "Warm Charisma",
+    "lede": "What it looks like, its strengths, and its blind spots. People relax before you've said much; here's how warm charisma builds trust so fast, and how to pair kindness with backbone.",
     "styles": [
       {
         "key": "focus",

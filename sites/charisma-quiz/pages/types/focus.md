@@ -11,8 +11,8 @@
     "crumb": "Focus charisma",
     "glyph": "focus",
     "kicker": "Charisma style 2 of 4",
-    "h1": "Focus Charisma: The Quiet Power of Full Attention",
-    "lede": "You don't need to be the loudest person in the room to be the most memorable. Here's what focus charisma looks like and how to make it show up in groups too.",
+    "h1": "Focus Charisma",
+    "lede": "The quiet power of full attention. You don't need to be the loudest person in the room to be the most memorable; here's what focus charisma looks like and how to make it show up in groups too.",
     "styles": [
       {
         "key": "warm",

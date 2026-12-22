@@ -1,7 +1,7 @@
 ---
 {
   "title": "Privacy Policy",
-  "description": "What this charisma quiz does and does not collect: answers stay in your browser, result links hold only percentages, and nothing is sold.",
+  "description": "What this charisma quiz does and does not collect: your answers and result stay in your browser, shared links carry only your result, and nothing is sold.",
   "kind": "legal",
   "status": "ready",
   "content": {
@@ -15,17 +15,19 @@ This policy explains what happens to your information when you use this site. Th
 
 The quiz is scored entirely in your browser. Your answers are not sent to our servers, and we have no way to see them.
 
-When you finish, your browser saves your **last result** in its local storage, so the site can offer "See it again" next time. It holds only your styles and their percentages, not your answers, and it stays on your device. You can remove it at any time by clearing this site's data in your browser settings.
+When you finish, your browser saves your **last result** in its local storage, so the site can offer "See it again" next time. It holds your styles and their percentages, not your answers, and it stays on your device; it isn't sent to us. You can remove it at any time by clearing this site's data in your browser settings.
 
 ## Result links and result cards
 
-Your result page has a link with a short code in it (for example `?r=` followed by a few letters). The code holds only what the result shows: the order of the four styles and their percentages. It doesn't contain your answers, and many different sets of answers give the same code, so nobody (including us) can tell from it how you answered. Anyone who opens the link sees the same result, so only share it with people you're happy to show your result to.
+Your result page has a link with a short code at the end (`#r=` followed by a few letters). The code holds what the result shows: the order of the four styles and their percentages, not your individual answers. It sits after the `#` in the address, and browsers never send that part to a website's server, so opening or reloading the link doesn't tell us your result either.
+
+The people you share the link with do see your result, the same way you do. Very lopsided results (for example, one style at the very top) can hint at how you answered most questions, so only share the link with people you're happy to show your result to.
 
 The downloadable result card is drawn by your own browser. It is not uploaded anywhere unless you choose to share it.
 
 ## Technical information
 
-Like most websites, our hosting provider processes basic technical data, such as your IP address and browser type, to deliver pages and keep the site secure. If a page script breaks, your browser may send us a short error report with the error message and the page address. That address can include the result code above, but never your answers. The site may also set a small first-party cookie that remembers which website or link brought you here, which helps us understand where visitors come from.
+Like most websites, our hosting provider processes basic technical data, such as your IP address and browser type, to deliver pages and keep the site secure. If a page script breaks, your browser may send us a short error report with the error message and the page path (such as `/types/warm`). It never includes the part after the `#`, so it holds neither your answers nor your result. The site may also set a small first-party cookie that remembers which website or link brought you here, which helps us understand where visitors come from.
 
 Fonts are loaded from Google Fonts, so your browser connects to Google's servers to fetch them; Google's own privacy policy applies to that request.
 
@@ -37,7 +39,7 @@ The site is meant for a general audience and is not directed at children under 1
 
 ## Keeping and deleting data
 
-We don't hold quiz answers or results on our side, so there's nothing for us to delete. Error reports are kept only as long as we need them to fix problems. If you email us, we keep the conversation only as long as needed to reply, and we'll delete it on request.
+We don't receive or hold quiz answers or results, so there's nothing on our side to delete; your saved last result lives only in your browser. Error reports are kept only as long as we need them to fix problems. If you email us, we keep the conversation only as long as needed to reply, and we'll delete it on request.
 
 ## Changes
 

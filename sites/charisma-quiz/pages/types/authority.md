@@ -11,8 +11,8 @@
     "crumb": "Authority charisma",
     "glyph": "authority",
     "kicker": "Charisma style 3 of 4",
-    "h1": "Authority Charisma: Calm Confidence Without Seeming Cold",
-    "lede": "People look your way when plans stall or pressure rises. Here's how authority charisma works and how to lead decisively without putting up a wall.",
+    "h1": "Authority Charisma",
+    "lede": "Calm confidence without seeming cold. People look your way when plans stall or pressure rises; here's how authority charisma works and how to lead decisively without putting up a wall.",
     "styles": [
       {
         "key": "warm",

@@ -1,5 +1,6 @@
-/* Charisma quiz: one question per screen, result in place, shareable ?r= link, result card drawn in the browser.
-   Answers stay in this page: links and the saved last result hold only the result code (ranking + percentages). */
+/* Charisma quiz: one question per screen, result in place, shareable #r= link, result card drawn in the browser.
+   Answers stay in this page. Links and the saved last result hold only the result code (ranking + percentages), and the
+   code sits in the # part of the address, which browsers never send to the server. */
 (function () {
   'use strict';
   const quiz = QUIZ;
@@ -65,12 +66,14 @@
     }
   }
 
-  function setUrl(c) {
+  /** The result code goes in the # part (#r=…). On a style page, a result for another style moves to that style's address so a reload shows it. */
+  function setUrl(c, primary) {
     const u = new URL(window.location.href);
-    if (c) u.searchParams.set('r', c);
-    else u.searchParams.delete('r');
-    window.history.replaceState(null, '', u.pathname + u.search + u.hash);
+    if (c && primary && page !== 'home' && page !== primary) u.pathname = '/types/' + primary;
+    u.hash = c ? 'r=' + c : '';
+    window.history.replaceState(null, '', u.pathname + u.search + (c ? u.hash : ''));
   }
+  const codeInUrl = () => (/^#r=([0-9a-z]{1,12})$/i.exec(window.location.hash) || [])[1] || '';
 
   // ---------- start screen ----------
   function renderStart() {
@@ -207,7 +210,7 @@
 
   // ---------- result ----------
   function shareUrl(c, primary) {
-    return window.location.origin + '/types/' + primary + '?r=' + encodeURIComponent(c);
+    return window.location.origin + '/types/' + primary + '#r=' + encodeURIComponent(c);
   }
 
   /** own: the visitor's own result (just finished, or their saved one); otherwise someone else's shared link. */
@@ -217,7 +220,7 @@
     flow.stop();
     code = c;
     cardBlob = null;
-    setUrl(c);
+    setUrl(c, r.primary);
     const main = quiz.results[r.primary];
     const second = quiz.results[r.secondary];
     const bars = r.order
@@ -317,10 +320,12 @@
   // ---------- start ----------
   $('[data-begin]').addEventListener('click', begin);
   renderStart();
-  const fromUrl = (new URLSearchParams(window.location.search).get('r') || '').toLowerCase();
-  if (fromUrl && core.decode(quiz, fromUrl)) showResult(fromUrl, readStore() === fromUrl);
-  else if (fromUrl) {
+  const fromUrl = codeInUrl().toLowerCase();
+  const shown = fromUrl && core.decode(quiz, fromUrl);
+  if (shown && (page === 'home' || page === shown.primary)) showResult(fromUrl, readStore() === fromUrl);
+  else if (shown) setUrl(''); // a result for another style on this style's page: show the page as it is
+  else if (window.location.hash.indexOf('#r=') === 0) {
     setUrl('');
-    say('That result link isn’t valid anymore, but you can take the quiz in two minutes.');
+    say('That result link isn’t valid, but you can take the quiz yourself in two minutes.');
   }
 })();
