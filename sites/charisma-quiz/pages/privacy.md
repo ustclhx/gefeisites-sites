@@ -13,7 +13,7 @@ This policy explains what happens to your information when you use this site. Th
 
 ## Your answers
 
-The quiz is scored entirely in your browser. Your answers are not sent to our servers, and we have no way to see them.
+The quiz is scored entirely in your browser, and your answers are not sent to our servers.
 
 When you finish, your browser saves your **last result** in its local storage, so the site can offer "See it again" next time. It holds your styles and their percentages, not your answers, and it stays on your device; it isn't sent to us. You can remove it at any time by clearing this site's data in your browser settings.
 
