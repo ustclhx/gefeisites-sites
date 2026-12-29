@@ -41,3 +41,7 @@
 ## 每个站都要的页面
 
 首页、隐私政策、服务条款、联系方式（contact@域名，要能收信）、版权投诉。法务页按 legal-outline.md 的要点每站重写。
+
+长期站（要持续运营、变现的）再加：公开的 /changelog（每条带日期），首页 Organization 结构化数据的 sameAs 列官方社媒 / GitHub 主页。
+
+所有页面的写法同时守 geo-rules.md（让 AI 搜索读得到、信得过），上线前跑 `npm run check:geo`。
