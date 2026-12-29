@@ -9,7 +9,9 @@ import {
   firstSentence,
   footnoteProblems,
   missingFacts,
+  parseRobots,
   robotsAllows,
+  isAccountUrl,
   runGeoCheck,
   sameAsProblems,
   selfRankProblems,
@@ -48,6 +50,14 @@ test('robots.txt：转义两个方向都认、Unicode 路径不出错、不以 /
   assert.equal(robotsAllows('User-agent: CCBot\nDisallow: /a%2Fb\n', 'CCBot', '/a/b'), true);
   assert.equal(robotsAllows('User-agent: CCBot\nDisallow: /%70ricing\nAllow: /pricing\n', 'CCBot', '/pricing'), true);
   assert.equal(robotsAllows('User-agent: CCBot\nDisallow: *\n', 'CCBot', '/'), true);
+});
+
+test('robots.txt：无效规则不结束这一组、空规则合法；无效爬虫名不算', () => {
+  assert.equal(robotsAllows('User-agent: CCBot\nDisallow: invalid\nUser-agent: GPTBot\nDisallow: /\n', 'CCBot', '/'), false);
+  assert.equal(robotsAllows('User-agent: CCBot\nDisallow:\nUser-agent: GPTBot\nDisallow: /\n', 'CCBot', '/'), true);
+  assert.equal(robotsAllows('User-agent: CCBot\nDisallow:\nUser-agent: GPTBot\nDisallow: /\n', 'GPTBot', '/'), false);
+  assert.equal(parseRobots('User-agent:\n').length, 0);
+  assert.equal(parseRobots('User-agent: bad bot/1.0\nDisallow: /\n').length, 0);
 });
 
 test('robots.txt：Sitemap 不拆组，CR / CRLF 换行都认', () => {
@@ -127,11 +137,23 @@ test('sameAs：代表本站的 Schema.org Organization 才算（相对 @id 按�
   assert.equal(sameAsProblems(ld({ '@context': 'https://schema.org', '@graph': [org([]), { '@type': 'Organization', url: 'https://other.org/', sameAs: 'https://github.com/other' }] }), home).length, 1);
   assert.equal(sameAsProblems(ld({ '@context': { '@vocab': 'https://example.org/vocab#' }, '@type': 'Organization', url: home, sameAs: 'https://github.com/acme' }), home).length, 1);
   assert.match(sameAsProblems(ld({ '@type': 'WebSite' }), home)[0].detail, /没有代表本站/);
+  for (const u of ['https://github.com/acme/project', 'https://github.com/login', 'https://youtube.com/watch?v=example', 'https://www.youtube.com/', 'http://github.com/acme'])
+    assert.equal(sameAsProblems(ld(org(u)), home).length, 1, u);
+  assert.equal(sameAsProblems(ld({ '@context': { '@vocab': 'https://schema.org/', Organization: 'https://other.example/organization' }, '@type': 'Organization', '@id': '/#organization', sameAs: 'https://github.com/acme' }), home).length, 1);
+  assert.equal(sameAsProblems(ld({ '@context': { '@vocab': 'https://schema.org/' }, '@type': 'Organization', '@id': '/#organization', sameAs: 'https://github.com/acme' }), home).length, 0);
+});
+
+test('官方账号页：按平台的账号路径认', () => {
+  for (const u of ['https://github.com/acme', 'https://www.youtube.com/@acme', 'https://youtube.com/channel/UCabcdefghijklmnopqrstuv', 'https://x.com/acme', 'https://www.linkedin.com/company/acme', 'https://acme.itch.io/', 'https://bsky.app/profile/acme.bsky.social'])
+    assert.equal(isAccountUrl(u), true, u);
+  for (const u of ['https://github.com/acme/project', 'https://x.com/home', 'https://www.linkedin.com/feed', 'https://acme.itch.io/game', 'https://example.org/acme'])
+    assert.equal(isAccountUrl(u), false, u);
 });
 
 test('真实日期：不存在的日子不算', () => {
   assert.deepEqual(datesIn('2026-12-29, Dec 29, 2026, 29 December 2026, 2026年12月29日'), ['2026-12-29', 'Dec 29, 2026', '29 December 2026', '2026年12月29日']);
-  assert.deepEqual(datesIn('2026-02-31 February 99, 2026 2026-13-01'), []);
+  assert.deepEqual(datesIn('2026-02-31 February 99, 2026 2026-13-01 Decoy 29, 2026'), []);
+  assert.deepEqual(datesIn('Sept 3, 2026 and 3 Sep. 2026'), ['Sept 3, 2026', '3 Sep. 2026']);
 });
 
 test('/changelog：同站没跳走、200、可收录、H1 是更新日志、正文有带真实日期的记录', () => {
@@ -148,6 +170,12 @@ test('/changelog：同站没跳走、200、可收录、H1 是更新日志、正�
   assert.equal(changelogProblems({ ...ok, html: '<h1>Changelog</h1><p>Coming soon</p><footer>Updated 2026-12-29 by the team</footer>' }).length, 1);
   assert.equal(changelogProblems({ ...ok, html: '<h1>Changelog</h1><p><time hidden datetime="2026-12-29"></time>Added a dark mode toggle</p>' }).length, 1);
   assert.equal(changelogProblems({ ...ok, html: '<h1>Changelog</h1><h2>2026-02-31</h2><p>Added a dark mode toggle.</p>' }).length, 1);
+  assert.deepEqual(changelogProblems({ ...ok, html: '<h1>Changelog</h1><p>2026-12-29 — Fixed typos.</p>' }), []);
+  assert.equal(changelogProblems({ ...ok, html: '<h1>Changelog</h1><section><p>Coming soon</p><footer>Updated 2026-12-29 by the team</footer></section>' }).length, 1);
+  assert.equal(changelogProblems({ ...ok, html: '<h1>Changelog</h1><section><h2>2026-12-29</h2></section><section><h2>About</h2><p>Find legal and contact information.</p></section>' }).length, 1);
+  assert.equal(changelogProblems({ ...ok, html: '<h1>Changelog</h1><h2>2026-12-29</h2><h2>About</h2><p>Find legal and contact information.</p>' }).length, 1);
+  assert.equal(changelogProblems({ ...ok, html: '<h1>Changelog</h1><p>Decoy 29, 2026 Added dark mode.</p>' }).length, 1);
+  assert.deepEqual(changelogProblems({ ...ok, html: '<h1>Changelog</h1><dl><dt>2026-12-29</dt><dd>Added dark mode.</dd></dl>' }), []);
 });
 
 type Mock = Record<string, { body: string; type?: string; to?: string }>;
@@ -185,7 +213,7 @@ test('整站：合规的站全过', async () => {
 test('整站：CCBot 被禁价格页和 changelog、搜索爬虫被拦都要报', async () => {
   const robots = { body: 'User-agent: CCBot\nDisallow: /pricing\nDisallow: /changelog\nUser-agent: *\nAllow: /\n', type: 'text/plain' };
   await withSite({ ...SITE, '/robots.txt': robots }, (ua) => ua.includes('OAI-SearchBot'), async () =>
-    assert.deepEqual(brief(await runGeoCheck('https://example.com/', CFG, ['Acme'])), ['/robots.txt 预训练爬虫 CCBot 被禁抓 /pricing、/changelog', '首页（OAI-SearchBot） 返回 403']),
+    assert.deepEqual(brief(await runGeoCheck('https://example.com/', CFG, ['Acme'])), ['首页（OAI-SearchBot） 返回 403', '/robots.txt 预训练爬虫 CCBot 被禁抓 /pricing、/changelog']),
   );
 });
 
@@ -194,7 +222,37 @@ test('整站：跳转后的实际地址被禁、robots.txt 是 HTML 页都要报
   await withSite({ ...SITE, '/robots.txt': robots, '/pricing': { body: '', to: '/plans' }, '/plans': SITE['/pricing'] }, () => false, async () =>
     assert.deepEqual(brief(await runGeoCheck('https://example.com/', CFG, ['Acme'])), ['/robots.txt 预训练爬虫 CCBot 被禁抓 /plans']),
   );
+  for (const type of ['text/plainbogus', 'text/html']) {
+    await withSite({ ...SITE, '/robots.txt': { body: 'User-agent: *\nAllow: /\n', type } }, () => false, async () =>
+      assert.match(brief(await runGeoCheck('https://example.com/', CFG, ['Acme']))[0], /回来的不是 robots 文件/),
+    );
+  }
+  await withSite({ ...SITE, '/robots.txt': { body: 'User-agent:\n', type: 'text/plain; charset=utf-8' } }, () => false, async () =>
+    assert.match(brief(await runGeoCheck('https://example.com/', CFG, ['Acme']))[0], /回来的不是 robots 文件/),
+  );
   await withSite({ ...SITE, '/robots.txt': { body: '<!doctype html><title>Not found</title><p>404</p>' } }, () => false, async () =>
     assert.match(brief(await runGeoCheck('https://example.com/', CFG, ['Acme']))[0], /回来的不是 robots 文件/),
   );
+});
+
+test('整站：只对某个爬虫的跳转，按它的落地地址查 robots，跳到站外也报', async () => {
+  const real = globalThis.fetch;
+  const run = async (target: string, robots: string) => {
+    globalThis.fetch = (async (u: string, init?: RequestInit) => {
+      let url = new URL(u);
+      const ua = String((init?.headers as Record<string, string>)['user-agent']);
+      if (ua.includes('OAI-SearchBot') && url.pathname === '/') url = new URL(target, url);
+      const pg = url.pathname === '/robots.txt' ? { body: robots, type: 'text/plain' } : url.hostname === 'example.com' ? (SITE[url.pathname] ?? { body: '<main><h1>En</h1><p>Acme solves.</p></main>' }) : { body: 'elsewhere' };
+      const res = new Response(pg.body, { status: 200, headers: { 'content-type': pg.type ?? 'text/html' } });
+      Object.defineProperty(res, 'url', { value: url.href });
+      return res;
+    }) as typeof fetch;
+    return brief(await runGeoCheck('https://example.com/', CFG, ['Acme']));
+  };
+  try {
+    assert.deepEqual(await run('/en', 'User-agent: OAI-SearchBot\nDisallow: /en\n\nUser-agent: *\nAllow: /\n'), ['/robots.txt 搜索索引爬虫 OAI-SearchBot 被禁抓 /en']);
+    assert.deepEqual(await run('https://example.net/', 'User-agent: *\nAllow: /\n'), ['首页（OAI-SearchBot） 跳到了 https://example.net/']);
+  } finally {
+    globalThis.fetch = real;
+  }
 });

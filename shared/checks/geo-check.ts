@@ -58,13 +58,18 @@ export function parseRobots(robots: string): RobotsGroup[] {
     const key = m[1].toLowerCase();
     const val = m[2].trim();
     if (key === 'user-agent') {
+      // 爬虫名要是产品标识（字母、_、-）或 *，别的写法无效、整行不算（RFC 9309 §2.2.1）
+      if (val !== '*' && !/^[A-Za-z_-]+$/.test(val)) continue;
       if (!cur || inRules) groups.push((cur = { agents: [], rules: [] }));
       cur.agents.push(val.toLowerCase());
       inRules = false;
     } else if ((key === 'allow' || key === 'disallow') && cur) {
-      // 路径规则必须以 / 开头（RFC 9309 §2.2.2），别的写法无效、不生效；空的 Disallow 等于没写
-      if (val.startsWith('/')) cur.rules.push({ allow: key === 'allow', pattern: normPath(val) });
-      inRules = true;
+      // 路径规则必须以 / 开头（RFC 9309 §2.2.2）；空规则合法但不限制任何路径；别的写法无效，整行不算、也不结束这一组的爬虫名
+      if (val === '') inRules = true;
+      else if (val.startsWith('/')) {
+        cur.rules.push({ allow: key === 'allow', pattern: normPath(val) });
+        inRules = true;
+      }
     }
     // Sitemap 等别的指令不属于任何组，不改变解析状态
   }
@@ -110,6 +115,7 @@ interface Node {
   tagName?: string;
   attrs?: { name: string; value: string }[];
   childNodes?: Node[];
+  parentNode?: Node;
   value?: string;
 }
 
@@ -259,19 +265,46 @@ export function selfRankProblems(html: string, brands: string[]): Finding[] {
   return out;
 }
 
-/** sameAs 认的官方账号平台：账号页是「平台域名/账号名」这种路径 */
-const ACCOUNT_HOSTS = ['github.com', 'x.com', 'twitter.com', 'facebook.com', 'instagram.com', 'youtube.com', 'linkedin.com', 'tiktok.com', 'reddit.com', 'threads.net', 'bsky.app', 'pinterest.com', 't.me', 'medium.com', 'producthunt.com', 'discord.gg', 'discord.com', 'crunchbase.com', 'wikidata.org', 'wikipedia.org', 'gitlab.com', 'huggingface.co', 'itch.io', 'weibo.com', 'bilibili.com', 'zhihu.com', 'xiaohongshu.com', 'note.com'];
+/** sameAs 认的官方账号页：平台和它的账号页路径（GitHub 用户或组织主页、YouTube 频道或句柄……），项目页、登录页、视频页都不算 */
+const SEG = '[A-Za-z0-9][\\w.-]*';
+const ACCOUNT_PAGES: Record<string, RegExp> = {
+  'github.com': new RegExp(`^/(?!(login|join|signup|logout|about|features|pricing|explore|topics|trending|collections|marketplace|sponsors|settings|search|notifications|new|organizations|orgs|enterprise|team|security|site|contact|apps)/?$)${SEG}/?$`, 'i'),
+  'gitlab.com': new RegExp(`^/(?!(users|explore|help|search|dashboard|projects)/?$)${SEG}/?$`, 'i'),
+  'x.com': new RegExp(`^/(?!(home|login|i|explore|search|settings|intent|share|signup|tos|privacy|messages|notifications|compose)/?$)\\w{1,15}/?$`, 'i'),
+  'twitter.com': new RegExp(`^/(?!(home|login|i|explore|search|settings|intent|share|signup|tos|privacy|messages|notifications|compose)/?$)\\w{1,15}/?$`, 'i'),
+  'youtube.com': new RegExp(`^/(@[\\w.-]+|channel/UC[\\w-]{22}|c/${SEG}|user/${SEG})/?$`),
+  'facebook.com': new RegExp(`^/(?!(login|watch|groups|events|marketplace|gaming|help|policies|privacy|share|sharer)/?$)${SEG}/?$`, 'i'),
+  'instagram.com': new RegExp(`^/(?!(p|reel|reels|explore|accounts|stories|direct)/?$)${SEG}/?$`, 'i'),
+  'tiktok.com': /^\/@[\w.-]+\/?$/,
+  'threads.net': /^\/@[\w.-]+\/?$/,
+  'linkedin.com': new RegExp(`^/(company|in|school)/${SEG}/?$`),
+  'reddit.com': new RegExp(`^/(r|user|u)/${SEG}/?$`),
+  'bsky.app': /^\/profile\/[\w.:-]+\/?$/,
+  'medium.com': /^\/@[\w.-]+\/?$/,
+  'producthunt.com': new RegExp(`^/(@[\\w.-]+|products/${SEG})/?$`),
+  'discord.gg': new RegExp(`^/${SEG}/?$`),
+  'discord.com': new RegExp(`^/invite/${SEG}/?$`),
+  'crunchbase.com': new RegExp(`^/organization/${SEG}/?$`),
+  'wikidata.org': /^\/wiki\/Q\d+\/?$/,
+  'wikipedia.org': /^\/wiki\/[^/:]+$/,
+  'huggingface.co': new RegExp(`^/(?!(models|datasets|spaces|docs|login|join|pricing|blog)/?$)${SEG}/?$`, 'i'),
+  't.me': new RegExp(`^/(?!(s|share|joinchat)/?$)\\w{5,32}/?$`, 'i'),
+  'space.bilibili.com': /^\/\d+\/?$/,
+  'weibo.com': /^\/(u\/\d+|n\/[^/]+|\d+)\/?$/,
+  'zhihu.com': new RegExp(`^/(people|org)/${SEG}/?$`),
+  'note.com': new RegExp(`^/${SEG}/?$`),
+};
 
 export function isAccountUrl(u: unknown): boolean {
   if (typeof u !== 'string') return false;
   try {
     const url = new URL(u);
-    const h = url.hostname.replace(/^(www|m|en|ja|zh)\./, '');
-    const segs = url.pathname.split('/').filter(Boolean);
-    const platform = ACCOUNT_HOSTS.some((p) => h === p || h.endsWith('.' + p));
-    // itch.io 这类账号在子域名上（xxx.itch.io）；别的平台要有账号路径，且不是文件
-    const sub = h !== 'itch.io' && h.endsWith('.itch.io');
-    return url.protocol === 'https:' && platform && (sub || segs.length > 0) && !/\.[a-z0-9]{2,5}$/i.test(url.pathname);
+    if (url.protocol !== 'https:' || url.search || url.hash) return false;
+    const h = url.hostname.replace(/^(www|m|mobile)\./, '');
+    // itch.io 的账号在子域名上（xxx.itch.io/），主页就是账号页
+    if (h.endsWith('.itch.io') && h !== 'itch.io') return url.pathname === '/';
+    const host = h.endsWith('.wikipedia.org') ? 'wikipedia.org' : h;
+    return !!ACCOUNT_PAGES[host]?.test(url.pathname);
   } catch {
     return false;
   }
@@ -300,7 +333,9 @@ export function sameAsProblems(html: string, pageUrl: string): Finding[] {
     const ctx = o['@context'];
     if (ctx !== undefined) {
       const list = Array.isArray(ctx) ? ctx : [ctx];
-      sc = list.some((c) => (typeof c === 'string' && SCHEMA.test(c)) || (!!c && typeof c === 'object' && SCHEMA.test(String((c as Record<string, unknown>)['@vocab'] ?? ''))));
+      // 只认常规 Schema.org 写法：字符串 https://schema.org，或只写了 @vocab（和 @language）的对象；改写了词的上下文不认
+      const plain = (c: unknown) => (typeof c === 'string' && SCHEMA.test(c)) || (!!c && typeof c === 'object' && !Array.isArray(c) && SCHEMA.test(String((c as Record<string, unknown>)['@vocab'] ?? '')) && Object.keys(c).every((k) => k === '@vocab' || k === '@language'));
+      sc = list.length > 0 && list.every(plain);
     }
     const t = o['@type'];
     if (sc && (Array.isArray(t) ? t : [t]).some((x) => typeof x === 'string' && /^(https?:\/\/schema\.org\/)?(Organization|Corporation|OnlineBusiness)$/.test(x))) orgs.push(o);
@@ -324,6 +359,8 @@ export function sameAsProblems(html: string, pageUrl: string): Finding[] {
 const noindexIn = (v: string) => /(^|[\s,:])(noindex|none)\b/i.test(v);
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const MONTH = '(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec)';
+const monthNo = (m: string) => MONTHS.indexOf(m.toLowerCase().slice(0, 3)) + 1;
 const realDate = (y: number, m: number, d: number) => {
   const t = new Date(Date.UTC(y, m - 1, d));
   return y >= 2000 && t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
@@ -333,12 +370,12 @@ const realDate = (y: number, m: number, d: number) => {
 export function datesIn(text: string): string[] {
   const out: string[] = [];
   for (const m of text.matchAll(/\b(\d{4})-(\d{2})-(\d{2})\b/g)) if (realDate(+m[1], +m[2], +m[3])) out.push(m[0]);
-  for (const m of text.matchAll(/\b([a-z]{3})[a-z]*\.? (\d{1,2}),? (\d{4})\b/gi)) {
-    const mo = MONTHS.indexOf(m[1].toLowerCase()) + 1;
+  for (const m of text.matchAll(new RegExp(`\\b${MONTH}\\.? (\\d{1,2}),? (\\d{4})\\b`, 'gi'))) {
+    const mo = monthNo(m[1]);
     if (mo && realDate(+m[3], mo, +m[2])) out.push(m[0]);
   }
-  for (const m of text.matchAll(/\b(\d{1,2}) ([a-z]{3})[a-z]* (\d{4})\b/gi)) {
-    const mo = MONTHS.indexOf(m[2].toLowerCase()) + 1;
+  for (const m of text.matchAll(new RegExp(`\\b(\\d{1,2}) ${MONTH}\\.? (\\d{4})\\b`, 'gi'))) {
+    const mo = monthNo(m[2]);
     if (mo && realDate(+m[3], mo, +m[1])) out.push(m[0]);
   }
   for (const m of text.matchAll(/(\d{4})年(\d{1,2})月(\d{1,2})日/g)) if (realDate(+m[1], +m[2], +m[3])) out.push(m[0]);
@@ -361,23 +398,55 @@ export function changelogProblems(r: { status: number; html: string; url: string
   const els = [...walkEls(doc)];
   const h1 = els.find((e) => e.tagName === 'h1');
   if (!h1 || !/change\s*log|release notes|what'?s new|updates|更新|変更履歴|アップデート/i.test(textOf(h1))) out.push({ rule: '/changelog', where, detail: 'H1 不像更新日志（Changelog / Release notes / 更新日志）' });
-  // 正文区：去掉页头、页脚、导航、侧栏
-  const side = new Set<Node>();
-  for (const e of els) if (['header', 'footer', 'nav', 'aside'].includes(e.tagName!)) for (const d of [e, ...walkEls(e)]) side.add(d);
-  const body = els.filter((e) => !side.has(e));
-  const words = (t: string) => t.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length + (t.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu)?.length ?? 0) / 2;
-  const hasDate = (e: Node) => datesIn(textOf(e)).length > 0 || [...walkEls(e)].concat(e).some((t) => t.tagName === 'time' && datesIn(attr(t, 'datetime') ?? '').length > 0);
-  const strip = (t: string) => datesIn(t).reduce((acc, d) => acc.replace(d, ''), t);
+  // 记录只在正文里找：页头、页脚、导航、侧栏整棵子树都不算（读外层容器的文字时也跳过它们）
+  const SIDE = ['header', 'footer', 'nav', 'aside'];
+  const bodyText = (n: Node): string => {
+    let t = '';
+    const walk = (x: Node) => {
+      if (x.nodeName === '#text') return void (t += x.value ?? '');
+      if (x.tagName && (SKIP.has(x.tagName) || hiddenEl(x) || SIDE.includes(x.tagName))) return;
+      if (x.tagName === 'time') t += ' ' + (attr(x, 'datetime') ?? '') + ' ';
+      const block = x.tagName && BLOCK.has(x.tagName);
+      if (block) t += ' ';
+      shown(x).forEach(walk);
+      if (block) t += ' ';
+    };
+    walk(n);
+    return t.replace(/\s+/g, ' ').trim();
+  };
+  const inSide = (e: Node) => {
+    for (let x: Node | undefined = e; x; x = x.parentNode) if (x.tagName && SIDE.includes(x.tagName)) return true;
+    return false;
+  };
+  // 去掉日期后还要有写了改动的文字（短的「Fixed typos.」也算）
+  const described = (t: string) => /[\p{L}]{2,}|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(datesIn(t).reduce((acc, d) => acc.replace(d, ' '), t).replace(/\b\d{4}-\d{2}-\d{2}\b/g, ' '));
+  const level = (x: Node) => (/^h[1-6]$/.test(x.tagName ?? '') ? Number(x.tagName![1]) : 0);
   let entry = false;
-  body.forEach((e, i) => {
-    if (entry || !['li', 'article', 'section', 'p', 'h2', 'h3', 'h4', 'dt', 'tr'].includes(e.tagName!) || !hasDate(e)) return;
-    if (words(strip(textOf(e))) >= 3) entry = true;
-    else if (/^h[2-4]$|^dt$/.test(e.tagName!)) {
-      const inside = new Set(walkEls(e));
-      const next = body.slice(i + 1).find((x) => !inside.has(x) && ['p', 'ul', 'ol', 'dd', 'div'].includes(x.tagName!));
-      if (next && words(textOf(next)) >= 3) entry = true;
+  for (const e of els) {
+    if (entry) break;
+    if (inSide(e) || !['li', 'article', 'section', 'p', 'h2', 'h3', 'h4', 'h5', 'h6', 'dt', 'tr'].includes(e.tagName!)) continue;
+    const own = bodyText(e);
+    if (!datesIn(own).length) continue;
+    if (!level(e) && e.tagName !== 'dt') {
+      // 不是标题：日期和说明要在同一条记录里
+      if (described(own)) entry = true;
+      continue;
     }
-  });
+    if (described(own)) {
+      entry = true;
+      continue;
+    }
+    // 标题或 dt 只有日期：说明要在同一小节里（同一个父元素下、到下一个同级或更高级标题为止；dt 只看紧跟的 dd）
+    const sibs = (e.parentNode?.childNodes ?? []).filter((x) => x.tagName);
+    for (const x of sibs.slice(sibs.indexOf(e) + 1)) {
+      if (e.tagName === 'dt' ? x.tagName !== 'dd' : level(x) && level(x) <= level(e)) break;
+      if (!inSide(x) && described(bodyText(x))) {
+        entry = true;
+        break;
+      }
+      if (e.tagName === 'dt') break;
+    }
+  }
   if (!entry) out.push({ rule: '/changelog', where, detail: '正文里没有带真实日期的更新记录（页头页脚、隐藏内容里的日期不算）；每条写日期和改了什么' });
   return out;
 }
@@ -446,23 +515,29 @@ export async function runGeoCheck(base: string, cfg: GeoConfig, brands: string[]
     out.push(...sameAsProblems(home, homeUrl));
   }
 
+  // 每个实测的爬虫首页：要 200、落在本站，落地地址也要按它自己的 robots 规则放行（有的站只对某些爬虫跳转）
+  const botPaths = new Map<string, string[]>();
+  for (const [bot, ua] of Object.entries(FETCH_UAS)) {
+    const r = await get(root.href, ua);
+    const fin = new URL(r.url);
+    if (r.status !== 200) out.push({ rule: 'AI 爬虫放行', where: `首页（${bot}）`, detail: `返回 ${r.status}；查 Cloudflare 的 AI 爬虫设置、Bot Fight Mode 和 WAF 规则` });
+    if (fin.origin !== root.origin) out.push({ rule: '跳到站外', where: `首页（${bot}）`, detail: `跳到了 ${r.url}；爬虫打开首页要留在本站` });
+    else botPaths.set(bot, [fin.pathname + fin.search]);
+  }
+
   // GeFeiSites 引擎每站都出 robots.txt；没有、或回来的不是 robots 文件（HTML 缺页、验证页），都算没写明放行
   const robots = await get(new URL('/robots.txt', root).href, ccbot);
   if (robots.status !== 200) out.push({ rule: 'AI 爬虫放行', where: '/robots.txt', detail: `返回 ${robots.status}；每站要有明确放行 AI 爬虫的 robots.txt` });
-  else if (!/^text\/plain/i.test(robots.type) || !parseRobots(robots.html).length)
+  else if (robots.type.split(';')[0].trim().toLowerCase() !== 'text/plain' || !parseRobots(robots.html).length)
     out.push({ rule: 'AI 爬虫放行', where: '/robots.txt', detail: `回来的不是 robots 文件（类型 ${robots.type || '未知'}、没有 User-agent 组）；要有 text/plain 的 robots.txt` });
   else
     for (const [kind, bots] of Object.entries(AI_BOTS))
       for (const bot of bots) {
-        const blocked = [...robotPaths].filter((p) => !robotsAllows(robots.html, bot, p));
+        const blocked = [...robotPaths, ...(botPaths.get(bot) ?? [])].filter((p, i, all) => all.indexOf(p) === i && !robotsAllows(robots.html, bot, p));
         if (blocked.length)
           out.push({ rule: 'AI 爬虫放行', where: '/robots.txt', detail: `${kind}爬虫 ${bot} 被禁抓 ${blocked.join('、')}；去掉禁它的规则。Cloudflare 托管 robots.txt 或「禁止 AI 训练」开关加的也算，要在 Cloudflare 关掉` });
       }
 
-  for (const [bot, ua] of Object.entries(FETCH_UAS)) {
-    const r = await get(root.href, ua);
-    if (r.status !== 200) out.push({ rule: 'AI 爬虫放行', where: `首页（${bot}）`, detail: `返回 ${r.status}；查 Cloudflare 的 AI 爬虫设置、Bot Fight Mode 和 WAF 规则` });
-  }
   return out;
 }
 
