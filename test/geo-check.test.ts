@@ -57,6 +57,9 @@ test('robots.txt：无效规则不结束这一组、空规则合法；无效爬�
   assert.equal(robotsAllows('User-agent: CCBot\nDisallow:\nUser-agent: GPTBot\nDisallow: /\n', 'CCBot', '/'), true);
   assert.equal(robotsAllows('User-agent: CCBot\nDisallow:\nUser-agent: GPTBot\nDisallow: /\n', 'GPTBot', '/'), false);
   assert.equal(parseRobots('User-agent:\n').length, 0);
+  assert.equal(robotsAllows('User-agent: CCBot\nDisallow: /not a URI\nUser-agent: GPTBot\nDisallow: /\n', 'CCBot', '/'), false);
+  assert.equal(robotsAllows('User-agent: CCBot\nDisallow: /a%20b\n', 'CCBot', '/a%20b'), false);
+  assert.equal(robotsAllows('User-agent: CCBot\nDisallow: /a%20b\n', 'CCBot', '/'), true);
   assert.equal(parseRobots('User-agent: bad bot/1.0\nDisallow: /\n').length, 0);
 });
 
@@ -144,9 +147,9 @@ test('sameAs：代表本站的 Schema.org Organization 才算（相对 @id 按�
 });
 
 test('官方账号页：按平台的账号路径认', () => {
-  for (const u of ['https://github.com/acme', 'https://www.youtube.com/@acme', 'https://youtube.com/channel/UCabcdefghijklmnopqrstuv', 'https://x.com/acme', 'https://www.linkedin.com/company/acme', 'https://acme.itch.io/', 'https://bsky.app/profile/acme.bsky.social'])
+  for (const u of ['https://github.com/acme', 'https://www.youtube.com/@acme', 'https://youtube.com/channel/UCabcdefghijklmnopqrstuv', 'https://x.com/acme', 'https://www.linkedin.com/company/acme', 'https://acme.itch.io/', 'https://bsky.app/profile/acme.bsky.social', 'https://www.youtube.com/@日本語公式', 'https://www.youtube.com/@acme.official', 'https://github.com/acme-labs'])
     assert.equal(isAccountUrl(u), true, u);
-  for (const u of ['https://github.com/acme/project', 'https://x.com/home', 'https://www.linkedin.com/feed', 'https://acme.itch.io/game', 'https://example.org/acme'])
+  for (const u of ['https://github.com/favicon.ico', 'https://github.com/acme.png', 'https://www.youtube.com/watch?v=abc', 'https://www.youtube.com/@a', 'https://facebook.com/favicon.ico', 'https://github.com/acme/project', 'https://x.com/home', 'https://www.linkedin.com/feed', 'https://acme.itch.io/game', 'https://example.org/acme'])
     assert.equal(isAccountUrl(u), false, u);
 });
 
@@ -176,6 +179,11 @@ test('/changelog：同站没跳走、200、可收录、H1 是更新日志、正�
   assert.equal(changelogProblems({ ...ok, html: '<h1>Changelog</h1><h2>2026-12-29</h2><h2>About</h2><p>Find legal and contact information.</p>' }).length, 1);
   assert.equal(changelogProblems({ ...ok, html: '<h1>Changelog</h1><p>Decoy 29, 2026 Added dark mode.</p>' }).length, 1);
   assert.deepEqual(changelogProblems({ ...ok, html: '<h1>Changelog</h1><dl><dt>2026-12-29</dt><dd>Added dark mode.</dd></dl>' }), []);
+  assert.deepEqual(changelogProblems({ ...ok, html: '<h1>Changelog</h1><article><h2>2026-12-29</h2><ul><li>Added dark mode.</li></ul></article>' }), []);
+  assert.equal(changelogProblems({ ...ok, html: '<h1>Changelog</h1><p><time datetime="2026-12-29">29 December</time></p>' }).length, 1);
+  assert.equal(changelogProblems({ ...ok, html: '<h1>Changelog</h1><p>2026-12-29 Coming soon.</p>' }).length, 1);
+  assert.equal(changelogProblems({ ...ok, html: '<h1>Changelog</h1><p>Monday, December 29, 2026</p>' }).length, 1);
+  assert.equal(changelogProblems({ ...ok, html: '<h1>Changelog</h1><section><article><h2>2026-12-29</h2></article><article><h2>About</h2><p>Find legal and contact information.</p></article></section>' }).length, 1);
 });
 
 type Mock = Record<string, { body: string; type?: string; to?: string }>;

@@ -64,9 +64,9 @@ export function parseRobots(robots: string): RobotsGroup[] {
       cur.agents.push(val.toLowerCase());
       inRules = false;
     } else if ((key === 'allow' || key === 'disallow') && cur) {
-      // 路径规则必须以 / 开头（RFC 9309 §2.2.2）；空规则合法但不限制任何路径；别的写法无效，整行不算、也不结束这一组的爬虫名
+      // 路径规则必须以 / 开头、中间没有空白和控制字符（RFC 9309 §2.2.2，空格要写成 %20）；空规则合法但不限制任何路径；别的写法无效，整行不算、也不结束这一组的爬虫名
       if (val === '') inRules = true;
-      else if (val.startsWith('/')) {
+      else if (/^\/[^\s\x00-\x1f\x7f]*$/.test(val)) {
         cur.rules.push({ allow: key === 'allow', pattern: normPath(val) });
         inRules = true;
       }
@@ -268,11 +268,13 @@ export function selfRankProblems(html: string, brands: string[]): Finding[] {
 /** sameAs 认的官方账号页：平台和它的账号页路径（GitHub 用户或组织主页、YouTube 频道或句柄……），项目页、登录页、视频页都不算 */
 const SEG = '[A-Za-z0-9][\\w.-]*';
 const ACCOUNT_PAGES: Record<string, RegExp> = {
-  'github.com': new RegExp(`^/(?!(login|join|signup|logout|about|features|pricing|explore|topics|trending|collections|marketplace|sponsors|settings|search|notifications|new|organizations|orgs|enterprise|team|security|site|contact|apps)/?$)${SEG}/?$`, 'i'),
+  // GitHub 用户名：字母数字和单个连字符，1–39 位，没有点（github.com/favicon.ico 这类站点文件不算）
+  'github.com': /^\/(?!(login|join|signup|logout|about|features|pricing|explore|topics|trending|collections|marketplace|sponsors|settings|search|notifications|new|organizations|orgs|enterprise|team|security|site|contact|apps)\/?$)[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}\/?$/i,
   'gitlab.com': new RegExp(`^/(?!(users|explore|help|search|dashboard|projects)/?$)${SEG}/?$`, 'i'),
   'x.com': new RegExp(`^/(?!(home|login|i|explore|search|settings|intent|share|signup|tos|privacy|messages|notifications|compose)/?$)\\w{1,15}/?$`, 'i'),
   'twitter.com': new RegExp(`^/(?!(home|login|i|explore|search|settings|intent|share|signup|tos|privacy|messages|notifications|compose)/?$)\\w{1,15}/?$`, 'i'),
-  'youtube.com': new RegExp(`^/(@[\\w.-]+|channel/UC[\\w-]{22}|c/${SEG}|user/${SEG})/?$`),
+  // YouTube 句柄可以是各国文字（解码后比），3–30 个字符；也认 channel/UC…、c/、user/
+  'youtube.com': new RegExp(`^/(@[\\p{L}\\p{M}\\p{N}._·-]{3,30}|channel/UC[\\w-]{22}|c/${SEG}|user/${SEG})/?$`, 'u'),
   'facebook.com': new RegExp(`^/(?!(login|watch|groups|events|marketplace|gaming|help|policies|privacy|share|sharer)/?$)${SEG}/?$`, 'i'),
   'instagram.com': new RegExp(`^/(?!(p|reel|reels|explore|accounts|stories|direct)/?$)${SEG}/?$`, 'i'),
   'tiktok.com': /^\/@[\w.-]+\/?$/,
@@ -304,7 +306,10 @@ export function isAccountUrl(u: unknown): boolean {
     // itch.io 的账号在子域名上（xxx.itch.io/），主页就是账号页
     if (h.endsWith('.itch.io') && h !== 'itch.io') return url.pathname === '/';
     const host = h.endsWith('.wikipedia.org') ? 'wikipedia.org' : h;
-    return !!ACCOUNT_PAGES[host]?.test(url.pathname);
+    const path = decodeURIComponent(url.pathname);
+    // 站点文件（图标、图片、脚本、页面文件）不是账号页
+    if (/\.(ico|png|jpe?g|gif|svg|webp|avif|css|js|mjs|json|xml|txt|pdf|html?|php|zip)$/i.test(path)) return false;
+    return !!ACCOUNT_PAGES[host]?.test(path);
   } catch {
     return false;
   }
@@ -400,12 +405,16 @@ export function changelogProblems(r: { status: number; html: string; url: string
   if (!h1 || !/change\s*log|release notes|what'?s new|updates|更新|変更履歴|アップデート/i.test(textOf(h1))) out.push({ rule: '/changelog', where, detail: 'H1 不像更新日志（Changelog / Release notes / 更新日志）' });
   // 记录只在正文里找：页头、页脚、导航、侧栏整棵子树都不算（读外层容器的文字时也跳过它们）
   const SIDE = ['header', 'footer', 'nav', 'aside'];
-  const bodyText = (n: Node): string => {
+  // dates：日期取 <time datetime> 和文字；说明不含 <time> 里的显示文字（那是日期本身）
+  const bodyText = (n: Node, dates: boolean): string => {
     let t = '';
     const walk = (x: Node) => {
       if (x.nodeName === '#text') return void (t += x.value ?? '');
       if (x.tagName && (SKIP.has(x.tagName) || hiddenEl(x) || SIDE.includes(x.tagName))) return;
-      if (x.tagName === 'time') t += ' ' + (attr(x, 'datetime') ?? '') + ' ';
+      if (x.tagName === 'time') {
+        if (dates) t += ' ' + (attr(x, 'datetime') ?? '') + ' ';
+        else return void (t += ' ');
+      }
       const block = x.tagName && BLOCK.has(x.tagName);
       if (block) t += ' ';
       shown(x).forEach(walk);
@@ -418,29 +427,32 @@ export function changelogProblems(r: { status: number; html: string; url: string
     for (let x: Node | undefined = e; x; x = x.parentNode) if (x.tagName && SIDE.includes(x.tagName)) return true;
     return false;
   };
-  // 去掉日期后还要有写了改动的文字（短的「Fixed typos.」也算）
-  const described = (t: string) => /[\p{L}]{2,}|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(datesIn(t).reduce((acc, d) => acc.replace(d, ' '), t).replace(/\b\d{4}-\d{2}-\d{2}\b/g, ' '));
+  // 说明：去掉日期、月份星期名、数字和标点后还剩写了改动的字，且不是「Coming soon」这类占位语（短的「Fixed typos.」也算）
+  const PLACEHOLDER = /^(coming soon|soon|tbd|tba|todo|wip|stay tuned|more (to come|soon)|placeholder|lorem ipsum|n\/a|none|nothing yet|即将上线|敬请期待|待更新|暂无|準備中|近日公開|coming)$/i;
+  const described = (t: string) => {
+    let rest = datesIn(t).reduce((acc, d) => acc.replace(d, ' '), t);
+    rest = rest.replace(new RegExp(`\\b${MONTH}\\b|\\b(mon|tues?|wed(nes)?|thu(rs)?|fri|sat(ur)?|sun)(day)?\\b|[\\d\\p{P}\\p{S}]+`, 'giu'), ' ').replace(/\s+/g, ' ').trim();
+    return /[\p{L}]{2,}|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(rest) && !PLACEHOLDER.test(rest);
+  };
   const level = (x: Node) => (/^h[1-6]$/.test(x.tagName ?? '') ? Number(x.tagName![1]) : 0);
+  const RECORD = ['li', 'article', 'section', 'p', 'h2', 'h3', 'h4', 'h5', 'h6', 'dt', 'dd', 'tr'];
   let entry = false;
   for (const e of els) {
     if (entry) break;
-    if (inSide(e) || !['li', 'article', 'section', 'p', 'h2', 'h3', 'h4', 'h5', 'h6', 'dt', 'tr'].includes(e.tagName!)) continue;
-    const own = bodyText(e);
-    if (!datesIn(own).length) continue;
-    if (!level(e) && e.tagName !== 'dt') {
-      // 不是标题：日期和说明要在同一条记录里
-      if (described(own)) entry = true;
-      continue;
-    }
-    if (described(own)) {
+    if (inSide(e) || !RECORD.includes(e.tagName!)) continue;
+    // 只在最里层的记录上判断：里面还套着记录（段落、小标题、列表项、article）的外层容器不拿来拼凑
+    if ([...walkEls(e)].some((x) => RECORD.includes(x.tagName!))) continue;
+    if (!datesIn(bodyText(e, true)).length) continue;
+    if (described(bodyText(e, false))) {
       entry = true;
       continue;
     }
+    if (!level(e) && e.tagName !== 'dt') continue;
     // 标题或 dt 只有日期：说明要在同一小节里（同一个父元素下、到下一个同级或更高级标题为止；dt 只看紧跟的 dd）
     const sibs = (e.parentNode?.childNodes ?? []).filter((x) => x.tagName);
     for (const x of sibs.slice(sibs.indexOf(e) + 1)) {
       if (e.tagName === 'dt' ? x.tagName !== 'dd' : level(x) && level(x) <= level(e)) break;
-      if (!inSide(x) && described(bodyText(x))) {
+      if (!inSide(x) && described(bodyText(x, false))) {
         entry = true;
         break;
       }
