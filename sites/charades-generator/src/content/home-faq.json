@@ -1,0 +1,10 @@
+[
+  { "q": "Is this charades generator free?", "a": "Yes. The charades generator costs nothing: every word, the timer, the scoreboard, Heads Up mode, and the printable cards are free, and you don't need an account." },
+  { "q": "How many words does the charades generator have?", "a": "More than 1,000 charades words, sorted into movies, animals, actions, Disney, Christmas, Halloween, sports, and jobs. The line under each word tells you how many are left in your current mix." },
+  { "q": "Will the same word come up twice?", "a": "Not in the same game. The charades generator remembers what you've seen, even if you reload the page. When a mix runs out, it says so and lets you shuffle those words back in. Starting a new game also brings every word back." },
+  { "q": "Are the kids' words safe for children?", "a": "On the Kids and Family lists, the charades generator leaves out alcohol, violence, and adult jokes. Picture mode uses only the kids' list. You know your own children best, so read a few words first if you're unsure." },
+  { "q": "Can I use the charades generator on a TV?", "a": "Yes. Open it on a laptop that's connected to the TV, or cast a browser tab. The scoreboard fills the width of the screen. Cover it or look away while the actor reads the word." },
+  { "q": "Does the screen stay on during a round?", "a": "It does in browsers that let a page keep the screen awake, which includes current versions of Chrome, Edge, and Safari. In older ones, set your screen to lock later." },
+  { "q": "Why is the charades generator silent?", "a": "Check that the button next to the clock says Sound on, then check your phone's silent switch and volume. Browsers also wait for your first tap before they let a page make any noise." },
+  { "q": "How many people do you need for charades?", "a": "Four is the classic minimum, two on each team. With three, take turns acting while the other two race to guess. With more than twelve, play Heads Up in small groups instead." }
+]

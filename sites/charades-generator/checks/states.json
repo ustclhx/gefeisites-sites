@@ -1,0 +1,14 @@
+[
+  { "name": "首页 出词", "path": "/" },
+  { "name": "首页 计时中", "path": "/", "actions": [{ "click": "[data-act=start]" }] },
+  { "name": "首页 暂停", "path": "/", "actions": [{ "click": "[data-act=start]" }, { "click": "[data-pause]" }] },
+  { "name": "首页 本局结束", "path": "/", "actions": [{ "click": "[data-end]" }] },
+  { "name": "首页 图标模式", "path": "/", "actions": [{ "click": "[data-pic]" }] },
+  { "name": "首页 打印", "path": "/", "actions": [{ "click": "[data-open-print]" }] },
+  { "name": "首页 Heads Up 开始页", "path": "/", "actions": [{ "click": "[data-open-hu]" }] },
+  { "name": "儿童页", "path": "/kids-charades" },
+  { "name": "电影页", "path": "/movie-charades" },
+  { "name": "规则页", "path": "/how-to-play" },
+  { "name": "关于页", "path": "/about" },
+  { "name": "隐私页", "path": "/privacy" }
+]

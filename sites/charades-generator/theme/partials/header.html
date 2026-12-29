@@ -1,0 +1,11 @@
+<header class="top">
+  <div class="top-row">
+    <a class="brand" href="/">{{@icon}}<span>{{ site.name }}</span></a>
+    <nav class="top-nav" aria-label="Main">
+      <a class="nav-wide" href="/kids-charades"{{#if page.path == "/kids-charades"}} aria-current="page"{{/if}}>Kids</a>
+      <a class="nav-wide" href="/movie-charades"{{#if page.path == "/movie-charades"}} aria-current="page"{{/if}}>Movies</a>
+      <a class="nav-wide" href="/christmas-charades"{{#if page.path == "/christmas-charades"}} aria-current="page"{{/if}}>Christmas</a>
+      <a href="/how-to-play"{{#if page.path == "/how-to-play"}} aria-current="page"{{/if}}>How to play</a>
+    </nav>
+  </div>
+</header>

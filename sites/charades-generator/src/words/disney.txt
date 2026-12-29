@@ -1,0 +1,16 @@
+[easy | ktaf]
+Mickey Mouse 🐭; Minnie Mouse 🎀; Donald Duck 🦆!; Goofy 🐶!; Pluto 🐕; Elsa ❄️; Olaf ⛄!; Simba 🦁; Nemo 🐠; Buzz Lightyear 🚀; Woody 🤠; Cinderella 👠; Ariel 🧜‍♀️; Winnie the Pooh 🍯; Tigger 🐯!; Piglet 🐷; Peter Pan; Tinker Bell 🧚; Dumbo 🐘; Bambi 🦌; Pinocchio 🤥; Moana 🌊; Genie 🧞!; Snow White 🍎; Lightning McQueen 🏎️; Captain Hook 🪝; Rapunzel 💇‍♀️; Stitch 👾!; WALL-E 🤖; Baymax
+[easy | ktaf | movies]
+Frozen 🧊; The Lion King; Toy Story 🧸; Cars 🚗; Up 🎈; Finding Nemo
+[medium | ktaf]
+Aladdin; Princess Jasmine; Abu 🐒!; Mushu 🐉!; Pumbaa 🐗!; Timon!; Dory 🐟!; Eeyore; Belle 📖; Beast; Gaston 💪!; Maui!; Heihei the rooster 🐓!; Mirabel 🦋; Bruno; Sulley; Mike Wazowski 👁️!; Remy the chef rat 🐀!; Merida 🏹; Judy Hopps 🐰; Nick Wilde 🦊; Sebastian the crab 🦀; Ursula 🐙; Scar; Maleficent; The Evil Queen; Mad Hatter 🎩!; Cheshire Cat 😸!; White Rabbit 🐇; Queen of Hearts; Baloo 🐻!; Mowgli; Tow Mater 🛻!; Rex the nervous dinosaur 🦖!; Mr. Potato Head 🥔!; Jiminy Cricket 🦗; Fairy Godmother 🪄; Mrs. Potts 🫖; Lumiere 🕯️; Cogsworth 🕰️; Sleeping Beauty 😴; Sneezy 🤧!; Grumpy 😠!; Dopey!; Thumper 🐇
+[medium | ktaf | movies]
+Mulan; Coco 🎸; Encanto 🕯️; Zootopia; The Incredibles; Inside Out; Ratatouille; Beauty and the Beast 🌹; The Little Mermaid; The Jungle Book; 101 Dalmatians; The Princess and the Frog 🐸; Mary Poppins ☂️; Tangled; Brave; Monsters, Inc.; A Bug's Life 🐜; Luca; Turning Red; Lilo and Stitch
+[hard | ktaf]
+Geppetto; Jafar; Flynn Rider; Kronk!; Yzma!; Rafiki; Zazu; The Seven Dwarfs; Prince Charming; Crush the surfing turtle 🐢!; Slinky Dog!; King Triton 🔱; Cruella de Vil; Bashful!; Hades!; Chip and Dale 🐿️!; It's a Small World; Hakuna Matata!
+[hard | ktaf | movies]
+Fantasia; Big Hero 6; The Aristocats; Lady and the Tramp 🍝; The Sword in the Stone 🗡️; The Fox and the Hound; The Emperor's New Groove!; Wreck-It Ralph!; Atlantis: The Lost Empire; Treasure Planet; Hercules; Tarzan; The Great Mouse Detective; Robin Hood 🏹; Pocahontas; Elemental
+[hard | ta]
+Jack Sparrow!; Davy Jones; Magic Kingdom fireworks; The Haunted Mansion ride; Waiting two hours for Space Mountain!; Losing your mouse ears!
+[medium | ta | movies]
+Pirates of the Caribbean; High School Musical!; The Princess Diaries; Freaky Friday!; Enchanted!; Cool Runnings!; Tron; National Treasure

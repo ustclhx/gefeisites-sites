@@ -1,0 +1,33 @@
+<div class="tool-top">
+  <div>
+    {{#if content.trail}}<nav class="trail" aria-label="Breadcrumb"><a href="/">Home</a> / <span aria-current="page">{{ content.crumb }}</span></nav>{{/if}}
+    <h1>{{ content.h1 }}</h1>
+  </div>
+</div>
+<div class="tool" data-gf-tool="{{ tool.key }}" data-page="{{ content.page }}" data-aud="{{ content.aud }}" data-theme="{{ content.theme }}" data-site="{{ site.name }}">{{{ tool.html }}}</div>
+<div class="ad" data-ad="below-tool">Ad space</div>
+<article class="guide wrap">
+  <div class="prose">
+    {{{ page.html }}}
+  </div>
+  {{#if content.shots}}{{#each content.shots as s}}<figure class="shot">
+    <img src="{{ s.url }}" alt="{{ s.alt }}" width="{{ s.width }}" height="{{ s.height }}" loading="lazy">
+    <figcaption>{{ s.caption }}</figcaption>
+  </figure>
+  {{/each}}{{/if}}
+  <div class="ad" data-ad="before-faq">Ad space</div>
+  <section class="faq" aria-labelledby="faq-title">
+    <h2 id="faq-title">{{ content.faq_title }}</h2>
+    <div class="faq-list">
+    {{#each content.faq as f}}<div>
+      <h3>{{ f.q }}</h3>
+      <p>{{ f.a }}</p>
+    </div>
+    {{/each}}
+    </div>
+  </section>
+  <nav class="more" aria-label="More charades">
+    {{#each content.more as m}}<a href="{{ m.path }}">{{ m.label }}</a>
+    {{/each}}
+  </nav>
+</article>

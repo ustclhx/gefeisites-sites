@@ -1,0 +1,14 @@
+[easy | ktaf]
+Lion 🦁; Elephant 🐘; Monkey 🐒; Snake 🐍; Rabbit 🐇; Frog 🐸; Duck 🦆; Horse 🐎; Cow 🐄; Pig 🐖; Dog 🐕; Cat 🐈; Bird 🐦; Fish 🐟; Bear 🐻; Chicken 🐔; Penguin 🐧; Giraffe 🦒; Crab 🦀; Butterfly 🦋; Bee 🐝; Spider 🕷️; Turtle 🐢; Mouse 🐁; Shark 🦈; Owl 🦉; Snail 🐌; Sheep 🐑; Tiger 🐅; Kangaroo 🦘; Gorilla 🦍; Crocodile 🐊; Dinosaur 🦖; Octopus 🐙; Dolphin 🐬; Whale 🐋; Unicorn 🦄; Dragon 🐉
+[medium | ktaf]
+Flamingo 🦩!; Peacock 🦚; Koala 🐨; Panda 🐼; Zebra 🦓; Hippo 🦛; Rhino 🦏; Camel 🐪; Llama 🦙!; Sloth 🦥!; Otter 🦦; Hedgehog 🦔; Skunk 🦨!; Raccoon 🦝; Squirrel 🐿️; Bat 🦇; Wolf 🐺; Fox 🦊; Deer 🦌; Goat 🐐; Turkey 🦃; Swan 🦢; Parrot 🦜; Eagle 🦅; Seal 🦭; Lobster 🦞; Ladybug 🐞; Caterpillar 🐛; Ant 🐜; Mosquito 🦟!; Scorpion 🦂; Lizard 🦎; Poodle 🐩; Baby chick 🐥; Woodpecker; Ostrich; Seahorse; Starfish; Grasshopper; Puppy chasing its tail 🐶!; Cat stuck in a tree 🐱; Bull 🐂
+[hard | ktaf]
+Chameleon; Platypus; Meerkat; Praying mantis; Hummingbird; Walrus; Porcupine; Jellyfish; Beaver 🦫; Badger 🦡; Orangutan 🦧; Narwhal; Armadillo; Anteater; Pufferfish 🐡!; Bald eagle; Cheetah 🐆; Vulture; Moth; Electric eel; Blobfish!; Chihuahua!; Dung beetle!
+[hard | ta]
+Komodo dragon; Naked mole rat!; Tasmanian devil; Honey badger!; Barn owl; Black widow spider; Bloodhound
+[medium | ktaf]
+Polar bear 🐻‍❄️; Rooster at sunrise 🐓!; Bunny hopping 🐰; Dog begging for a treat!; Cow doing ballet!; Fish out of water!; Elephant taking a shower!; Kitten playing with yarn 🧶; Snake charmer
+[hard | ktaf]
+Penguin on a slippery floor!; Hibernating bear; Migrating geese; Hermit crab changing shells
+[medium | a]
+Lone wolf; Cougar; Party animal!; Crazy cat lady!

@@ -1,0 +1,31 @@
+{
+  "settings": {
+    "icon": {
+      "svg": "/_a/icon.d3805f6b63.svg",
+      "png512": "/_a/icon-512.86522f7b4f.png",
+      "png192": "/_a/icon-192.ef6c491c8a.png",
+      "png96": "/_a/icon-96.a44b5608bb.png",
+      "apple": "/_a/icon-180.8b7de5a0f4.png",
+      "ico": "/_a/icon-48.de0309bc66.png",
+      "favicon_ico": "/_a/favicon.1125b06b1f.ico"
+    },
+    "share_image": {
+      "url": "/_a/share.cd206d1fe6.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Charades word generator with a scoreboard for two teams"
+    }
+  },
+  "shots": {
+    "headsup": {
+      "url": "/_a/headsup.6939551b36.png",
+      "width": 1200,
+      "height": 630
+    },
+    "cards": {
+      "url": "/_a/cards.067c2859f4.png",
+      "width": 1200,
+      "height": 630
+    }
+  }
+}

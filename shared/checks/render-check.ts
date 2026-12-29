@@ -6,7 +6,7 @@
 //   5. 同一行相邻的可交互控件不挤在一起（间距 ≥ 8px）、竖直方向居中对齐
 // 另外查手机 390 宽有没有横向滚动。浅色、深色各跑一遍。
 // 用法：node shared/checks/render-check.ts <网址> [更多网址…]（预览链接也行）
-import { chromium, type Page } from 'playwright';
+import { chromium, type BrowserContext, type Page } from 'playwright';
 
 export interface Problem {
   scheme: 'light' | 'dark';
@@ -49,7 +49,10 @@ function inPage(): { rule: string; where: string; detail: string }[] {
     const t = (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40);
     return `<${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? ` class="${el.className}"` : ''}>${t}`;
   };
+  // 弹窗开着时，后面的页面点不到、也被盖住，只查弹窗里的
+  const modal = document.querySelector('dialog:modal');
   const visible = (el: Element) => {
+    if ((modal && !modal.contains(el)) || el.closest('[inert]')) return false;
     const r = el.getBoundingClientRect();
     const s = getComputedStyle(el);
     return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0.05 && !el.closest('[hidden]');
@@ -155,6 +158,29 @@ export interface State {
   actions?: ({ click: string } | { fill: [string, string] } | { check: [string, boolean] })[];
 }
 
+const fonts = new Map<string, Promise<{ body: Buffer; type: string }>>();
+async function font(url: string, ua: string) {
+  for (let i = 1; ; i++)
+    try {
+      const r = await fetch(url, { headers: { 'user-agent': ua }, signal: AbortSignal.timeout(6000) });
+      if (!r.ok) throw new Error(`${r.status} ${url}`);
+      return { body: Buffer.from(await r.arrayBuffer()), type: r.headers.get('content-type') || '' };
+    } catch (e) { if (i === 3) throw e; }
+}
+/**
+ * Google 字体每个文件只下一次，给这次检查的所有页面共用：每个页面各下一遍时，偶尔有字体请求一直不返回（实测 59 次打开里 1 次，
+ * 卡住的全是 fonts.gstatic.com），页面等不到网络静下来就误报。只管字体，站点自己的请求照常走。
+ */
+export async function shareFonts(ctx: BrowserContext): Promise<void> {
+  await ctx.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, async (route) => {
+    const url = route.request().url();
+    if (!fonts.has(url)) fonts.set(url, font(url, route.request().headers()['user-agent']));
+    let f;
+    try { f = await fonts.get(url)!; } catch { return route.abort(); }
+    await route.fulfill({ body: f.body, contentType: f.type, headers: { 'access-control-allow-origin': '*' } });
+  });
+}
+
 export async function checkPage(page: Page, url: string, scheme: 'light' | 'dark', actions: State['actions'] = []): Promise<Problem[]> {
   await page.emulateMedia({ colorScheme: scheme });
   await page.goto(url, { waitUntil: 'networkidle' });
@@ -199,26 +225,28 @@ if (import.meta.main) {
   const channel = process.env.RENDER_CHECK_CHANNEL || 'chrome';
   const browser = await chromium.launch(channel === 'chromium' ? {} : { channel });
   let total = 0;
-  for (const [label, viewport] of [['手机', { width: 390, height: 844 }], ['电脑', { width: 1440, height: 900 }]] as const) {
-    const ctx = await browser.newContext({ viewport, hasTouch: label === '手机', isMobile: label === '手机' });
-    const page = await ctx.newPage();
-    for (const t of targets)
-      for (const scheme of ['light', 'dark'] as const) {
+  const sizes = [['手机', { width: 390, height: 844 }], ['电脑', { width: 1440, height: 900 }]] as const;
+  // 四种组合（手机 / 电脑 × 浅 / 深）同时跑；每个状态用新的浏览器档案，站点存在本机的东西（比如玩到一半的局）不会带到下一个状态
+  await Promise.all(sizes.flatMap(([label, viewport]) => (['light', 'dark'] as const).map(async (scheme) => {
+    for (const t of targets) {
+        const ctx = await browser.newContext({ viewport, hasTouch: label === '手机', isMobile: label === '手机' });
+        await shareFonts(ctx);
         let problems: Problem[];
         try {
-          problems = await checkPage(page, t.url, scheme, t.actions);
+          problems = await checkPage(await ctx.newPage(), t.url, scheme, t.actions);
         } catch (e) {
           problems = [{ scheme, rule: '状态打不开', where: t.label, detail: `按 states 里的步骤操作失败：${(e as Error).message.split('\n')[0]}` }];
         }
+        await ctx.close();
         total += problems.length;
         for (const p of problems) console.log(`${label} ${scheme === 'light' ? '浅色' : '深色'} ${t.label}  [${p.rule}] ${p.where} — ${p.detail}`);
-      }
-    await ctx.close();
-  }
+    }
+  })));
   await browser.close();
   if (total) {
     console.error(`共 ${total} 处不合规，改完再截图给设计师`);
     process.exit(1);
   }
   console.log(`设计底线全部通过（${targets.length} 个页面或状态）`);
+  process.exit(0); // 浏览器关掉后驱动偶尔还占着进程不退出
 }

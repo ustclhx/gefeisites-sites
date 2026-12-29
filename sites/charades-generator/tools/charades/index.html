@@ -1,0 +1,57 @@
+<form class="filters" data-filters aria-label="Choose your words">
+  <label class="pick"><span>Players</span><select data-f="aud"><option value="">All</option><option value="kids">Kids</option><option value="teens">Teens</option><option value="adults">Adults</option><option value="family">Family</option></select></label>
+  <label class="pick"><span>Difficulty</span><select data-f="level"><option value="">Any</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option><option value="funny">Funny</option></select></label>
+  <label class="pick"><span>Theme</span><select data-f="theme"><option value="">All themes</option><option value="movies">Movies</option><option value="animals">Animals</option><option value="actions">Actions</option><option value="disney">Disney</option><option value="christmas">Christmas</option><option value="halloween">Halloween</option><option value="sports">Sports</option><option value="jobs">Jobs</option></select></label>
+  <label class="switch"><input type="checkbox" role="switch" data-pic><i aria-hidden="true"></i><span>Picture mode</span></label>
+</form>
+<div class="board" data-board>
+  <div class="team team-a" data-team="0" role="group" aria-label="Team 1">
+    <div class="team-tag" data-tag></div>
+    <input class="team-name" data-name type="text" maxlength="16" value="Team 1" aria-label="Team 1 name" autocomplete="off" spellcheck="false">
+    <output class="team-score" data-score>0</output>
+    <div class="team-keys"><button type="button" class="key" data-adj="-1" aria-label="Take a point from team 1">&minus;</button><button type="button" class="key" data-adj="1" aria-label="Give team 1 a point">+</button></div>
+  </div>
+  <div class="stage" data-stage>
+    <div class="clock">
+      <div class="lens" role="radiogroup" aria-label="Round length" data-lens><button type="button" role="radio" data-len="30">30s</button><button type="button" role="radio" data-len="60">60s</button><button type="button" role="radio" data-len="90">90s</button></div>
+      <button type="button" class="key key-text" data-pause hidden>Pause</button>
+      <output class="clock-num" data-clock aria-label="Seconds left">60</output>
+      <button type="button" class="key key-text" data-mute aria-pressed="false">Sound on</button>
+    </div>
+    <div class="show" data-show>
+      <div class="figure" data-figure aria-hidden="true"></div>
+      <div class="word-box" data-wordbox><p class="word" data-word aria-live="polite"></p></div>
+      <p class="meta" data-meta></p>
+      <div class="recap" data-recap hidden></div>
+    </div>
+    <div class="acts" data-acts></div>
+  </div>
+  <div class="team team-b" data-team="1" role="group" aria-label="Team 2">
+    <div class="team-tag" data-tag></div>
+    <input class="team-name" data-name type="text" maxlength="16" value="Team 2" aria-label="Team 2 name" autocomplete="off" spellcheck="false">
+    <output class="team-score" data-score>0</output>
+    <div class="team-keys"><button type="button" class="key" data-adj="-1" aria-label="Take a point from team 2">&minus;</button><button type="button" class="key" data-adj="1" aria-label="Give team 2 a point">+</button></div>
+  </div>
+</div>
+<div class="extras">
+  <button type="button" class="btn" data-open-hu>Heads Up mode</button>
+  <button type="button" class="btn" data-open-print>Print cards</button>
+  <button type="button" class="btn btn-quiet" data-end>End game</button>
+</div>
+<dialog class="print" data-print aria-labelledby="print-title">
+  <h2 id="print-title">Print charades cards</h2>
+  <p data-print-info></p>
+  <fieldset><legend>Cards</legend><div class="opts"><label><input type="radio" name="cg-n" value="24" checked><span>24</span></label><label><input type="radio" name="cg-n" value="48"><span>48</span></label><label><input type="radio" name="cg-n" value="72"><span>72</span></label></div></fieldset>
+  <fieldset><legend>Paper</legend><div class="opts"><label><input type="radio" name="cg-paper" value="letter" checked><span>Letter</span></label><label><input type="radio" name="cg-paper" value="a4"><span>A4</span></label></div></fieldset>
+  <p class="print-msg" data-print-msg role="status"></p>
+  <div class="print-acts"><button type="button" class="btn btn-main" data-pdf>Download PDF</button><button type="button" class="btn" data-print-close>Close</button></div>
+</dialog>
+<div class="hu" data-hu role="dialog" aria-modal="true" aria-label="Heads Up mode" hidden>
+  <div class="hu-side hu-pass" aria-hidden="true"><span>Pass</span></div>
+  <div class="hu-mid" data-hu-mid></div>
+  <div class="hu-side hu-got" aria-hidden="true"><span>Got it</span></div>
+  <div class="hu-flash" data-hu-flash aria-hidden="true"></div>
+  <div class="hu-turn" data-hu-turn><div class="hu-phone" aria-hidden="true"></div><p>Turn your phone sideways</p></div>
+  <button type="button" class="key key-text hu-exit" data-hu-exit>Exit</button>
+</div>
+<noscript><p class="noscript">The generator needs JavaScript to draw words. Every rule and tip below works without it.</p></noscript>

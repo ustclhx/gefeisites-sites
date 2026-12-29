@@ -1,0 +1,12 @@
+[easy | ktaf]
+Soccer ⚽; Basketball 🏀; Baseball ⚾; Tennis 🎾; Swimming 🏊; Golf 🏌️; Football 🏈; Boxing 🥊; Bowling 🎳; Skiing ⛷️; Ice skating ⛸️; Surfing 🏄; Volleyball 🏐; Karate 🥋; Yoga 🧘; Skateboarding 🛹; Fishing 🎣; Weightlifting 🏋️‍♀️; Gymnastics 🤸; Archery 🏹; Jumping jacks; Winning a medal 🏅; Playing catch; Doing a cartwheel 🤸‍♀️; Horseback riding 🏇
+[medium | ktaf]
+Hockey 🏒; Badminton 🏸; Table tennis 🏓; Snowboarding 🏂; Rock climbing 🧗; Rowing; Frisbee 🥏; Darts 🎯; Pole vault; Long jump; High jump; Hurdles; Relay race; Push-ups; Sit-ups; Hula hooping!; Dodgeball!; Kickball; Scoring a goal 🥅; Sumo wrestling!; Arm wrestling 💪; Synchronized swimming!; Trampoline; Referee blowing a whistle; Penalty kick; Slam dunk; Home run; Cheerleading 📣; Belly flop!; Mini golf ⛳; Scuba diving 🤿; Kayaking 🛶; Water skiing; Tug-of-war champion!; Three-legged race!; Sack race!; Musical chairs!; Stretching before a race; Mascot dancing at halftime!
+[hard | ktaf]
+Javelin throw; Shot put; Fencing 🤺; Curling 🥌!; Triathlon; Marathon; Water polo 🤽; Hammer throw; Bobsled 🛷; Cricket 🏏; Lacrosse 🥍; Rugby 🏉; Race walking!; Figure skating; Photo finish; Instant replay in slow motion!; Doing the wave in a stadium; Unicycling
+[hard | taf]
+Decathlon; Biathlon; Ultimate frisbee; Parkour; Ski jumping; Bungee jumping!; Skydiving 🪂; Overtime; Hat trick; Winning streak; Team huddle; Bench warmer!; Fantasy football!; Pickleball!; Trash talking; Halftime show; Victory lap
+[medium | ta]
+CrossFit!; Spin class!; Kickboxing; Pilates; Beach volleyball; Esports tournament; Leg day!; Spotting someone at the gym
+[medium | a]
+Poker night 🃏; Tailgating 🍻!; Throwing out your back!; Golf cart joyride!; Pulled hamstring; Ice bath regret!
