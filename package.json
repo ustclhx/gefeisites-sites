@@ -11,10 +11,12 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test \"test/**/*.test.ts\"",
     "check:secrets": "node scripts/check-secrets.ts",
-    "check:render": "node shared/checks/render-check.ts"
+    "check:render": "node shared/checks/render-check.ts",
+    "check:geo": "node shared/checks/geo-check.ts"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
+    "parse5": "^8.1.1",
     "playwright": "^1.49.1",
     "typescript": "^5.9.0"
   }

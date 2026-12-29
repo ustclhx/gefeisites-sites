@@ -41,3 +41,7 @@ scripts/           推送和拉取脚本
 ## 检查
 
 每个合并请求自动跑：`npm run typecheck`、`npm test`、`npm run check:secrets`。
+
+新站上线前手动跑（要连到站点，不在合并检查里）：
+- `npm run check:render -- --base <预览根网址> --states sites/<域名>/checks/states.json`：设计底线（shared/design-rules.md）。
+- `npm run check:geo -- --base <站点根网址> --site <域名>`：AI 搜索读得到、信得过（shared/geo-rules.md），要先写 `sites/<域名>/checks/geo.json`。
