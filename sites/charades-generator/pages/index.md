@@ -139,7 +139,7 @@ Hold the phone by its edges. A thumb resting on the glass is the easiest way to 
 
 Some games go better on paper: a classroom, a campsite, a birthday table where nobody should be holding a phone. **Print cards** makes a PDF from the mix you have chosen, with 24, 48, or 72 cards on Letter or A4 paper.
 
-<figure class="shot"><img src="/_a/cards.12d12e5d63.png" alt="The top rows of a printed sheet of charades cards, three to a row with dashed cutting lines, each with a theme and a word" width="1200" height="630" loading="lazy"><figcaption>The top of a sample sheet. A full page has 12 cards in three columns.</figcaption></figure>
+<figure class="shot"><img src="/_a/cards.81dadea04a.png" alt="The top rows of a printed sheet of charades cards, three to a row with dashed cutting lines, each with a theme and a word" width="1200" height="630" loading="lazy"><figcaption>The top of a sample sheet. A full page has 12 cards in three columns.</figcaption></figure>
 
 Every page holds 12 cards with dashed lines to cut along. Each card has the word, its theme, and an emoji if there is a good one. Movies and characters are text only. Use heavier paper if you have it, because words show through thin sheets. The charades generator builds the PDF on your own device, so nobody asks for your email first.
 

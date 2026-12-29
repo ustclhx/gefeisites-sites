@@ -483,33 +483,58 @@ test('本地一键发布：.env 里的令牌不算数，缺明确给的令牌时
   } finally { engine.close(); }
 });
 
-test('检查用的浏览器只连得到本机：本机地址返回的站外跳转，第二个服务一个请求也收不到', async () => {
-  // outside.test 由浏览器解析到本机的另一个端口，假装是站外服务
-  const outside = await mock((_, res) => res.end('outside'));
-  const far = `http://outside.test:${new URL(outside.url).port}`;
+test('检查用的浏览器只连得到三个回环主机：站外跳转和 Chrome 默认绕过代理的地址，一个请求也到不了', async () => {
+  // 隔离：三个浏览器都把所有主机名和 IP 解析到 127.0.0.1，下面的「站外」全落在本机这个探针上，不会碰到真实地址
+  const probe = await mock((_, res) => res.end('outside'));
+  const port = new URL(probe.url).port;
+  // 每种情况各有自己的落点；链路本地和 *.localhost 是 Chrome 默认绕过代理的
+  const land: Record<string, string> = {
+    '/literal': `http://192.0.2.1:${port}/literal`,
+    '/once': `http://outside.test:${port}/once`,
+    '/twice-mid': `http://outside.test:${port}/twice`,
+    '/img.png': `http://outside.test:${port}/img.png`,
+    '/link4': `http://169.254.77.77:${port}/link4`,
+    '/link6': `http://[fe80::77]:${port}/link6`,
+    '/sub': `http://sub.localhost:${port}/sub`,
+  };
   const site = await mock((req, res) => {
-    const to = { '/once': `${far}/once`, '/twice': '/once', '/img.png': `${far}/img.png` }[req.url!];
+    const to = req.url === '/twice' ? '/twice-mid' : land[req.url!];
     if (to) { res.writeHead(302, { location: to }); res.end(); return; }
     res.setHeader('content-type', 'text/html'); res.end('<title>ok</title><img src="/img.png">');
   });
-  const args = [`--host-resolver-rules=MAP outside.test 127.0.0.1`];
-  const [guarded, plain] = await Promise.all([localChrome(args), chromium.launch({ channel: 'chrome', args: ['--no-proxy-server', ...args] })]);
+  const wall = await mock((req) => req.destroy());
+  const args = ['--host-resolver-rules=MAP * 127.0.0.1'];
+  const chrome = (...a: string[]) => chromium.launch({ channel: 'chrome', args: [...a, ...args] });
+  const [guarded, plain, defaults] = await Promise.all([localChrome(args), chrome('--no-proxy-server'), chrome(`--proxy-server=${wall.url}`)]);
+  const reached = () => probe.seen.splice(0).map((x) => x.url!).filter((u) => u !== '/favicon.ico').sort();
+  const tour = async (b: Browser, paths: string[]) => {
+    const ctx = await b.newContext(), found: string[] = [];
+    stayLocal(ctx, (t) => found.push(t));
+    const p = await ctx.newPage();
+    for (const path of paths) await p.goto(site.url + path, { waitUntil: 'networkidle' }).catch(() => {});
+    await ctx.close();
+    return found;
+  };
   try {
-    const visit = async (b: Browser) => {
-      const ctx = await b.newContext(), found: string[] = [];
-      stayLocal(ctx, (t) => found.push(t));
-      const p = await ctx.newPage();
-      await p.goto(`${site.url}/`, { waitUntil: 'networkidle' });
-      assert.equal(await p.title(), 'ok', '本机页面照常打开');
-      for (const path of ['/once', '/twice']) await p.goto(site.url + path).catch(() => {});
-      return found;
-    };
-    const found = await visit(guarded);
-    assert.deepEqual(outside.seen, []);
-    assert.deepEqual([...new Set(found)].sort(), [`请求了站外地址 ${far}/img.png`, `请求了站外地址 ${far}/once`], '拦下的要报出来');
-    await visit(plain);
-    assert.ok(['/img.png', '/once'].every((u) => outside.seen.some((x) => x.url === u)), `对照：普通浏览器会跟过去，说明上面真的拦住了；实际 ${JSON.stringify(outside.seen)}`);
-  } finally { await Promise.all([guarded.close(), plain.close()]); outside.close(); site.close(); }
+    // 先用不属于任何人的文档专用地址确认 IP 也会改到探针，再试链路本地地址
+    await tour(plain, ['/literal']);
+    assert.deepEqual(reached(), ['/literal'], 'IP 没有改到本机探针，不能往下试');
+    const all = ['/', '/once', '/twice', '/link4', '/link6', '/sub'];
+    const landed = ['/img.png', '/link4', '/link6', '/once', '/sub', '/twice'];
+    await tour(plain, all);
+    assert.deepEqual(reached(), landed, '对照：普通 Chrome 每个落点都到得了');
+    await tour(defaults, all);
+    assert.deepEqual(reached(), ['/link4', '/link6', '/sub'], '对照：只设代理时，默认例外仍会直连');
+    const found = await tour(guarded, all);
+    assert.deepEqual(reached(), [], '检查用的浏览器一个都到不了');
+    assert.deepEqual([...new Set(found)].filter((x) => !x.endsWith('/favicon.ico')).sort(), landed.map((u) => `请求了站外地址 ${land[u === '/twice' ? '/twice-mid' : u]}`).sort(), '每一个都要报出来');
+    // 脚本接受的三个回环主机照常直连
+    const p = await guarded.newPage();
+    for (const host of ['localhost', '127.0.0.1', '[::1]']) {
+      await p.goto(`http://${host}:${new URL(site.url).port}/`);
+      assert.equal(await p.title(), 'ok', host);
+    }
+  } finally { await Promise.all([guarded, plain, defaults].map((b) => b.close())); for (const s of [probe, site, wall]) s.close(); }
 });
 
 test('隐私页：本地预览和正式托管只写适用的那一句托管说明', () => {

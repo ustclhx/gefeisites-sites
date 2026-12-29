@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SITE } from '../build/build.ts';
-import { loadWords, TOOL_SRC } from '../build/load.ts';
+import { loadWords, THEMES, TOOL_SRC } from '../build/load.ts';
 
 const face = (family: string, weight: number) => `@font-face{font-family:${family};font-weight:${weight};src:url(data:font/woff2;base64,${readFileSync(join(SITE, 'assets', 'fonts', `${family.toLowerCase()}-${weight}.woff2`)).toString('base64')})}`;
 const FONTS = `<style>${face('Anton', 400)}${face('Barlow', 700)}</style>`;
@@ -15,13 +15,14 @@ const figure = (h: number) =>
   `<svg viewBox="0 0 200 240" height="${h}" fill="none" stroke="${INK}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"><circle cx="100" cy="34" r="22" fill="${INK}" stroke="none"/><path d="M100 66V138M100 72L54 70 18 74M100 72L146 70 182 66M100 138L92 182 88 226M100 138L140 158 172 176"/></svg>`;
 const shell = (body: string, css = '') => `<!doctype html><html><head><meta charset="utf-8">${FONTS}<style>*{box-sizing:border-box}body{margin:0;width:1200px;height:630px;overflow:hidden;background:#fff;color:${INK};font-family:Barlow,sans-serif}.h{font-family:Anton,Impact,sans-serif}${css}</style></head><body>${body}</body></html>`;
 
-/** 打印示例页上的 12 个词：片名和角色名只有字，其他照词库带图 */
+/** 打印示例图里露出来的前两排六个词：片名和角色名只有字，其他照词库带图 */
 export const sampleCards = () => {
   const words = loadWords();
-  return ['Lion', 'King Kong', 'Astronaut', 'Buzz Lightyear', 'Eating pizza', 'Snowball fight', 'Vampire', 'Lifeguard', 'Kangaroo', 'Belly flop', 'Doing the dishes', 'Penguin on a slippery floor'].map((w) => {
+  return ['Lion', 'Wreck-It Ralph', 'Astronaut', 'Buzz Lightyear', 'Eating pizza', 'Snowball fight'].map((w) => {
     const e = words.find((x) => x.word === w);
     if (!e) throw new Error(`词库里没有示例词 ${w}`);
-    return { word: e.word, label: e.themes[0][0].toUpperCase() + e.themes[0].slice(1), image: e.emoji || undefined };
+    const theme = THEMES.find((t) => e.themes.includes(t))!; // 一个词属于几个主题时，和页面印卡片一样取排在前面的
+    return { word: e.word, label: theme[0].toUpperCase() + theme.slice(1), image: e.emoji || undefined };
   });
 };
 
@@ -40,7 +41,8 @@ export function imagePages(sheet = ''): [string, string][] {
 <div style="display:flex;flex-direction:column;align-items:center;justify-content:center"><div class="h" style="font-size:64px;line-height:1">42</div><div class="h" style="font-size:176px;line-height:1.3">Moonwalk</div></div>
 <div style="background:${A};display:flex;align-items:center;justify-content:center"><span class="h" style="font-size:40px;writing-mode:vertical-rl">Pass</span></div></div></div></div></div>`),
     ],
-    ['cards.png', shell(`<div style="height:630px;background:#ffe2cd;overflow:hidden;padding:36px 0 0 70px"><img src="${sheet}" style="display:block;width:1060px"></div>`)],
+    // 裁在第二排下面那条虚线（纸高的一半）以外，六张卡露全，下面留白
+    ['cards.png', shell(`<div style="height:630px;background:#ffe2cd;overflow:hidden;padding:30px 0 0 172px"><img src="${sheet}" style="display:block;width:856px"></div>`)],
   ];
 }
 
