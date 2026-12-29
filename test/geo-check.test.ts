@@ -183,6 +183,10 @@ test('/changelog：同站没跳走、200、可收录、H1 是更新日志、正�
   assert.equal(changelogProblems({ ...ok, html: '<h1>Changelog</h1><p><time datetime="2026-12-29">29 December</time></p>' }).length, 1);
   assert.equal(changelogProblems({ ...ok, html: '<h1>Changelog</h1><p>2026-12-29 Coming soon.</p>' }).length, 1);
   assert.equal(changelogProblems({ ...ok, html: '<h1>Changelog</h1><p>Monday, December 29, 2026</p>' }).length, 1);
+  assert.deepEqual(changelogProblems({ ...ok, html: '<h1>Changelog</h1><ul><li><p>2026-12-29</p><p>Added dark mode.</p></li></ul>' }), []);
+  assert.deepEqual(changelogProblems({ ...ok, html: '<h1>Changelog</h1><article><p><time datetime="2026-12-29">29 December</time></p><p>Fixed typos.</p></article>' }), []);
+  assert.equal(changelogProblems({ ...ok, html: '<h1>Changelog</h1><ul><li><p>2026-12-29</p></li><li><p>Added dark mode.</p></li></ul>' }).length, 1);
+  assert.equal(changelogProblems({ ...ok, html: '<h1>Changelog</h1><section><h2>2026-12-29</h2><h2>About</h2><p>Find legal and contact information.</p></section>' }).length, 1);
   assert.equal(changelogProblems({ ...ok, html: '<h1>Changelog</h1><section><article><h2>2026-12-29</h2></article><article><h2>About</h2><p>Find legal and contact information.</p></article></section>' }).length, 1);
 });
 

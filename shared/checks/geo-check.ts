@@ -435,13 +435,18 @@ export function changelogProblems(r: { status: number; html: string; url: string
     return /[\p{L}]{2,}|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(rest) && !PLACEHOLDER.test(rest);
   };
   const level = (x: Node) => (/^h[1-6]$/.test(x.tagName ?? '') ? Number(x.tagName![1]) : 0);
-  const RECORD = ['li', 'article', 'section', 'p', 'h2', 'h3', 'h4', 'h5', 'h6', 'dt', 'dd', 'tr'];
+  // 一条记录：最里层的记录容器（列表项、article、section、dd、表格行：里面不再套这些容器，且最多一个小标题），或者单独的段落、小标题、dt。
+  // 容器里日期和说明各占一段也算同一条；并列的两个容器、或一个容器里两个小标题下的内容，不拼在一起。
+  const CONTAINER = ['li', 'article', 'section', 'dd', 'tr'];
+  const LEAF = ['p', 'h2', 'h3', 'h4', 'h5', 'h6', 'dt'];
   let entry = false;
   for (const e of els) {
     if (entry) break;
-    if (inSide(e) || !RECORD.includes(e.tagName!)) continue;
-    // 只在最里层的记录上判断：里面还套着记录（段落、小标题、列表项、article）的外层容器不拿来拼凑
-    if ([...walkEls(e)].some((x) => RECORD.includes(x.tagName!))) continue;
+    if (inSide(e) || ![...CONTAINER, ...LEAF].includes(e.tagName!)) continue;
+    if (CONTAINER.includes(e.tagName!)) {
+      const inner = [...walkEls(e)];
+      if (inner.some((x) => CONTAINER.includes(x.tagName!)) || inner.filter((x) => level(x)).length > 1) continue;
+    }
     if (!datesIn(bodyText(e, true)).length) continue;
     if (described(bodyText(e, false))) {
       entry = true;
