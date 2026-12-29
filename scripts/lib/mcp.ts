@@ -1,7 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { isLocalEngine } from './local.ts';
 
 // 仓库根目录的 .env（不提交）：别的仓库按 ../gefeisites-sites 引用这个文件时也读同一份
+const givenToken = process.env.GEFEISITES_MCP_TOKEN?.trim(); // 读 .env 之前就有的，才是这次运行明确给的
 const envFile = new URL('../../.env', import.meta.url).pathname;
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
@@ -13,8 +15,15 @@ function engine(): string {
 }
 const KEYCHAIN_SERVICE = 'gefeisites-mcp-token';
 
-/** MCP 令牌：先看环境变量 GEFEISITES_MCP_TOKEN，没有就从 macOS 钥匙串条目 gefeisites-mcp-token 取。不打印、不落盘。 */
+/**
+ * MCP 令牌：本机引擎只用这次运行明确给的 GEFEISITES_MCP_TOKEN，不碰 .env 和钥匙串里的正式令牌。
+ * 其他引擎：先看环境变量 GEFEISITES_MCP_TOKEN，没有就从 macOS 钥匙串条目 gefeisites-mcp-token 取。不打印、不落盘。
+ */
 export function token(): string {
+  if (isLocalEngine(engine())) {
+    if (givenToken) return givenToken;
+    throw new Error('本机引擎要在环境变量 GEFEISITES_MCP_TOKEN 里明确给本地令牌，不会去取 .env 或钥匙串里的正式令牌');
+  }
   const fromEnv = process.env.GEFEISITES_MCP_TOKEN?.trim();
   if (fromEnv) return fromEnv;
   try {
@@ -32,6 +41,8 @@ let seq = 0;
 export async function call<T = unknown>(name: string, args: Record<string, unknown> = {}): Promise<T> {
   const res = await fetch(`${engine()}/mcp`, {
     method: 'POST',
+    // 本机引擎不跟跳转：回环端口上要是别的服务，请求和令牌也不会被带到外面
+    redirect: isLocalEngine(engine()) ? 'error' : 'follow',
     headers: {
       authorization: `Bearer ${token()}`,
       'content-type': 'application/json',

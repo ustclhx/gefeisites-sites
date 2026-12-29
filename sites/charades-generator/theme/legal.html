@@ -1,6 +1,7 @@
 <article class="doc wrap">
   <h1>{{ page.title }}</h1>
   <p class="doc-date">Last updated {{ page.modified }}</p>
+  {{#if site.data.preview}}<p>This copy is a preview that runs on one computer. Page requests are handled there and don't reach a hosting company.</p>{{/if}}
   <div class="prose">
     {{{ page.html }}}
   </div>

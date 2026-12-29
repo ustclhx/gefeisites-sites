@@ -5,29 +5,29 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
-import { shareFonts } from '../../../shared/checks/render-check.ts';
+import { get, localBase, stayLocal } from './local.ts';
 
-const base = (process.argv[2] || 'http://localhost:5451').replace(/\/$/, '');
-const { domain } = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'brand.json'), 'utf8')) as { domain: string };
+const base = localBase(process.argv[2]);
+const { name, domain } = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'brand.json'), 'utf8')) as { name: string; domain: string };
 const live = new RegExp(`^https?://(www\\.)?${domain.replace(/\./g, '\\.')}`);
 const problems: string[] = [];
-const pages = new Map<string, { status: number; title: string; desc: string; h1: string[]; heads: number[]; jsonld: string[] }>();
+const pages = new Map<string, { status: number; title: string; desc: string; h1: string[]; heads: number[]; jsonld: string[]; crumbs: string[] }>();
 const checkedOther = new Map<string, number>();
 
 const strip = (s: string) => s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
 
 async function status(path: string): Promise<number> {
-  if (!checkedOther.has(path)) checkedOther.set(path, (await fetch(base + path, { redirect: 'manual' })).status);
+  if (!checkedOther.has(path)) checkedOther.set(path, (await get(base + path)).status);
   return checkedOther.get(path)!;
 }
 
 const queue = ['/'];
-const sm = await (await fetch(`${base}/sitemap.xml`)).text();
-for (const m of sm.matchAll(/<loc>([^<]+)<\/loc>/g)) queue.push(m[1].replace(live, '') || '/');
+const sm = await (await get(`${base}/sitemap.xml`)).text();
+for (const m of sm.matchAll(/<loc>([^<]+)<\/loc>/g)) if (!m[1].startsWith(`https://${domain}/`)) problems.push(`sitemap 里的 ${m[1]} 不是这个站的域名`); else queue.push(m[1].replace(live, '') || '/');
 while (queue.length) {
   const path = queue.shift()!;
   if (pages.has(path)) continue;
-  const res = await fetch(base + path, { redirect: 'manual' });
+  const res = await get(base + path);
   const html = await res.text();
   const head = /<head>([\s\S]*?)<\/head>/i.exec(html)?.[1] || '';
   const info = {
@@ -46,6 +46,10 @@ while (queue.length) {
         return [];
       }
     }),
+    crumbs: [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/gi)].flatMap((m) => {
+      const j = JSON.parse(m[1]);
+      return ((j['@graph'] || [j]) as { '@type': string; itemListElement?: { item: string }[] }[]).filter((x) => x['@type'] === 'BreadcrumbList').flatMap((x) => (x.itemListElement || []).map((i) => i.item));
+    }),
   };
   pages.set(path, info);
   if (res.status !== 200) {
@@ -61,6 +65,16 @@ while (queue.length) {
     const t = m[0];
     if (!/\salt="/.test(t) || !/\swidth="\d+"/.test(t) || !/\sheight="\d+"/.test(t)) problems.push(`${path}：图片缺 alt / 宽高 ${t.slice(0, 80)}`);
   }
+  // 站名和域名：规范地址、分享卡、面包屑都跟 brand.json 一致，首页没有只剩一项的面包屑
+  const own = `https://${domain}${path}`;
+  const metaOf = (k: string) => new RegExp(`<meta (?:property|name)="${k}" content="([^"]*)"`).exec(html)?.[1] ?? '';
+  const noindex = /noindex/.test(metaOf('robots'));
+  if (noindex ? path !== '/font-licenses' : path === '/font-licenses') problems.push(`${path}：收录设置不对`);
+  if (!noindex && !html.includes(`<link rel="canonical" href="${own}"`)) problems.push(`${path}：canonical 不是 ${own}`);
+  if (metaOf('og:url') !== own || metaOf('og:site_name') !== name || !metaOf('og:image').startsWith(`https://${domain}/`)) problems.push(`${path}：分享卡是 ${metaOf('og:url')}、${metaOf('og:site_name')}、${metaOf('og:image')}`);
+  const want = path === '/' ? '' : `https://${domain}/ ${own}`;
+  if (info.crumbs.join(' ') !== want) problems.push(`${path}：面包屑是「${info.crumbs.join(' ')}」，应该是「${want}」`);
+  if (path === '/' && ['WebApplication', 'FAQPage'].some((t) => !info.jsonld.includes(t))) problems.push('首页缺 WebApplication 或 FAQPage');
   // 站内链接和资源
   const refs = [...html.matchAll(/\s(?:href|src)="([^"#]*)(#[^"]*)?"/gi)].map((m) => m[1]).filter(Boolean);
   for (let r of refs) {
@@ -72,17 +86,17 @@ while (queue.length) {
     else if ((await status(r)) >= 400) problems.push(`${path}：死链 ${r}（${await status(r)}）`);
   }
   // 页内锚点
-  for (const m of html.matchAll(/href="\/#([^"]+)"/g)) if (!(await (await fetch(`${base}/`)).text()).includes(`id="${m[1]}"`)) problems.push(`${path}：锚点 /#${m[1]} 在首页找不到`);
+  for (const m of html.matchAll(/href="\/#([^"]+)"/g)) if (!(await (await get(`${base}/`)).text()).includes(`id="${m[1]}"`)) problems.push(`${path}：锚点 /#${m[1]} 在首页找不到`);
 }
 for (const f of ['/robots.txt', '/sitemap.xml', '/llms.txt', '/llms-full.txt']) {
-  const r = await fetch(base + f);
+  const r = await get(base + f);
   console.log(`${f}: ${r.status} ${r.headers.get('content-type')}`);
   if (r.status !== 200) problems.push(`${f}：${r.status}`);
 }
 
-const missing = await fetch(`${base}/no-such-page`);
+const missing = await get(`${base}/no-such-page`);
 if (missing.status !== 404) problems.push(`不存在的页面返回 ${missing.status}，应该是 404`);
-const bot = await (await fetch(`${base}/?x=1`, { headers: { 'user-agent': 'GPTBot/1.0' } })).text();
+const bot = await (await get(`${base}/?x=1`, { 'user-agent': 'GPTBot/1.0' })).text();
 if (!bot.includes(`<link rel="canonical" href="https://${domain}/"`)) problems.push('带参数的首页，canonical 没有指向干净地址');
 if (!/How to run a round/.test(bot)) problems.push('GPTBot 读不到正文');
 
@@ -103,9 +117,9 @@ const browserRows = await Promise.all(
     let overflow = 0;
     const open = async (path: string, label: string, act?: (p: Page) => Promise<unknown>) => {
       const ctx = await browser.newContext({ viewport: { width, height: width === 390 ? 844 : 800 }, colorScheme: scheme }); // 每次新档案，上一个状态存的局不带过来
-      await shareFonts(ctx);
-      const p = await ctx.newPage();
       const bad = (s: string) => { errs++; problems.push(`${width} ${scheme} ${label}：${s}`); };
+      await stayLocal(ctx, bad);
+      const p = await ctx.newPage();
       p.on('console', (m) => m.type() === 'error' && bad(`控制台报错 ${m.text()}`));
       p.on('requestfailed', (r) => bad(`没加载到 ${r.url()} ${r.failure()?.errorText}`));
       p.on('pageerror', (e) => bad(`pageerror ${e.message}`));
@@ -114,6 +128,9 @@ const browserRows = await Promise.all(
       if (act) await act(p);
       const sw = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (sw > 0) { overflow++; problems.push(`${width} ${scheme} ${label}：横向溢出 ${sw}px`); }
+      // 点出来的界面也不跳级：弹窗和 Heads Up 自成一段，从 H2 开始
+      const heads = await p.evaluate(() => [...document.querySelectorAll('h1,h2,h3,h4')].filter((h) => (h as HTMLElement).offsetParent || h.getClientRects().length).map((h) => ({ l: Number(h.tagName[1]), t: h.textContent, d: !!h.closest('dialog,.hu') })));
+      heads.forEach((h, i) => { const last = heads.slice(0, i).filter((x) => x.d === h.d).at(-1)?.l ?? (h.d ? 1 : 0); if (h.l > last + 1) bad(`标题「${h.t}」跳级 h${last} → h${h.l}`); });
       // 词不能被框裁掉
       const cut = await p.evaluate(() => [...document.querySelectorAll('.word')].some((w) => { const a = w.getBoundingClientRect(), b = w.parentElement!.getBoundingClientRect(); return a.width > b.width + 1 || a.height > b.height + 1; }));
       if (cut) problems.push(`${width} ${scheme} ${label}：词超出了框`);

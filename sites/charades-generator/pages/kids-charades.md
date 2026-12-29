@@ -24,7 +24,7 @@
       },
       {
         "q": "Can I print these for a classroom?",
-        "a": "Yes. Pick a theme, press Print cards, and choose up to 72 cards on Letter or A4. Most animal and action cards have a picture beside the word."
+        "a": "Yes. Pick a theme, tap Print cards, and choose up to 72 cards on Letter or A4. Most animal cards have a picture above the word."
       }
     ],
     "more": [
@@ -51,18 +51,18 @@
 ---
 ## Children who can't read can still play
 
-Turn on **Picture mode** above and every word comes with a large emoji. Your child looks at the picture, hands the phone back, and starts acting. There are more than 400 words with a picture, all from the kids' list, so a grown-up doesn't have to whisper each one.
+Turn on **Picture mode** above and every word comes with a large emoji. Your child looks at the picture, hands the phone back, and starts acting. There are 202 words with a picture that says it all, every one from the kids' list, so a grown-up doesn't have to whisper each one.
 
-Words without a good picture are left out while Picture mode is on. Turn it off and the full kids' list comes back.
+Words without a clear picture are left out while Picture mode is on. Movies and Disney are text only, so choosing one of them turns Picture mode off.
 
 ## Make it fun for mixed ages
 
 - Put one older child on each team, so the little ones have somebody who knows the game.
 - Let younger children make sounds. A four-year-old who moos is still playing charades.
-- Let a parent be the guesser. Children love it when an adult can't work out something obvious.
+- Let a parent be the guesser. Kids love it when an adult can't figure out something obvious.
 - Count claps instead of points if losing ends in tears.
 
-For a birthday party, sit everybody in a circle and give one turn to each child. Four themes with one round each lasts about half an hour, which is as long as most six-year-olds want to sit still.
+For a birthday party, sit everybody in a circle and give one turn to each child. Four themes, with one turn per child in each, take about half an hour. That's as long as most six-year-olds want to sit still.
 
 ## In the classroom
 
@@ -129,13 +129,13 @@ When the class needs to move, call out one action and have everybody do it at on
 <li>Dancer</li>
 <li>Bus driver</li>
 <li>Hairdresser</li>
-<li>Photographer</li>
-<li>Magician</li>
-<li>Nurse</li>
-<li>Zookeeper</li>
-<li>Waiter</li>
-<li>Pizza delivery driver</li>
-<li>Lifeguard</li>
+<li>Clown</li>
+<li>Construction worker</li>
+<li>Baker</li>
+<li>Cashier</li>
+<li>Soccer player</li>
+<li>Ice cream truck driver</li>
+<li>Superhero</li>
 </ul>
 
 ### Silly ones
@@ -144,19 +144,19 @@ When the class needs to move, call out one action and have everybody do it at on
 <li>Shrek</li>
 <li>Despicable Me</li>
 <li>The Angry Birds Movie</li>
-<li>Flamingo</li>
-<li>Chihuahua</li>
-<li>Swatting a fly</li>
-<li>Walking like a robot</li>
-<li>Tigger</li>
-<li>Gaston</li>
-<li>Tow Mater</li>
-<li>Crush the surfing turtle</li>
-<li>Snowball fight</li>
-<li>Peeking at presents</li>
-<li>Melting snowman</li>
-<li>Zombie doing yoga</li>
-<li>Mummy with an itch</li>
-<li>Hocus Pocus</li>
-<li>Sack race</li>
+<li>Llama</li>
+<li>Bull in a china shop</li>
+<li>Stepping on gum</li>
+<li>Musical chairs</li>
+<li>Genie</li>
+<li>Heihei the rooster</li>
+<li>Mr. Potato Head</li>
+<li>Slinky Dog</li>
+<li>Santa stuck in the chimney</li>
+<li>Reindeer learning to fly</li>
+<li>The Grinch</li>
+<li>Mummy coming unwrapped</li>
+<li>Witch losing her broom keys</li>
+<li>Sumo wrestling</li>
+<li>Curling</li>
 </ul>

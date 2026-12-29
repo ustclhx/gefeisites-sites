@@ -1,18 +1,18 @@
 [easy | ktaf]
-Santa Claus 🎅; Christmas tree 🎄; Snowman ☃️; Reindeer; Elf 🧝; Candy cane; Gingerbread man; Snowball fight!; Snowflake ❄️; Christmas star 🌟; Jingle bells 🔔; Opening presents; Gift wrapping; Christmas cookie 🍪; Hot chocolate ☕; Christmas stocking 🧦; Mittens 🧤; Winter scarf 🧣; Angel 👼; Mrs. Claus 🤶; Christmas dinner 🍗; Sledding; Waving at Santa; Snow angel; Fireplace 🔥; Christmas lights; Red nose; Carrying a stack of gifts
+Santa Claus 🎅+; Christmas tree 🎄+; Snowman ☃️+; Reindeer; Elf 🧝; Candy cane; Gingerbread man; Snowball fight!; Snowflake ❄️+; Christmas star 🌟+; Jingle bells 🔔+; Gift wrapping; Christmas cookie 🍪+; Hot chocolate ☕; Christmas stocking 🧦; Mittens 🧤+; Winter scarf 🧣+; Angel 👼+; Mrs. Claus 🤶+; Christmas dinner 🍗; Sledding; Waving at Santa; Snow angel; Fireplace 🔥; Christmas lights; Red nose; Carrying a stack of gifts
 [medium | ktaf]
-Rudolph the Red-Nosed Reindeer; Hanging ornaments; Santa stuck in the chimney!; Writing a letter to Santa ✉️; Decorating the tree; Singing carols 🎶; Baking cookies; Mistletoe; Eggnog; Christmas pudding; Christmas parade; Shoveling snow; Making a wish list 📝; Shaking a present to guess what's inside!; Candle in the window 🕯️; Santa's workshop; Nutcracker; Untangling the lights!; Christmas morning; Sleigh ride; Leaving milk and cookies for Santa 🥛; Ugly Christmas sweater!; Eating a candy cane!; Elf making toys!; Snow globe; Advent calendar 📅; Christmas pajamas!; Peeking at presents!; Reindeer learning to fly!; Tasting snow!; Turkey in the oven; Wreath on the door; Santa checking his list; Christmas cracker; Yule log; Frosty the Snowman; Christmas card 💌
+Rudolph the Red-Nosed Reindeer; Hanging ornaments; Santa stuck in the chimney!; Writing a letter to Santa ✉️; Decorating the tree; Singing carols 🎶; Baking cookies; Mistletoe; Christmas parade; Shoveling snow; Making a wish list 📝; Shaking a present to guess what's inside!; Candle in the window 🕯️; Santa's workshop; Nutcracker; Untangling the lights!; Christmas morning; Sleigh ride; Leaving milk and cookies for Santa 🥛; Ugly Christmas sweater!; Eating a candy cane!; Elf making toys!; Snow globe; Advent calendar 📅; Christmas pajamas!; Peeking at presents!; Reindeer learning to fly!; Tasting snow!; Turkey in the oven; Wreath on the door; Santa checking his list; Yule log; Frosty the Snowman; Christmas card
 [hard | ktaf]
-North Pole; Silent Night; Jingle Bell Rock; Deck the Halls; White Christmas; Twelve drummers drumming; Partridge in a pear tree; Five golden rings 💍; Naughty list; Wrapping a bicycle!; Snowed in; Pretending to like a gift!; Letting the dog open a present!; Christmas Eve bedtime; Santa on vacation 🏖️!; Christmas tree falling over!; Melting snowman!; Lords a-leaping!; Following a gingerbread recipe
+North Pole; Silent Night; Jingle Bell Rock; Deck the Halls; White Christmas; Partridge in a pear tree; Five golden rings 💍; Naughty list; Wrapping a bicycle!; Snowed in; Pretending to like a gift!; Letting the dog open a present!; Christmas Eve bedtime; Santa on vacation 🏖️!; Christmas tree falling over!; Melting snowman!; Following a gingerbread recipe; Christmas cracker; Christmas pudding
 [hard | taf]
-Regifting!; Secret Santa; Last-minute shopping!; Christmas bonus; New Year's resolution; Traveling home for the holidays; The Twelve Days of Christmas; Assembling toys at midnight!; Nativity play; Watching the ball drop; Winter solstice; Ghost of Christmas Past; Lost luggage on Christmas Eve!
+Regifting!; Secret Santa; Last-minute shopping!; Christmas bonus; Christmas concert; Traveling home for the holidays; The Twelve Days of Christmas; Assembling toys at midnight!; Nativity play; Waiting up for Santa; Midnight Mass; Ghost of Christmas Past; Lost luggage on Christmas Eve!; Eggnog
 [medium | ktaf | movies]
-Home Alone; The Polar Express 🚂; The Grinch!; A Charlie Brown Christmas; Miracle on 34th Street; Arthur Christmas
+Home Alone; The Polar Express; The Grinch!; A Charlie Brown Christmas; Miracle on 34th Street; Arthur Christmas
 [hard | ta | movies]
 It's a Wonderful Life; A Christmas Carol; Jingle All the Way!
 [medium | a]
 Office Christmas party!; Kissing under the mistletoe; Mulled wine; Arguing over politics at dinner!; Holiday credit card bill!; Hiding from the in-laws!; Too much eggnog!
 [hard | a]
-Black Friday brawl!; Christmas tree on the car roof; Returning gifts on December 26!
+Fighting for the last parking spot!; Christmas tree on the car roof; Returning gifts on December 26!
 [hard | a | movies]
 Die Hard; Love Actually; Bad Santa!

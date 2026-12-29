@@ -19,6 +19,10 @@ Words marked for kids or families leave out drinking, violence, and adult jokes,
 
 Movie and character names appear only as things to act out. We don't use their pictures, music, or logos, and we have no connection with the studios that own them.
 
+## The lettering
+
+Headlines are set in Anton and everything else in Barlow. Both are open fonts, and we serve them ourselves. Here are their [licenses](/font-licenses).
+
 ## How it stays free
 
 There is nothing to buy here. The plan is to pay for the site with a small number of ads that keep to their own space, away from the buttons, and never show up in Heads Up mode.

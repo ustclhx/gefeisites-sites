@@ -2,13 +2,13 @@
 
 The best time for Christmas charades is the gap between dinner and dessert. Two teams, one phone, sixty seconds each. Put the people who cooked on the team that goes second, so they can sit down.
 
-The mix above opens with words for the whole family. If the children have gone to bed, change Players to Adults for office parties, in-laws, and one film people still argue about.
+The mix above opens with words for the whole family. If the kids have gone to bed, change Players to Adults for office parties, in-laws, and one movie people still argue about.
 
 ## Three festive ways to play
 
 **Stocking draw.** Print a set of cards, cut them up, and drop them in a stocking. Everyone draws one after opening a present and acts it before the next present is opened.
 
-**Carol round.** Only songs and lines from songs. The guessers have to sing the answer, not say it.
+**Carol round.** Only songs. Use your own list of carols, or pass every card that isn't one. The guessers have to sing the answer, not say it.
 
 **Santa hat.** The actor wears the hat. Anybody who talks while wearing it loses a point for their team. It's surprisingly hard on an uncle.
 

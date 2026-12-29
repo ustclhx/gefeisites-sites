@@ -1,8 +1,9 @@
-// 1～5 词词频：抓本地（或任意）页面，取访客看得到的正文，列出每种长度最常见的词组和主词密度。
+// 1～5 词词频：抓本地页面，取访客看得到的正文，列出每种长度最常见的词组和主词密度。
 // 密度 = 主词出现次数 × 主词词数 ÷ 总词数（只数字母词，1～2 位的数字不算词）。
 // 用法：node sites/charades-generator/dev/wordfreq.ts [网址，默认 http://localhost:5451/] [主词，默认 "charades generator"]
-const url = process.argv[2] || 'http://localhost:5451/';
 const key = (process.argv[3] || 'charades generator').toLowerCase();
+
+import { get, localBase } from './local.ts';
 
 const STOP = new Set('a an the and or of to in on for at by with from is are be it its as that this your you we our not can if so than then there their them they he she his her was were will would has have had do does did but all any each more most some such no nor too very just also into over after before about up out how when which what who why where'.split(' '));
 
@@ -45,7 +46,8 @@ export function report(words: string[], keyPhrase: string) {
 }
 
 if (import.meta.main) {
-  const html = await (await fetch(url)).text();
+  const at = new URL(process.argv[2] || 'http://localhost:5451/');
+  const html = await (await get(localBase(at.origin) + at.pathname)).text();
   const guide = /<article class="guide[^"]*">[\s\S]*?<\/article>/i.exec(html)?.[0] || '';
   const others = ['charades word generator', 'charades ideas', 'charades words', 'kids charades', 'movie charades', 'christmas charades'];
   for (const [name, part] of [['整页（访客看得到的全部文字）', html], ['工具下方的指南（正文 + 示例图说明 + FAQ + 相关链接）', guide]] as const) {

@@ -5,7 +5,7 @@ import { engineItems } from '../../../scripts/lib/items.ts';
 import { fingerprint } from '../../../scripts/lib/layout.ts';
 import { writeBase } from '../../../scripts/lib/sync.ts';
 import { brand, SITE } from '../build/build.ts';
-import { requireLocalEngine } from './local-only.ts';
+import { requireLocalEngine } from '../../../scripts/lib/local.ts';
 
 requireLocalEngine();
 const items = await engineItems(brand().domain);

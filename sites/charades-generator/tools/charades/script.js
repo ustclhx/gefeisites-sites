@@ -7,13 +7,15 @@ var CharadesCore = (function () {
   var LENGTHS = [30, 60, 90];
   var NAMES = ['Team 1', 'Team 2'];
 
-  /* words: [text, emoji or '', level bits, audience bits, theme bits] */
+  var has = function (map, k) { return typeof k === 'string' && Object.prototype.hasOwnProperty.call(map, k); };
+
+  /* words: [text, emoji or '', level bits, audience bits, theme bits, 1 if the emoji alone tells you the word] */
   function matches(w, f) {
     if (f.aud && !(w[3] & AUD[f.aud])) return false;
     if (f.level && !(w[2] & LEVEL[f.level])) return false;
     if (f.theme && !(w[4] & THEME[f.theme])) return false;
-    /* Picture mode is for children who can't read yet: only kid-friendly words that have an emoji. */
-    if (f.pic && !(w[1] && w[3] & AUD.kids)) return false;
+    /* Picture mode is for children who can't read yet: only kid-friendly words whose emoji says it all. */
+    if (f.pic && !(w[5] && w[3] & AUD.kids)) return false;
     return true;
   }
   function pool(words, f) {
@@ -26,18 +28,20 @@ var CharadesCore = (function () {
     s.used.forEach(function (i) { used[i] = 1; });
     return pool(words, s.f).filter(function (i) { return !used[i]; });
   }
-  /* Draws a word nobody has seen in this game. Returns its index, or -1 when the mix is used up. */
-  function draw(words, s, rand) {
+  /* Takes a word nobody has seen in this game and marks it as seen. Returns its index, or -1 when the mix is used up. Heads Up uses this too. */
+  function take(words, s, rand) {
     var l = left(words, s);
-    if (!l.length) { s.word = -1; return -1; }
-    s.word = l[Math.floor((rand || Math.random)() * l.length)];
-    s.used.push(s.word);
-    return s.word;
+    if (!l.length) return -1;
+    var i = l[Math.floor((rand || Math.random)() * l.length)];
+    s.used.push(i);
+    return i;
   }
-  /* Puts the words of the current mix back; words from other mixes stay used. */
+  /* The same, as the word on the board */
+  function draw(words, s, rand) { return (s.word = take(words, s, rand)); }
+  /* Puts the words of the current mix back; words from other mixes stay used, and so does the one on the board (unless it's the only one there is). */
   function reshuffle(words, s) {
-    var p = {};
-    pool(words, s.f).forEach(function (i) { p[i] = 1; });
+    var p = {}, mix = pool(words, s.f);
+    mix.forEach(function (i) { if (i !== s.word || mix.length === 1) p[i] = 1; });
     s.used = s.used.filter(function (i) { return !p[i]; });
   }
   function sample(words, f, n, rand) {
@@ -50,7 +54,7 @@ var CharadesCore = (function () {
   }
   function fresh() {
     /* Opens on the family list, so the first word is safe with children in the room */
-    return { f: { aud: 'family', level: '', theme: '', pic: false }, len: 60, teams: [{ n: NAMES[0], s: 0 }, { n: NAMES[1], s: 0 }], turn: 0, used: [], word: -1, phase: 'free', left: 60, got: [], passed: [], page: '' };
+    return { f: { aud: 'family', level: '', theme: '', pic: false }, len: 60, teams: [{ n: NAMES[0], s: 0 }, { n: NAMES[1], s: 0 }], turn: 0, used: [], word: -1, phase: 'free', left: 60, got: [], passed: [] };
   }
   /* Phases: free (just drawing words), ready (next team is up), run, pause, time (round over), over (game over). */
   function start(s) { s.phase = 'run'; s.left = s.len; s.got = []; s.passed = []; }
@@ -62,7 +66,7 @@ var CharadesCore = (function () {
   function nextTurn(s) { s.turn = 1 - s.turn; s.phase = 'ready'; s.left = s.len; s.word = -1; s.got = []; s.passed = []; }
   function newGame(s) {
     var n = fresh();
-    n.f = s.f; n.len = s.len; n.left = s.len; n.page = s.page;
+    n.f = s.f; n.len = s.len; n.left = s.len;
     n.teams[0].n = s.teams[0].n; n.teams[1].n = s.teams[1].n;
     return n;
   }
@@ -70,21 +74,22 @@ var CharadesCore = (function () {
 
   function save(s, bank) { return JSON.stringify({ bank: bank, s: s }); }
   /* Reads a saved game back. Anything missing or out of range falls back to a fresh value; a round that was running comes back paused. */
-  function load(text, bank, count) {
+  function load(text, bank, words) {
     var d;
     try { d = JSON.parse(text); } catch (e) { return null; }
     if (!d || !d.s || typeof d.s !== 'object') return null;
     var o = d.s, s = fresh();
     var same = d.bank === bank; /* word numbers only make sense for the same word list */
-    var ids = function (a) { return same && Array.isArray(a) ? a.filter(function (i) { return Number.isInteger(i) && i >= 0 && i < count; }) : []; };
-    var f = o.f || {};
-    if (AUD[f.aud] || f.aud === '') s.f.aud = f.aud;
-    if (LEVEL[f.level]) s.f.level = f.level;
-    if (THEME[f.theme]) s.f.theme = f.theme;
-    s.f.pic = f.pic === true;
+    var ids = function (a) { return same && Array.isArray(a) ? a.filter(function (i) { return Number.isInteger(i) && i >= 0 && i < words.length; }) : []; };
+    var f = o.f || {}, teams = Array.isArray(o.teams) ? o.teams : [];
+    if (has(AUD, f.aud) || f.aud === '') s.f.aud = f.aud;
+    if (has(LEVEL, f.level)) s.f.level = f.level;
+    if (has(THEME, f.theme)) s.f.theme = f.theme;
+    s.f.pic = f.pic === true && s.f.aud === 'kids';
+    if (!pool(words, s.f).length) s.f = fresh().f;
     if (LENGTHS.indexOf(o.len) >= 0) s.len = o.len;
     [0, 1].forEach(function (i) {
-      var t = (o.teams || [])[i] || {};
+      var t = teams[i] || {};
       if (typeof t.n === 'string' && t.n.trim()) s.teams[i].n = t.n.trim().slice(0, 16);
       if (Number.isInteger(t.s)) s.teams[i].s = Math.max(0, Math.min(999, t.s));
     });
@@ -92,15 +97,19 @@ var CharadesCore = (function () {
     s.used = ids(o.used);
     s.got = ids(o.got);
     s.passed = ids(o.passed);
-    s.word = ids([o.word]).length ? o.word : -1;
-    s.left = typeof o.left === 'number' && o.left > 0 && o.left <= s.len ? o.left : s.len;
-    s.page = typeof o.page === 'string' ? o.page : '';
     if (['free', 'ready', 'pause', 'time', 'over'].indexOf(o.phase) >= 0) s.phase = o.phase;
     if (o.phase === 'run') s.phase = 'pause';
     if (!same && s.phase !== 'over') s.phase = 'free';
+    if (s.phase === 'pause' || s.phase === 'time') s.left = typeof o.left === 'number' && o.left >= 0 && o.left <= s.len ? o.left : s.len;
+    /* The clock ran out while the page was closing: the round is over, not paused */
+    if (s.phase === 'pause' && !s.left) s.phase = 'time';
+    if (s.phase === 'time') s.left = 0;
+    /* The word on the board must be one that was really drawn, and fit the filters if play can go on with it */
+    if (ids([o.word]).length && s.used.indexOf(o.word) >= 0 && (s.phase === 'time' || pool(words, s.f).indexOf(o.word) >= 0)) s.word = o.word;
+    if (s.phase === 'ready' || s.phase === 'over') s.word = -1;
     return s;
   }
-  return { AUD: AUD, THEME: THEME, LEVEL: LEVEL, LENGTHS: LENGTHS, pool: pool, left: left, draw: draw, reshuffle: reshuffle, sample: sample, fresh: fresh, start: start, got: got, pass: pass, adjust: adjust, restart: restart, nextTurn: nextTurn, newGame: newGame, winner: winner, save: save, load: load };
+  return { AUD: AUD, THEME: THEME, LEVEL: LEVEL, LENGTHS: LENGTHS, pool: pool, left: left, take: take, draw: draw, reshuffle: reshuffle, sample: sample, fresh: fresh, start: start, got: got, pass: pass, adjust: adjust, restart: restart, nextTurn: nextTurn, newGame: newGame, winner: winner, save: save, load: load };
 })();
 
 /* A tiny PDF writer for the printable cards: text, dashed cut lines and (optional) emoji pictures. Written for this site, no library.
@@ -205,14 +214,32 @@ var CharadesPdf = (function () {
     chunks.forEach(function (b) { out.set(b, pos); pos += b.length; });
     return out;
   }
-  return { make: make, fit: fit, width: width, PER_PAGE: PER_PAGE, PAPER: PAPER, MARGIN: MARGIN, PAD: PAD, COLS: COLS };
+  /* zlib where the browser has it, plain bytes otherwise: both are valid in a PDF */
+  function squeeze(bytes) {
+    if (!window.CompressionStream) return Promise.resolve(null);
+    return new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer().then(function (b) { return new Uint8Array(b); });
+  }
+  /* PDF fonts have no emoji, so each one is drawn on a canvas and placed as a small picture */
+  function picture(emoji) {
+    var N = 128, c = document.createElement('canvas'); c.width = c.height = N;
+    var g = c.getContext('2d', { willReadFrequently: true });
+    g.font = '100px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(emoji, N / 2, N / 2 + 6);
+    var px = g.getImageData(0, 0, N, N).data, rgb = new Uint8Array(N * N * 3), alpha = new Uint8Array(N * N);
+    for (var i = 0; i < N * N; i++) { rgb[i * 3] = px[i * 4]; rgb[i * 3 + 1] = px[i * 4 + 1]; rgb[i * 3 + 2] = px[i * 4 + 2]; alpha[i] = px[i * 4 + 3]; }
+    return Promise.all([squeeze(rgb), squeeze(alpha)]).then(function (z) {
+      return z[0] && z[1] ? { w: N, h: N, rgb: z[0], alpha: z[1], flate: true } : { w: N, h: N, rgb: rgb, alpha: alpha, flate: false };
+    });
+  }
+  return { make: make, picture: picture, fit: fit, width: width, PER_PAGE: PER_PAGE, PAPER: PAPER, MARGIN: MARGIN, PAD: PAD, COLS: COLS };
 })();
 
-var WORDS = [["Shrek","",9,15,1],["Minions","",9,15,1],["Kung Fu Panda","🐼",9,15,1],["Madagascar","",1,15,1],["Spider-Man","🕸️",1,15,1],["Batman","🦇",1,15,1],["Superman","",1,15,1],["Harry Potter","⚡",1,15,1],["Star Wars","",1,15,1],["King Kong","🦍",1,15,1],["Trolls","",1,15,1],["Sing","🎤",1,15,1],["Ice Age","🧊",1,15,1],["Happy Feet","🐧",1,15,1],["Free Willy","🐋",1,15,1],["The Lego Movie","🧱",1,15,1],["Rio","🦜",1,15,1],["Bee Movie","🐝",9,15,1],["Garfield","🐱",9,15,1],["Babe","🐷",1,15,1],["The Cat in the Hat","🎩",9,15,1],["Puss in Boots","🥾",9,15,1],["The Boss Baby","👶",9,15,1],["The Lorax","",1,15,1],["Sonic the Hedgehog","🦔",1,15,1],["The Smurfs","",1,15,1],["Wonka","🍫",1,15,1],["How to Train Your Dragon","🐲",2,15,1],["Despicable Me","",10,15,1],["The Wizard of Oz","🌪️",2,15,1],["E.T. the Extra-Terrestrial","👽",2,15,1],["Charlotte's Web","🕷️",2,15,1],["Charlie and the Chocolate Factory","",2,15,1],["Matilda","",2,15,1],["Paddington","🐻",2,15,1],["Chicken Run","🐔",10,15,1],["Stuart Little","🐭",2,15,1],["Cloudy with a Chance of Meatballs","🍝",10,15,1],["The Secret Life of Pets","🐾",2,15,1],["Night at the Museum","",10,15,1],["The Sound of Music","🎼",2,15,1],["Annie","",2,15,1],["Space Jam","🏀",10,15,1],["The Karate Kid","🥋",2,15,1],["Spy Kids","",2,15,1],["Captain Underpants","🩲",10,15,1],["The SpongeBob Movie","🧽",10,15,1],["Flushed Away","🚽",10,15,1],["Fantastic Mr. Fox","🦊",2,15,1],["Peter Rabbit","🐰",2,15,1],["Dolphin Tale","🐬",2,15,1],["Racing Stripes","🦓",2,15,1],["Monsters vs. Aliens","",2,15,1],["Megamind","",2,15,1],["The Angry Birds Movie","",10,15,1],["Storks","",10,15,1],["Shaun the Sheep Movie","🐑",10,15,1],["Diary of a Wimpy Kid","📔",10,15,1],["Mr. Peabody and Sherman","",2,15,1],["The Croods","",10,15,1],["Horton Hears a Who","",12,15,1],["The Neverending Story","",4,15,1],["Chitty Chitty Bang Bang","",4,15,1],["Wallace and Gromit","",12,15,1],["The Iron Giant","🤖",4,15,1],["The Tale of Despereaux","",4,15,1],["Around the World in 80 Days","🌍",4,15,1],["Journey to the Center of the Earth","",4,15,1],["James and the Giant Peach","🍑",4,15,1],["Kiki's Delivery Service","🧹",4,15,1],["My Neighbor Totoro","",4,15,1],["Spirited Away","",4,15,1],["Song of the Sea","",4,15,1],["The Secret Garden","🌷",4,15,1],["A Minecraft Movie","",4,15,1],["Alvin and the Chipmunks","",12,15,1],["The Prince of Egypt","",4,15,1],["Legend of the Guardians","",4,15,1],["Back to the Future","🚙",2,14,1],["Jurassic Park","🦖",2,14,1],["Jumanji","🎲",2,14,1],["The Princess Bride","",2,14,1],["Indiana Jones","",2,14,1],["Iron Man","",2,14,1],["The Hulk","",2,14,1],["Wonder Woman","",2,14,1],["Captain America","",2,14,1],["Men in Black","🕶️",2,14,1],["Godzilla","",2,14,1],["The Goonies","",2,14,1],["Jaws","🦈",2,14,1],["Rocky","🥊",2,14,1],["Grease","",2,14,1],["Footloose","",2,14,1],["School of Rock","🎸",10,14,1],["Mrs. Doubtfire","",10,14,1],["Groundhog Day","",10,14,1],["Singin' in the Rain","☔",2,14,1],["Hairspray","",10,14,1],["Mamma Mia","",10,14,1],["Wicked","",2,14,1],["Napoleon Dynamite","",10,14,1],["Mission: Impossible","",4,14,1],["The Lord of the Rings","💍",4,14,1],["The Hobbit","",4,14,1],["Edward Scissorhands","✂️",4,14,1],["Life of Pi","",4,14,1],["Forrest Gump","",4,14,1],["Cast Away","🏝️",4,14,1],["The Truman Show","",4,14,1],["Apollo 13","",4,14,1],["Gravity","",4,14,1],["Ocean's Eleven","",4,14,1],["Catch Me If You Can","",4,14,1],["Planet of the Apes","",4,14,1],["Honey, I Shrunk the Kids","",12,14,1],["Bill and Ted's Excellent Adventure","",12,14,1],["Titanic","🚢",2,6,1],["Avatar","",2,6,1],["The Hunger Games","",2,6,1],["Twilight","",2,6,1],["Mean Girls","",10,6,1],["Top Gun","",2,6,1],["The Notebook","",2,6,1],["Barbie","",10,6,1],["Legally Blonde","",10,6,1],["Dirty Dancing","",2,6,1],["The Avengers","",2,6,1],["Black Panther","",2,6,1],["La La Land","",2,6,1],["Clueless","",10,6,1],["Fast and Furious","",2,6,1],["James Bond","",2,6,1],["Speed","",2,6,1],["Dumb and Dumber","",10,6,1],["The Devil Wears Prada","",2,6,1],["Crazy Rich Asians","",2,6,1],["Inception","",4,6,1],["The Matrix","",4,6,1],["Interstellar","",4,6,1],["Dune","",4,6,1],["A Quiet Place","🤫",4,6,1],["Crouching Tiger, Hidden Dragon","",4,6,1],["Eternal Sunshine of the Spotless Mind","",4,6,1],["Everything Everywhere All at Once","",12,6,1],["The Da Vinci Code","",4,6,1],["Snakes on a Plane","",12,6,1],["Bend It Like Beckham","",4,6,1],["The Godfather","",2,4,1],["Pretty Woman","",2,4,1],["Bridesmaids","",10,4,1],["The Hangover","",10,4,1],["Anchorman","",10,4,1],["When Harry Met Sally","",10,4,1],["Jerry Maguire","",2,4,1],["The Terminator","",2,4,1],["Alien vs. Predator","",2,4,1],["Superbad","",10,4,1],["The Big Lebowski","",10,4,1],["Pulp Fiction","",4,4,1],["Fight Club","",4,4,1],["The Silence of the Lambs","",4,4,1],["Gladiator","",4,4,1],["Braveheart","",4,4,1],["Goodfellas","",4,4,1],["Fatal Attraction","",4,4,1],["Four Weddings and a Funeral","",12,4,1],["The Shawshank Redemption","",4,4,1],["Casablanca","",4,4,1],["Gone with the Wind","",4,4,1],["One Flew Over the Cuckoo's Nest","",4,4,1],["Taxi Driver","",4,4,1],["The Wolf of Wall Street","",4,4,1],["No Country for Old Men","",4,4,1],["Eat Pray Love","",4,4,1],["Lion","🦁",1,15,2],["Elephant","🐘",1,15,2],["Monkey","🐒",1,15,2],["Snake","🐍",1,15,2],["Rabbit","🐇",1,15,2],["Frog","🐸",1,15,2],["Duck","🦆",1,15,2],["Horse","🐎",1,15,2],["Cow","🐄",1,15,2],["Pig","🐖",1,15,2],["Dog","🐕",1,15,2],["Cat","🐈",1,15,2],["Bird","🐦",1,15,2],["Fish","🐟",1,15,2],["Bear","🐻",1,15,2],["Chicken","🐔",1,15,2],["Penguin","🐧",1,15,2],["Giraffe","🦒",1,15,2],["Crab","🦀",1,15,2],["Butterfly","🦋",1,15,2],["Bee","🐝",1,15,2],["Spider","🕷️",1,15,2],["Turtle","🐢",1,15,2],["Mouse","🐁",1,15,2],["Shark","🦈",1,15,2],["Owl","🦉",1,15,2],["Snail","🐌",1,15,2],["Sheep","🐑",1,15,2],["Tiger","🐅",1,15,2],["Kangaroo","🦘",1,15,2],["Gorilla","🦍",1,15,2],["Crocodile","🐊",1,15,2],["Dinosaur","🦖",1,15,2],["Octopus","🐙",1,15,2],["Dolphin","🐬",1,15,2],["Whale","🐋",1,15,2],["Unicorn","🦄",1,15,2],["Dragon","🐉",1,15,2],["Flamingo","🦩",10,15,2],["Peacock","🦚",2,15,2],["Koala","🐨",2,15,2],["Panda","🐼",2,15,2],["Zebra","🦓",2,15,2],["Hippo","🦛",2,15,2],["Rhino","🦏",2,15,2],["Camel","🐪",2,15,2],["Llama","🦙",10,15,2],["Sloth","🦥",10,15,2],["Otter","🦦",2,15,2],["Hedgehog","🦔",2,15,2],["Skunk","🦨",10,15,2],["Raccoon","🦝",2,15,2],["Squirrel","🐿️",2,15,2],["Bat","🦇",2,15,2],["Wolf","🐺",2,15,2],["Fox","🦊",2,15,2],["Deer","🦌",2,15,2],["Goat","🐐",2,15,2],["Turkey","🦃",2,15,2],["Swan","🦢",2,15,2],["Parrot","🦜",2,15,2],["Eagle","🦅",2,15,2],["Seal","🦭",2,15,2],["Lobster","🦞",2,15,2],["Ladybug","🐞",2,15,2],["Caterpillar","🐛",2,15,2],["Ant","🐜",2,15,2],["Mosquito","🦟",10,15,2],["Scorpion","🦂",2,15,2],["Lizard","🦎",2,15,2],["Poodle","🐩",2,15,2],["Baby chick","🐥",2,15,2],["Woodpecker","",2,15,2],["Ostrich","",2,15,2],["Seahorse","",2,15,2],["Starfish","",2,15,2],["Grasshopper","",2,15,2],["Puppy chasing its tail","🐶",10,15,2],["Cat stuck in a tree","🐱",2,15,2],["Bull","🐂",2,15,2],["Chameleon","",4,15,2],["Platypus","",4,15,2],["Meerkat","",4,15,2],["Praying mantis","",4,15,2],["Hummingbird","",4,15,2],["Walrus","",4,15,2],["Porcupine","",4,15,2],["Jellyfish","",4,15,2],["Beaver","🦫",4,15,2],["Badger","🦡",4,15,2],["Orangutan","🦧",4,15,2],["Narwhal","",4,15,2],["Armadillo","",4,15,2],["Anteater","",4,15,2],["Pufferfish","🐡",12,15,2],["Bald eagle","",4,15,2],["Cheetah","🐆",4,15,2],["Vulture","",4,15,2],["Moth","",4,15,2],["Electric eel","",4,15,2],["Blobfish","",12,15,2],["Chihuahua","",12,15,2],["Dung beetle","",12,15,2],["Komodo dragon","",4,6,2],["Naked mole rat","",12,6,2],["Tasmanian devil","",4,6,2],["Honey badger","",12,6,2],["Barn owl","",4,6,2],["Black widow spider","",4,6,2],["Bloodhound","",4,6,2],["Polar bear","🐻‍❄️",2,15,2],["Rooster at sunrise","🐓",10,15,2],["Bunny hopping","🐰",2,15,2],["Dog begging for a treat","",10,15,2],["Cow doing ballet","",10,15,2],["Fish out of water","",10,15,2],["Elephant taking a shower","",10,15,2],["Kitten playing with yarn","🧶",2,15,2],["Snake charmer","",2,15,2],["Penguin on a slippery floor","",12,15,2],["Hibernating bear","",4,15,2],["Migrating geese","",4,15,2],["Hermit crab changing shells","",4,15,2],["Lone wolf","",2,4,2],["Cougar","",2,4,2],["Party animal","",10,4,2],["Crazy cat lady","",10,4,2],["Brushing your teeth","🪥",1,15,4],["Sleeping","😴",1,15,4],["Eating pizza","🍕",1,15,4],["Reading a book","📖",1,15,4],["Dancing","💃",1,15,4],["Singing","🎤",1,15,4],["Crying","😭",1,15,4],["Laughing","😂",1,15,4],["Jumping rope","",1,15,4],["Driving a car","🚗",1,15,4],["Riding a bike","🚲",1,15,4],["Taking a photo","📸",1,15,4],["Talking on the phone","📱",1,15,4],["Washing your hands","🧼",1,15,4],["Blowing out candles","🎂",1,15,4],["Eating ice cream","🍦",1,15,4],["Clapping","👏",1,15,4],["Waving goodbye","👋",1,15,4],["Praying","🙏",1,15,4],["Running","🏃",1,15,4],["Climbing a ladder","🪜",1,15,4],["Painting a picture","🎨",1,15,4],["Playing guitar","🎸",1,15,4],["Playing the drums","🥁",1,15,4],["Taking a bath","🛁",1,15,4],["Opening a present","🎁",1,15,4],["Flying a kite","🪁",1,15,4],["Sneezing","🤧",1,15,4],["Yawning","🥱",1,15,4],["Drinking juice","🧃",1,15,4],["Combing your hair","",1,15,4],["Tying your shoes","👟",1,15,4],["Blowing bubbles","🫧",1,15,4],["Building a sandcastle","🏖️",1,15,4],["Giving a hug","🤗",1,15,4],["Playing piano","🎹",1,15,4],["Walking the dog","🦮",2,15,4],["Making a sandwich","🥪",2,15,4],["Mowing the lawn","",2,15,4],["Ironing a shirt","👔",2,15,4],["Doing the dishes","🍽️",2,15,4],["Milking a cow","",2,15,4],["Juggling","🤹",2,15,4],["Playing hide and seek","🙈",2,15,4],["Blowing up a balloon","🎈",2,15,4],["Building a snowman","⛄",2,15,4],["Hammering a nail","🔨",2,15,4],["Watering plants","🪴",2,15,4],["Swatting a fly","",10,15,4],["Vacuuming","",2,15,4],["Changing a light bulb","💡",2,15,4],["Playing video games","🎮",2,15,4],["Making the bed","🛏️",2,15,4],["Stepping on gum","",10,15,4],["Slipping on a banana peel","🍌",10,15,4],["Walking on a tightrope","",2,15,4],["Rowing a boat","🚣",2,15,4],["Having the hiccups","",10,15,4],["Popping popcorn","🍿",2,15,4],["Eating spaghetti","🍝",10,15,4],["Eating something sour","🍋",10,15,4],["Brain freeze","",10,15,4],["Tiptoeing","",2,15,4],["Catching a butterfly","",2,15,4],["Planting a tree","🌳",2,15,4],["Riding a roller coaster","🎢",2,15,4],["Taking a selfie","🤳",2,15,4],["Putting on a seat belt","",2,15,4],["Pushing a shopping cart","🛒",2,15,4],["Looking for your glasses","👓",10,15,4],["Chewing bubble gum","",2,15,4],["Walking like a robot","🤖",10,15,4],["Doing a magic trick","🪄",2,15,4],["Making a paper airplane","",2,15,4],["Texting","💬",2,15,4],["Walking against the wind","",4,15,4],["Waiting for the bus","🚌",4,15,4],["Losing a tooth","🦷",4,15,4],["Threading a needle","🪡",4,15,4],["Tug of war","",4,15,4],["Trying not to laugh","",12,15,4],["Getting stuck in a sweater","",12,15,4],["Walking on the moon","🧑‍🚀",4,15,4],["Moonwalk","🕺",4,15,4],["Being stuck in an elevator","",4,15,4],["Breaking up an argument","",4,15,4],["Folding a fitted sheet","",12,15,4],["Assembling furniture","🪑",4,15,4],["Learning to skate","",4,15,4],["Forgetting your line on stage","",4,15,4],["Chasing your hat in the wind","",12,15,4],["Untangling headphones","🎧",4,15,4],["Being late for a flight","✈️",4,14,4],["Parallel parking","🅿️",4,14,4],["Pretending to work","",12,14,4],["Daydreaming","",4,14,4],["Giving a wedding toast","",4,14,4],["Procrastinating","",12,14,4],["Sleepwalking","",4,14,4],["People watching","",4,14,4],["Sending a text to the wrong person","",12,14,4],["Laughing at a joke you didn't get","",12,14,4],["Swiping on a dating app","",10,6,4],["Cramming for an exam","",2,6,4],["Failing a driving test","",10,6,4],["Getting ghosted","",2,6,4],["Doomscrolling","",10,6,4],["Photobombing","",10,6,4],["Working out at the gym","🏋️",2,6,4],["Taking a mirror selfie","",2,6,4],["Doing your taxes","",10,4,4],["Assembling a crib","",2,4,4],["Nursing a hangover","",10,4,4],["Opening a bottle of wine","🍷",2,4,4],["Haggling over a price","",2,4,4],["Falling asleep in a meeting","",10,4,4],["Changing a diaper","",10,4,4],["Awkward first date","",10,4,4],["Arguing with the GPS","",10,4,4],["Mixing a cocktail","🍸",2,4,4],["Asking for a raise","",4,4,4],["Paying a mortgage","",4,4,4],["Getting a colonoscopy","",12,4,4],["Muting yourself on a video call","",12,4,4],["Regretting a tattoo","",12,4,4],["Networking","",4,4,4],["Midlife crisis","",12,4,4],["Breaking up by text","",4,4,4],["Mickey Mouse","🐭",1,15,8],["Minnie Mouse","🎀",1,15,8],["Donald Duck","🦆",9,15,8],["Goofy","🐶",9,15,8],["Pluto","🐕",1,15,8],["Elsa","❄️",1,15,8],["Olaf","⛄",9,15,8],["Simba","🦁",1,15,8],["Nemo","🐠",1,15,8],["Buzz Lightyear","🚀",1,15,8],["Woody","🤠",1,15,8],["Cinderella","👠",1,15,8],["Ariel","🧜‍♀️",1,15,8],["Winnie the Pooh","🍯",1,15,8],["Tigger","🐯",9,15,8],["Piglet","🐷",1,15,8],["Peter Pan","",1,15,8],["Tinker Bell","🧚",1,15,8],["Dumbo","🐘",1,15,8],["Bambi","🦌",1,15,8],["Pinocchio","🤥",1,15,8],["Moana","🌊",1,15,8],["Genie","🧞",9,15,8],["Snow White","🍎",1,15,8],["Lightning McQueen","🏎️",1,15,8],["Captain Hook","🪝",1,15,8],["Rapunzel","💇‍♀️",1,15,8],["Stitch","👾",9,15,8],["WALL-E","🤖",1,15,8],["Baymax","",1,15,8],["Frozen","🧊",1,15,9],["The Lion King","",1,15,9],["Toy Story","🧸",1,15,9],["Cars","🚗",1,15,9],["Up","🎈",1,15,9],["Finding Nemo","",1,15,9],["Aladdin","",2,15,8],["Princess Jasmine","",2,15,8],["Abu","🐒",10,15,8],["Mushu","🐉",10,15,8],["Pumbaa","🐗",10,15,8],["Timon","",10,15,8],["Dory","🐟",10,15,8],["Eeyore","",2,15,8],["Belle","📖",2,15,8],["Beast","",2,15,8],["Gaston","💪",10,15,8],["Maui","",10,15,8],["Heihei the rooster","🐓",10,15,8],["Mirabel","🦋",2,15,8],["Bruno","",2,15,8],["Sulley","",2,15,8],["Mike Wazowski","👁️",10,15,8],["Remy the chef rat","🐀",10,15,8],["Merida","🏹",2,15,8],["Judy Hopps","🐰",2,15,8],["Nick Wilde","🦊",2,15,8],["Sebastian the crab","🦀",2,15,8],["Ursula","🐙",2,15,8],["Scar","",2,15,8],["Maleficent","",2,15,8],["The Evil Queen","",2,15,8],["Mad Hatter","🎩",10,15,8],["Cheshire Cat","😸",10,15,8],["White Rabbit","🐇",2,15,8],["Queen of Hearts","",2,15,8],["Baloo","🐻",10,15,8],["Mowgli","",2,15,8],["Tow Mater","🛻",10,15,8],["Rex the nervous dinosaur","🦖",10,15,8],["Mr. Potato Head","🥔",10,15,8],["Jiminy Cricket","🦗",2,15,8],["Fairy Godmother","🪄",2,15,8],["Mrs. Potts","🫖",2,15,8],["Lumiere","🕯️",2,15,8],["Cogsworth","🕰️",2,15,8],["Sleeping Beauty","😴",2,15,8],["Sneezy","🤧",10,15,8],["Grumpy","😠",10,15,8],["Dopey","",10,15,8],["Thumper","🐇",2,15,8],["Mulan","",2,15,9],["Coco","🎸",2,15,9],["Encanto","🕯️",2,15,9],["Zootopia","",2,15,9],["The Incredibles","",2,15,9],["Inside Out","",2,15,9],["Ratatouille","",2,15,9],["Beauty and the Beast","🌹",2,15,9],["The Little Mermaid","",2,15,9],["The Jungle Book","",2,15,9],["101 Dalmatians","",2,15,9],["The Princess and the Frog","🐸",2,15,9],["Mary Poppins","☂️",2,15,9],["Tangled","",2,15,9],["Brave","",2,15,9],["Monsters, Inc.","",2,15,9],["A Bug's Life","🐜",2,15,9],["Luca","",2,15,9],["Turning Red","",2,15,9],["Lilo and Stitch","",2,15,9],["Geppetto","",4,15,8],["Jafar","",4,15,8],["Flynn Rider","",4,15,8],["Kronk","",12,15,8],["Yzma","",12,15,8],["Rafiki","",4,15,8],["Zazu","",4,15,8],["The Seven Dwarfs","",4,15,8],["Prince Charming","",4,15,8],["Crush the surfing turtle","🐢",12,15,8],["Slinky Dog","",12,15,8],["King Triton","🔱",4,15,8],["Cruella de Vil","",4,15,8],["Bashful","",12,15,8],["Hades","",12,15,8],["Chip and Dale","🐿️",12,15,8],["It's a Small World","",4,15,8],["Hakuna Matata","",12,15,8],["Fantasia","",4,15,9],["Big Hero 6","",4,15,9],["The Aristocats","",4,15,9],["Lady and the Tramp","🍝",4,15,9],["The Sword in the Stone","🗡️",4,15,9],["The Fox and the Hound","",4,15,9],["The Emperor's New Groove","",12,15,9],["Wreck-It Ralph","",12,15,9],["Atlantis: The Lost Empire","",4,15,9],["Treasure Planet","",4,15,9],["Hercules","",4,15,9],["Tarzan","",4,15,9],["The Great Mouse Detective","",4,15,9],["Robin Hood","🏹",4,15,9],["Pocahontas","",4,15,9],["Elemental","",4,15,9],["Jack Sparrow","",12,6,8],["Davy Jones","",4,6,8],["Magic Kingdom fireworks","",4,6,8],["The Haunted Mansion ride","",4,6,8],["Waiting two hours for Space Mountain","",12,6,8],["Losing your mouse ears","",12,6,8],["Pirates of the Caribbean","",2,6,9],["High School Musical","",10,6,9],["The Princess Diaries","",2,6,9],["Freaky Friday","",10,6,9],["Enchanted","",10,6,9],["Cool Runnings","",10,6,9],["Tron","",2,6,9],["National Treasure","",2,6,9],["Santa Claus","🎅",1,15,16],["Christmas tree","🎄",1,15,16],["Snowman","☃️",1,15,16],["Reindeer","",1,15,16],["Elf","🧝",1,15,16],["Candy cane","",1,15,16],["Gingerbread man","",1,15,16],["Snowball fight","",9,15,16],["Snowflake","❄️",1,15,16],["Christmas star","🌟",1,15,16],["Jingle bells","🔔",1,15,16],["Opening presents","",1,15,16],["Gift wrapping","",1,15,16],["Christmas cookie","🍪",1,15,16],["Hot chocolate","☕",1,15,16],["Christmas stocking","🧦",1,15,16],["Mittens","🧤",1,15,16],["Winter scarf","🧣",1,15,16],["Angel","👼",1,15,16],["Mrs. Claus","🤶",1,15,16],["Christmas dinner","🍗",1,15,16],["Sledding","",1,15,16],["Waving at Santa","",1,15,16],["Snow angel","",1,15,16],["Fireplace","🔥",1,15,16],["Christmas lights","",1,15,16],["Red nose","",1,15,16],["Carrying a stack of gifts","",1,15,16],["Rudolph the Red-Nosed Reindeer","",2,15,16],["Hanging ornaments","",2,15,16],["Santa stuck in the chimney","",10,15,16],["Writing a letter to Santa","✉️",2,15,16],["Decorating the tree","",2,15,16],["Singing carols","🎶",2,15,16],["Baking cookies","",2,15,16],["Mistletoe","",2,15,16],["Eggnog","",2,15,16],["Christmas pudding","",2,15,16],["Christmas parade","",2,15,16],["Shoveling snow","",2,15,16],["Making a wish list","📝",2,15,16],["Shaking a present to guess what's inside","",10,15,16],["Candle in the window","🕯️",2,15,16],["Santa's workshop","",2,15,16],["Nutcracker","",2,15,16],["Untangling the lights","",10,15,16],["Christmas morning","",2,15,16],["Sleigh ride","",2,15,16],["Leaving milk and cookies for Santa","🥛",2,15,16],["Ugly Christmas sweater","",10,15,16],["Eating a candy cane","",10,15,16],["Elf making toys","",10,15,16],["Snow globe","",2,15,16],["Advent calendar","📅",2,15,16],["Christmas pajamas","",10,15,16],["Peeking at presents","",10,15,16],["Reindeer learning to fly","",10,15,16],["Tasting snow","",10,15,16],["Turkey in the oven","",2,15,16],["Wreath on the door","",2,15,16],["Santa checking his list","",2,15,16],["Christmas cracker","",2,15,16],["Yule log","",2,15,16],["Frosty the Snowman","",2,15,16],["Christmas card","💌",2,15,16],["North Pole","",4,15,16],["Silent Night","",4,15,16],["Jingle Bell Rock","",4,15,16],["Deck the Halls","",4,15,16],["White Christmas","",4,15,16],["Twelve drummers drumming","",4,15,16],["Partridge in a pear tree","",4,15,16],["Five golden rings","💍",4,15,16],["Naughty list","",4,15,16],["Wrapping a bicycle","",12,15,16],["Snowed in","",4,15,16],["Pretending to like a gift","",12,15,16],["Letting the dog open a present","",12,15,16],["Christmas Eve bedtime","",4,15,16],["Santa on vacation","🏖️",12,15,16],["Christmas tree falling over","",12,15,16],["Melting snowman","",12,15,16],["Lords a-leaping","",12,15,16],["Following a gingerbread recipe","",4,15,16],["Regifting","",12,14,16],["Secret Santa","",4,14,16],["Last-minute shopping","",12,14,16],["Christmas bonus","",4,14,16],["New Year's resolution","",4,14,16],["Traveling home for the holidays","",4,14,16],["The Twelve Days of Christmas","",4,14,16],["Assembling toys at midnight","",12,14,16],["Nativity play","",4,14,16],["Watching the ball drop","",4,14,16],["Winter solstice","",4,14,16],["Ghost of Christmas Past","",4,14,16],["Lost luggage on Christmas Eve","",12,14,16],["Home Alone","",2,15,17],["The Polar Express","🚂",2,15,17],["The Grinch","",10,15,17],["A Charlie Brown Christmas","",2,15,17],["Miracle on 34th Street","",2,15,17],["Arthur Christmas","",2,15,17],["It's a Wonderful Life","",4,6,17],["A Christmas Carol","",4,6,17],["Jingle All the Way","",12,6,17],["Office Christmas party","",10,4,16],["Kissing under the mistletoe","",2,4,16],["Mulled wine","",2,4,16],["Arguing over politics at dinner","",10,4,16],["Holiday credit card bill","",10,4,16],["Hiding from the in-laws","",10,4,16],["Too much eggnog","",10,4,16],["Black Friday brawl","",12,4,16],["Christmas tree on the car roof","",4,4,16],["Returning gifts on December 26","",12,4,16],["Die Hard","",4,4,17],["Love Actually","",4,4,17],["Bad Santa","",12,4,17],["Ghost","👻",1,15,32],["Pumpkin","🎃",1,15,32],["Witch","🧙‍♀️",1,15,32],["Black cat","🐈‍⬛",1,15,32],["Skeleton","💀",1,15,32],["Vampire","🧛",1,15,32],["Zombie","🧟",1,15,32],["Trick or treat","🍬",1,15,32],["Spider web","🕸️",1,15,32],["Mummy","",1,15,32],["Monster","👹",1,15,32],["Scarecrow","",1,15,32],["Broomstick","🧹",1,15,32],["Full moon","🌕",1,15,32],["Bat flapping its wings","",1,15,32],["Haunted house","🏚️",1,15,32],["Costume party","🎭",1,15,32],["Candy bag","🍭",1,15,32],["Alien","👽",1,15,32],["Robot costume","",1,15,32],["Wizard","🧙",1,15,32],["Mask","",1,15,32],["Eating candy","",1,15,32],["Knocking on a door","🚪",1,15,32],["Saying boo","",9,15,32],["Princess costume","",1,15,32],["Cat costume","",1,15,32],["Owl hooting at night","",1,15,32],["Frankenstein's monster","",2,15,32],["Werewolf","",2,15,32],["Carving a pumpkin","",2,15,32],["Bobbing for apples","🍎",10,15,32],["Witch flying on a broom","",2,15,32],["Casting a spell","🪄",2,15,32],["Headless horseman","",2,15,32],["Mad scientist","🧪",10,15,32],["Haunted hayride","",2,15,32],["Corn maze","🌽",2,15,32],["Invisible man","",2,15,32],["Rattling chains","",2,15,32],["Walking through a spider web","",10,15,32],["Ghost who is afraid of people","",10,15,32],["Zombie doing yoga","",10,15,32],["Vampire brushing his fangs","",10,15,32],["Mummy coming unwrapped","",10,15,32],["Skeleton dancing","🕺",10,15,32],["Potion bubbling in a cauldron","",2,15,32],["Creaky door","",2,15,32],["Tiptoeing past a graveyard","🪦",2,15,32],["Pumpkin pie","🥧",2,15,32],["Candy corn","",2,15,32],["Caramel apple","",2,15,32],["Face paint","",2,15,32],["Putting on a costume","",2,15,32],["Toilet paper mummy race","",10,15,32],["Counting your candy","",10,15,32],["Sugar rush","",10,15,32],["Glow stick","",2,15,32],["Howling at the moon","",2,15,32],["Flickering flashlight","🔦",2,15,32],["Scary movie night","",2,15,32],["Hayride","🚜",2,15,32],["Goblin","👺",2,15,32],["Cyclops","",2,15,32],["Phantom","",4,15,32],["Crystal ball","",4,15,32],["Thriller dance","",12,15,32],["Haunted mirror","🪞",4,15,32],["Mummy with an itch","",12,15,32],["Shadow puppet","",4,15,32],["Werewolf getting a haircut","",12,15,32],["Witch losing her broom keys","",12,15,32],["Ghost trying to eat soup","",12,15,32],["Vampire at the dentist","",12,15,32],["Trading candy with your brother","",4,15,32],["Jumping at your own shadow","",12,15,32],["Bat hanging upside down","",4,15,32],["Black cat crossing your path","",4,15,32],["Haunted piano","",4,15,32],["Turning into a frog","",4,15,32],["Secret passage","",4,15,32],["Poltergeist","",4,14,32],["Seance","",4,14,32],["Grim Reaper","",4,14,32],["Superstition","",4,14,32],["Transylvania","",4,14,32],["Friday the 13th","",4,14,32],["Urban legend","",4,14,32],["Jump scare","",12,14,32],["Zombie apocalypse","",4,14,32],["Last-minute costume","",12,14,32],["Bermuda Triangle","",4,14,32],["Bigfoot","🦶",12,14,32],["Loch Ness Monster","",12,14,32],["Full moon madness","",4,14,32],["Going into the dark basement alone","",12,14,32],["Casper","",2,15,33],["Hotel Transylvania","",10,15,33],["Scooby-Doo","",10,15,33],["Goosebumps","",2,15,33],["Monster House","",2,15,33],["Hocus Pocus","",10,15,41],["The Nightmare Before Christmas","",2,15,41],["Frankenweenie","",2,15,41],["The Haunted Mansion","",2,15,41],["Beetlejuice","",10,6,33],["Ghostbusters","",2,6,33],["Scream","",2,6,33],["Carrie","",2,6,33],["The Addams Family","",10,6,33],["Gremlins","",10,6,33],["The Exorcist","",4,4,33],["The Shining","",4,4,33],["Psycho","",4,4,33],["A Nightmare on Elm Street","",4,4,33],["The Blair Witch Project","",4,4,33],["Get Out","",4,4,33],["Rosemary's Baby","",4,4,33],["Hangover from the costume party","",10,4,32],["Chainsaw maniac","",2,4,32],["Serial killer","",2,4,32],["Matching couples costume","",10,4,32],["Fake blood everywhere","",2,4,32],["Stealing your kid's candy","",10,4,32],["Soccer","⚽",1,15,64],["Basketball","🏀",1,15,64],["Baseball","⚾",1,15,64],["Tennis","🎾",1,15,64],["Swimming","🏊",1,15,64],["Golf","🏌️",1,15,64],["Football","🏈",1,15,64],["Boxing","🥊",1,15,64],["Bowling","🎳",1,15,64],["Skiing","⛷️",1,15,64],["Ice skating","⛸️",1,15,64],["Surfing","🏄",1,15,64],["Volleyball","🏐",1,15,64],["Karate","🥋",1,15,64],["Yoga","🧘",1,15,64],["Skateboarding","🛹",1,15,64],["Fishing","🎣",1,15,64],["Weightlifting","🏋️‍♀️",1,15,64],["Gymnastics","🤸",1,15,64],["Archery","🏹",1,15,64],["Jumping jacks","",1,15,64],["Winning a medal","🏅",1,15,64],["Playing catch","",1,15,64],["Doing a cartwheel","🤸‍♀️",1,15,64],["Horseback riding","🏇",1,15,64],["Hockey","🏒",2,15,64],["Badminton","🏸",2,15,64],["Table tennis","🏓",2,15,64],["Snowboarding","🏂",2,15,64],["Rock climbing","🧗",2,15,64],["Rowing","",2,15,64],["Frisbee","🥏",2,15,64],["Darts","🎯",2,15,64],["Pole vault","",2,15,64],["Long jump","",2,15,64],["High jump","",2,15,64],["Hurdles","",2,15,64],["Relay race","",2,15,64],["Push-ups","",2,15,64],["Sit-ups","",2,15,64],["Hula hooping","",10,15,64],["Dodgeball","",10,15,64],["Kickball","",2,15,64],["Scoring a goal","🥅",2,15,64],["Sumo wrestling","",10,15,64],["Arm wrestling","💪",2,15,64],["Synchronized swimming","",10,15,64],["Trampoline","",2,15,64],["Referee blowing a whistle","",2,15,64],["Penalty kick","",2,15,64],["Slam dunk","",2,15,64],["Home run","",2,15,64],["Cheerleading","📣",2,15,64],["Belly flop","",10,15,64],["Mini golf","⛳",2,15,64],["Scuba diving","🤿",2,15,64],["Kayaking","🛶",2,15,64],["Water skiing","",2,15,64],["Tug-of-war champion","",10,15,64],["Three-legged race","",10,15,64],["Sack race","",10,15,64],["Musical chairs","",10,15,64],["Stretching before a race","",2,15,64],["Mascot dancing at halftime","",10,15,64],["Javelin throw","",4,15,64],["Shot put","",4,15,64],["Fencing","🤺",4,15,64],["Curling","🥌",12,15,64],["Triathlon","",4,15,64],["Marathon","",4,15,64],["Water polo","🤽",4,15,64],["Hammer throw","",4,15,64],["Bobsled","🛷",4,15,64],["Cricket","🏏",4,15,64],["Lacrosse","🥍",4,15,64],["Rugby","🏉",4,15,64],["Race walking","",12,15,64],["Figure skating","",4,15,64],["Photo finish","",4,15,64],["Instant replay in slow motion","",12,15,64],["Doing the wave in a stadium","",4,15,64],["Unicycling","",4,15,64],["Decathlon","",4,14,64],["Biathlon","",4,14,64],["Ultimate frisbee","",4,14,64],["Parkour","",4,14,64],["Ski jumping","",4,14,64],["Bungee jumping","",12,14,64],["Skydiving","🪂",4,14,64],["Overtime","",4,14,64],["Hat trick","",4,14,64],["Winning streak","",4,14,64],["Team huddle","",4,14,64],["Bench warmer","",12,14,64],["Fantasy football","",12,14,64],["Pickleball","",12,14,64],["Trash talking","",4,14,64],["Halftime show","",4,14,64],["Victory lap","",4,14,64],["CrossFit","",10,6,64],["Spin class","",10,6,64],["Kickboxing","",2,6,64],["Pilates","",2,6,64],["Beach volleyball","",2,6,64],["Esports tournament","",2,6,64],["Leg day","",10,6,64],["Spotting someone at the gym","",2,6,64],["Poker night","🃏",2,4,64],["Tailgating","🍻",10,4,64],["Throwing out your back","",10,4,64],["Golf cart joyride","",10,4,64],["Pulled hamstring","",2,4,64],["Ice bath regret","",10,4,64],["Doctor","🧑‍⚕️",1,15,128],["Teacher","🧑‍🏫",1,15,128],["Firefighter","🧑‍🚒",1,15,128],["Police officer","👮",1,15,128],["Chef","🧑‍🍳",1,15,128],["Farmer","🧑‍🌾",1,15,128],["Pilot","🧑‍✈️",1,15,128],["Dentist","",1,15,128],["Artist","🧑‍🎨",1,15,128],["Singer","🧑‍🎤",1,15,128],["Dancer","",1,15,128],["Astronaut","👩‍🚀",1,15,128],["Bus driver","",1,15,128],["Mail carrier","📬",1,15,128],["Hairdresser","💇",1,15,128],["Painter","🖌️",1,15,128],["Photographer","📷",1,15,128],["Clown","🤡",9,15,128],["Magician","🎩",1,15,128],["Construction worker","👷",1,15,128],["Nurse","👩‍⚕️",1,15,128],["Baker","🥖",1,15,128],["Zookeeper","",1,15,128],["Cashier","",1,15,128],["Waiter","",1,15,128],["Soccer player","",1,15,128],["Pizza delivery driver","🛵",1,15,128],["Ice cream truck driver","",1,15,128],["Lifeguard","🛟",1,15,128],["Superhero","🦸",9,15,128],["King","🤴",1,15,128],["Princess","👸",1,15,128],["Pirate captain","🏴‍☠️",9,15,128],["Cowboy","🤠",1,15,128],["Scientist","🧑‍🔬",2,15,128],["Mechanic","🧑‍🔧",2,15,128],["Judge","🧑‍⚖️",2,15,128],["Librarian","📚",2,15,128],["Gardener","🌻",2,15,128],["Plumber","🪠",10,15,128],["Electrician","🔌",2,15,128],["Carpenter","🪚",2,15,128],["Barber","💈",2,15,128],["Tailor","🧵",2,15,128],["Butcher","",2,15,128],["Florist","💐",2,15,128],["Fisherman","",2,15,128],["Window washer","",10,15,128],["Garbage collector","",2,15,128],["Cab driver","🚕",2,15,128],["Train conductor","🚂",2,15,128],["Orchestra conductor","",2,15,128],["Ballerina","🩰",2,15,128],["Drummer","",2,15,128],["Rock star","🤘",2,15,128],["News anchor","",2,15,128],["Weather reporter","🌦️",2,15,128],["Detective","🕵️",2,15,128],["Spy","",2,15,128],["Veterinarian","",2,15,128],["Race car driver","🏎️",2,15,128],["Robot builder","",2,15,128],["Dog walker","",10,15,128],["Dog groomer","",10,15,128],["Mime","",10,15,128],["Puppeteer","",10,15,128],["Lion tamer","",10,15,128],["Crossing guard","",2,15,128],["Security guard","",2,15,128],["Flight attendant","",2,15,128],["Coach","",2,15,128],["Referee","",2,15,128],["Sailor","⚓",2,15,128],["Knight","🛡️",2,15,128],["Beekeeper","",2,15,128],["Babysitter","🍼",10,15,128],["Video game tester","🕹️",2,15,128],["Architect","📐",4,15,128],["Archaeologist","",4,15,128],["Surgeon","",4,15,128],["Engineer","",4,15,128],["Paleontologist","🦕",4,15,128],["Lumberjack","🪓",4,15,128],["Museum guide","",4,15,128],["Movie director","🎬",4,15,128],["Stunt double","",4,15,128],["Air traffic controller","",4,15,128],["Interpreter","",4,15,128],["Sculptor","🗿",4,15,128],["Tightrope walker","",4,15,128],["Food critic","",12,15,128],["Auctioneer","",12,15,128],["Professional sleeper","",12,15,128],["Royal guard who can't smile","💂",12,15,128],["Mattress tester","",12,15,128],["Shoemaker","",4,15,128],["Inventor","",4,15,128],["Lawyer","",4,14,128],["Accountant","🧮",4,14,128],["Journalist","",4,14,128],["Politician","",4,14,128],["Real estate agent","",4,14,128],["Software developer","🧑‍💻",4,14,128],["Travel agent","",4,14,128],["Life coach","",4,14,128],["Sound engineer","",4,14,128],["Fashion designer","",4,14,128],["Tour guide","",4,14,128],["Fortune teller","🔮",12,14,128],["Hypnotist","",12,14,128],["Ventriloquist","",12,14,128],["Bodyguard","",4,14,128],["Meteorologist","",4,14,128],["Crane operator","",4,14,128],["Private investigator","",4,14,128],["Barista","",10,6,128],["Influencer","",10,6,128],["DJ","",2,6,128],["Personal trainer","",2,6,128],["Stand-up comedian","",10,6,128],["Wedding planner","",2,6,128],["Telemarketer","",10,6,128],["Tattoo artist","",2,6,128],["Intern on the first day","",10,6,128],["Podcaster","",2,6,128],["Rideshare driver","",2,6,128],["Bartender","🍹",2,4,128],["Bouncer","",2,4,128],["Undertaker","",2,4,128],["Tax auditor","",10,4,128],["Middle manager","",10,4,128],["Divorce lawyer","",10,4,128],["Sommelier","",10,4,128],["IT support","",12,4,128],["Human resources","",4,4,128],["Insurance adjuster","",4,4,128],["Stockbroker","",4,4,128],["Management consultant","",12,4,128],["Night shift security","",4,4,128]];
-var BANK = '88888c19';
+var WORDS = [["Shrek","",9,15,1,0],["Minions","",9,15,1,0],["Kung Fu Panda","",9,15,1,0],["Madagascar","",1,15,1,0],["Spider-Man","",1,15,1,0],["Batman","",1,15,1,0],["Superman","",1,15,1,0],["Harry Potter","",1,15,1,0],["Star Wars","",1,15,1,0],["King Kong","",1,15,1,0],["Trolls","",1,15,1,0],["Sing","",1,15,1,0],["Ice Age","",1,15,1,0],["Happy Feet","",1,15,1,0],["Free Willy","",1,15,1,0],["The Lego Movie","",1,15,1,0],["Rio","",1,15,1,0],["Bee Movie","",9,15,1,0],["Garfield","",9,15,1,0],["Babe","",1,15,1,0],["The Cat in the Hat","",9,15,1,0],["Puss in Boots","",9,15,1,0],["The Boss Baby","",9,15,1,0],["The Lorax","",1,15,1,0],["Sonic the Hedgehog","",1,15,1,0],["The Smurfs","",1,15,1,0],["Wonka","",1,15,1,0],["How to Train Your Dragon","",2,15,1,0],["Despicable Me","",10,15,1,0],["The Wizard of Oz","",2,15,1,0],["E.T. the Extra-Terrestrial","",2,15,1,0],["Charlotte's Web","",2,15,1,0],["Charlie and the Chocolate Factory","",2,15,1,0],["Matilda","",2,15,1,0],["Paddington","",2,15,1,0],["Chicken Run","",10,15,1,0],["Stuart Little","",2,15,1,0],["Cloudy with a Chance of Meatballs","",10,15,1,0],["The Secret Life of Pets","",2,15,1,0],["Night at the Museum","",10,15,1,0],["The Sound of Music","",2,15,1,0],["Annie","",2,15,1,0],["Space Jam","",10,15,1,0],["The Karate Kid","",2,15,1,0],["Spy Kids","",2,15,1,0],["Captain Underpants","",10,15,1,0],["The SpongeBob Movie","",10,15,1,0],["Flushed Away","",10,15,1,0],["Fantastic Mr. Fox","",2,15,1,0],["Peter Rabbit","",2,15,1,0],["Dolphin Tale","",2,15,1,0],["Racing Stripes","",2,15,1,0],["Monsters vs. Aliens","",2,15,1,0],["Megamind","",2,15,1,0],["The Angry Birds Movie","",10,15,1,0],["Storks","",10,15,1,0],["Shaun the Sheep Movie","",10,15,1,0],["Diary of a Wimpy Kid","",10,15,1,0],["Mr. Peabody and Sherman","",2,15,1,0],["The Croods","",10,15,1,0],["Horton Hears a Who","",12,15,1,0],["Wallace and Gromit","",12,15,1,0],["The Iron Giant","",4,15,1,0],["The Mitchells vs. the Machines","",4,15,1,0],["Journey to the Center of the Earth","",4,15,1,0],["James and the Giant Peach","",4,15,1,0],["Kiki's Delivery Service","",4,15,1,0],["My Neighbor Totoro","",4,15,1,0],["Spirited Away","",4,15,1,0],["Over the Hedge","",4,15,1,0],["The Secret Garden","",4,15,1,0],["A Minecraft Movie","",4,15,1,0],["Alvin and the Chipmunks","",12,15,1,0],["The Prince of Egypt","",4,15,1,0],["Hook","",4,15,1,0],["Back to the Future","",2,14,1,0],["Jurassic Park","",2,14,1,0],["Jumanji","",2,14,1,0],["The Princess Bride","",2,14,1,0],["Indiana Jones","",2,14,1,0],["Iron Man","",2,14,1,0],["The Hulk","",2,14,1,0],["Wonder Woman","",2,14,1,0],["Captain America","",2,14,1,0],["Men in Black","",2,14,1,0],["Godzilla","",2,14,1,0],["The Goonies","",2,14,1,0],["Jaws","",2,14,1,0],["Rocky","",2,14,1,0],["Grease","",2,14,1,0],["Footloose","",2,14,1,0],["School of Rock","",10,14,1,0],["Mrs. Doubtfire","",10,14,1,0],["Groundhog Day","",10,14,1,0],["Singin' in the Rain","",2,14,1,0],["Hairspray","",10,14,1,0],["Mamma Mia","",10,14,1,0],["Wicked","",2,14,1,0],["Napoleon Dynamite","",10,14,1,0],["Cool Runnings","",10,14,1,0],["Mission: Impossible","",4,14,1,0],["The Lord of the Rings","",4,14,1,0],["The Hobbit","",4,14,1,0],["Edward Scissorhands","",4,14,1,0],["Life of Pi","",4,14,1,0],["Forrest Gump","",4,14,1,0],["Cast Away","",4,14,1,0],["The Truman Show","",4,14,1,0],["Apollo 13","",4,14,1,0],["Gravity","",4,14,1,0],["Ocean's Eleven","",4,14,1,0],["Catch Me If You Can","",4,14,1,0],["Planet of the Apes","",4,14,1,0],["Honey, I Shrunk the Kids","",12,14,1,0],["Bill and Ted's Excellent Adventure","",12,14,1,0],["Chitty Chitty Bang Bang","",4,14,1,0],["Around the World in 80 Days","",4,14,1,0],["The NeverEnding Story","",4,14,1,0],["Titanic","",2,6,1,0],["Avatar","",2,6,1,0],["The Hunger Games","",2,6,1,0],["Twilight","",2,6,1,0],["Mean Girls","",10,6,1,0],["Top Gun","",2,6,1,0],["The Notebook","",2,6,1,0],["Barbie","",10,6,1,0],["Legally Blonde","",10,6,1,0],["Dirty Dancing","",2,6,1,0],["The Avengers","",2,6,1,0],["Black Panther","",2,6,1,0],["La La Land","",2,6,1,0],["Clueless","",10,6,1,0],["The Fast and the Furious","",2,6,1,0],["James Bond","",2,6,1,0],["Speed","",2,6,1,0],["Dumb and Dumber","",10,6,1,0],["The Devil Wears Prada","",2,6,1,0],["Crazy Rich Asians","",2,6,1,0],["Tron","",2,6,1,0],["National Treasure","",2,6,1,0],["Inception","",4,6,1,0],["The Matrix","",4,6,1,0],["Interstellar","",4,6,1,0],["Dune","",4,6,1,0],["A Quiet Place","",4,6,1,0],["Crouching Tiger, Hidden Dragon","",4,6,1,0],["Eternal Sunshine of the Spotless Mind","",4,6,1,0],["Everything Everywhere All at Once","",12,6,1,0],["The Da Vinci Code","",4,6,1,0],["Bend It Like Beckham","",4,6,1,0],["The Godfather","",2,4,1,0],["Pretty Woman","",2,4,1,0],["Bridesmaids","",10,4,1,0],["The Hangover","",10,4,1,0],["Anchorman","",10,4,1,0],["When Harry Met Sally","",10,4,1,0],["Jerry Maguire","",2,4,1,0],["The Terminator","",2,4,1,0],["Alien vs. Predator","",2,4,1,0],["Superbad","",10,4,1,0],["The Big Lebowski","",10,4,1,0],["Eat Pray Love","",2,4,1,0],["Pulp Fiction","",4,4,1,0],["Fight Club","",4,4,1,0],["The Silence of the Lambs","",4,4,1,0],["Gladiator","",4,4,1,0],["Braveheart","",4,4,1,0],["Goodfellas","",4,4,1,0],["Fatal Attraction","",4,4,1,0],["Four Weddings and a Funeral","",12,4,1,0],["The Shawshank Redemption","",4,4,1,0],["Casablanca","",4,4,1,0],["Gone with the Wind","",4,4,1,0],["One Flew Over the Cuckoo's Nest","",4,4,1,0],["Taxi Driver","",4,4,1,0],["The Wolf of Wall Street","",4,4,1,0],["No Country for Old Men","",4,4,1,0],["Snakes on a Plane","",12,4,1,0],["Lion","🦁",1,15,2,1],["Elephant","🐘",1,15,2,1],["Monkey","🐒",1,15,2,1],["Snake","🐍",1,15,2,1],["Rabbit","🐇",1,15,2,1],["Frog","🐸",1,15,2,1],["Duck","🦆",1,15,2,1],["Horse","🐎",1,15,2,1],["Cow","🐄",1,15,2,1],["Pig","🐖",1,15,2,1],["Dog","🐕",1,15,2,1],["Cat","🐈",1,15,2,1],["Bird","🐦",1,15,2,1],["Fish","🐟",1,15,2,1],["Bear","🐻",1,15,2,1],["Chicken","🐔",1,15,2,1],["Penguin","🐧",1,15,2,1],["Giraffe","🦒",1,15,2,1],["Crab","🦀",1,15,2,1],["Butterfly","🦋",1,15,2,1],["Bee","🐝",1,15,2,1],["Spider","🕷️",1,15,2,1],["Turtle","🐢",1,15,2,1],["Mouse","🐁",1,15,2,1],["Shark","🦈",1,15,2,1],["Owl","🦉",1,15,2,1],["Snail","🐌",1,15,2,1],["Sheep","🐑",1,15,2,1],["Tiger","🐅",1,15,2,1],["Kangaroo","🦘",1,15,2,1],["Gorilla","🦍",1,15,2,1],["Crocodile","🐊",1,15,2,1],["Dinosaur","🦖",1,15,2,1],["Octopus","🐙",1,15,2,1],["Dolphin","🐬",1,15,2,1],["Whale","🐋",1,15,2,1],["Unicorn","🦄",1,15,2,1],["Dragon","🐉",1,15,2,1],["Flamingo","🦩",2,15,2,1],["Peacock","🦚",2,15,2,1],["Koala","🐨",2,15,2,1],["Panda","🐼",2,15,2,1],["Zebra","🦓",2,15,2,1],["Hippo","🦛",2,15,2,1],["Rhino","🦏",2,15,2,1],["Camel","🐪",2,15,2,1],["Llama","🦙",10,15,2,1],["Sloth","🦥",10,15,2,1],["Otter","🦦",2,15,2,1],["Hedgehog","🦔",2,15,2,1],["Skunk","🦨",10,15,2,1],["Raccoon","🦝",2,15,2,1],["Squirrel","🐿️",2,15,2,1],["Bat","🦇",2,15,2,1],["Wolf","🐺",2,15,2,1],["Fox","🦊",2,15,2,1],["Deer","🦌",2,15,2,1],["Goat","🐐",2,15,2,1],["Turkey","🦃",2,15,2,1],["Swan","🦢",2,15,2,1],["Parrot","🦜",2,15,2,1],["Eagle","🦅",2,15,2,1],["Seal","🦭",2,15,2,1],["Lobster","🦞",2,15,2,1],["Ladybug","🐞",2,15,2,1],["Caterpillar","🐛",2,15,2,1],["Ant","🐜",2,15,2,1],["Mosquito","🦟",10,15,2,1],["Scorpion","🦂",2,15,2,1],["Lizard","🦎",2,15,2,1],["Poodle","🐩",2,15,2,1],["Baby chick","🐥",2,15,2,1],["Woodpecker","",2,15,2,0],["Ostrich","",2,15,2,0],["Seahorse","",2,15,2,0],["Starfish","",2,15,2,0],["Grasshopper","",2,15,2,0],["Puppy chasing its tail","🐶",10,15,2,0],["Cat stuck in a tree","🐱",2,15,2,0],["Bull","🐂",2,15,2,1],["Chameleon","",4,15,2,0],["Platypus","",4,15,2,0],["Meerkat","",4,15,2,0],["Praying mantis","",4,15,2,0],["Hummingbird","",4,15,2,0],["Walrus","",4,15,2,0],["Porcupine","",4,15,2,0],["Jellyfish","",4,15,2,0],["Beaver","🦫",4,15,2,1],["Badger","🦡",4,15,2,0],["Orangutan","🦧",4,15,2,1],["Narwhal","",4,15,2,0],["Armadillo","",4,15,2,0],["Anteater","",4,15,2,0],["Pufferfish","🐡",12,15,2,1],["Bald eagle","",4,15,2,0],["Cheetah","🐆",4,15,2,1],["Vulture","",4,15,2,0],["Moth","",4,15,2,0],["Electric eel","",4,15,2,0],["Blobfish","",12,15,2,0],["Chihuahua","",4,15,2,0],["Dung beetle","",12,15,2,0],["Barn owl","",4,15,2,0],["Bull in a china shop","",12,15,2,0],["Komodo dragon","",4,6,2,0],["Naked mole rat","",12,6,2,0],["Tasmanian devil","",4,6,2,0],["Honey badger","",12,6,2,0],["Black widow spider","",4,6,2,0],["Bloodhound","",4,6,2,0],["Polar bear","🐻‍❄️",2,15,2,1],["Rooster at sunrise","🐓",10,15,2,0],["Bunny hopping","🐰",2,15,2,0],["Dog begging for a treat","",10,15,2,0],["Cow doing ballet","",10,15,2,0],["Fish out of water","",10,15,2,0],["Elephant taking a shower","",10,15,2,0],["Kitten playing with yarn","",2,15,2,0],["Penguin on a slippery floor","",12,15,2,0],["Hibernating bear","",4,15,2,0],["Migrating geese","",4,15,2,0],["Hermit crab changing shells","",4,15,2,0],["Lone wolf","",2,4,2,0],["Party animal","",10,4,2,0],["Crazy cat lady","",10,4,2,0],["Brushing your teeth","🪥",1,15,4,1],["Sleeping","😴",1,15,4,1],["Eating pizza","🍕",1,15,4,1],["Reading a book","📖",1,15,4,1],["Dancing","💃",1,15,4,1],["Singing","🎤",1,15,4,1],["Crying","😭",1,15,4,1],["Laughing","😂",1,15,4,1],["Jumping rope","",1,15,4,0],["Driving a car","🚗",1,15,4,1],["Riding a bike","🚲",1,15,4,1],["Taking a photo","📸",1,15,4,1],["Talking on the phone","📱",1,15,4,1],["Washing your hands","🧼",1,15,4,1],["Blowing out candles","🎂",1,15,4,1],["Eating ice cream","🍦",1,15,4,1],["Clapping","👏",1,15,4,1],["Waving goodbye","👋",1,15,4,1],["Praying","🙏",1,15,4,0],["Running","🏃",1,15,4,1],["Climbing a ladder","🪜",1,15,4,1],["Painting a picture","🎨",1,15,4,1],["Playing guitar","🎸",1,15,4,1],["Playing the drums","🥁",1,15,4,1],["Taking a bath","🛁",1,15,4,1],["Opening a present","🎁",1,15,4,1],["Flying a kite","🪁",1,15,4,1],["Sneezing","🤧",1,15,4,1],["Yawning","🥱",1,15,4,1],["Drinking juice","🧃",1,15,4,1],["Combing your hair","",1,15,4,0],["Tying your shoes","👟",1,15,4,0],["Blowing bubbles","🫧",1,15,4,1],["Building a sandcastle","",1,15,4,0],["Giving a hug","🤗",1,15,4,1],["Playing piano","🎹",1,15,4,1],["Walking the dog","🦮",2,15,4,0],["Making a sandwich","🥪",2,15,4,0],["Mowing the lawn","",2,15,4,0],["Ironing a shirt","",2,15,4,0],["Doing the dishes","🧽",2,15,4,0],["Milking a cow","",2,15,4,0],["Juggling","🤹",2,15,4,1],["Playing hide and seek","",2,15,4,0],["Blowing up a balloon","🎈",2,15,4,1],["Building a snowman","⛄",2,15,4,0],["Hammering a nail","🔨",2,15,4,1],["Watering plants","🪴",2,15,4,0],["Swatting a fly","",10,15,4,0],["Vacuuming","",2,15,4,0],["Changing a light bulb","💡",2,15,4,0],["Playing video games","🎮",2,15,4,1],["Making the bed","🛏️",2,15,4,0],["Stepping on gum","",10,15,4,0],["Slipping on a banana peel","🍌",10,15,4,0],["Walking on a tightrope","",2,15,4,0],["Rowing a boat","🚣",2,15,4,1],["Having the hiccups","",10,15,4,0],["Popping popcorn","🍿",2,15,4,1],["Eating spaghetti","🍝",10,15,4,1],["Eating something sour","🍋",10,15,4,1],["Brain freeze","",10,15,4,0],["Tiptoeing","",2,15,4,0],["Catching a butterfly","",2,15,4,0],["Planting a tree","🌳",2,15,4,0],["Riding a roller coaster","🎢",2,15,4,1],["Taking a selfie","🤳",2,15,4,1],["Putting on a seat belt","",2,15,4,0],["Pushing a shopping cart","🛒",2,15,4,1],["Looking for your glasses","👓",10,15,4,0],["Chewing bubble gum","",2,15,4,0],["Walking like a robot","🤖",10,15,4,1],["Doing a magic trick","🪄",2,15,4,1],["Making a paper airplane","",2,15,4,0],["Texting","💬",2,15,4,0],["Musical chairs","",10,15,4,0],["Walking against the wind","",4,15,4,0],["Waiting for the bus","🚌",4,15,4,0],["Losing a tooth","🦷",4,15,4,0],["Threading a needle","🪡",4,15,4,0],["Tug of war","",4,15,4,0],["Trying not to laugh","",12,15,4,0],["Getting stuck in a sweater","",12,15,4,0],["Walking on the moon","🧑‍🚀",4,15,4,0],["Moonwalk","🕺",4,15,4,0],["Being stuck in an elevator","",4,15,4,0],["Learning to skate","",4,15,4,0],["Forgetting your line on stage","",4,15,4,0],["Chasing your hat in the wind","",12,15,4,0],["Untangling headphones","🎧",4,15,4,0],["Being late for a flight","✈️",4,14,4,0],["Parallel parking","🅿️",4,14,4,0],["Pretending to work","",12,14,4,0],["Daydreaming","",4,14,4,0],["Giving a wedding toast","",4,14,4,0],["Procrastinating","",12,14,4,0],["Sleepwalking","",4,14,4,0],["People watching","",4,14,4,0],["Sending a text to the wrong person","",12,14,4,0],["Laughing at a joke you didn't get","",12,14,4,0],["Folding a fitted sheet","",12,14,4,0],["Assembling furniture","🪑",4,14,4,0],["Breaking up an argument","",4,14,4,0],["Cramming for an exam","",2,6,4,0],["Failing a driving test","",10,6,4,0],["Getting ghosted","",2,6,4,0],["Doomscrolling","",10,6,4,0],["Photobombing","",10,6,4,0],["Working out at the gym","🏋️",2,6,4,0],["Taking a mirror selfie","",2,6,4,0],["Doing your taxes","",10,4,4,0],["Assembling a crib","",2,4,4,0],["Nursing a hangover","",10,4,4,0],["Opening a bottle of wine","🍷",2,4,4,0],["Haggling over a price","",2,4,4,0],["Falling asleep in a meeting","",10,4,4,0],["Changing a diaper","",10,4,4,0],["Awkward first date","",10,4,4,0],["Arguing with the GPS","",10,4,4,0],["Mixing a cocktail","🍸",2,4,4,0],["Swiping on a dating app","",10,4,4,0],["Asking for a raise","",4,4,4,0],["Paying a mortgage","",4,4,4,0],["Calling in sick","",12,4,4,0],["Muting yourself on a video call","",12,4,4,0],["Regretting a tattoo","",12,4,4,0],["Networking","",4,4,4,0],["Midlife crisis","",12,4,4,0],["Breaking up by text","",4,4,4,0],["Mickey Mouse","",1,15,8,0],["Minnie Mouse","",1,15,8,0],["Donald Duck","",9,15,8,0],["Goofy","",9,15,8,0],["Pluto","",1,15,8,0],["Elsa","",1,15,8,0],["Olaf","",9,15,8,0],["Simba","",1,15,8,0],["Nemo","",1,15,8,0],["Buzz Lightyear","",1,15,8,0],["Woody","",1,15,8,0],["Cinderella","",1,15,8,0],["Ariel","",1,15,8,0],["Winnie the Pooh","",1,15,8,0],["Tigger","",9,15,8,0],["Piglet","",1,15,8,0],["Peter Pan","",1,15,8,0],["Tinker Bell","",1,15,8,0],["Dumbo","",1,15,8,0],["Bambi","",1,15,8,0],["Pinocchio","",1,15,8,0],["Moana","",1,15,8,0],["Genie","",9,15,8,0],["Snow White","",1,15,8,0],["Lightning McQueen","",1,15,8,0],["Captain Hook","",1,15,8,0],["Rapunzel","",1,15,8,0],["Stitch","",9,15,8,0],["WALL-E","",1,15,8,0],["Baymax","",1,15,8,0],["Frozen","",1,15,9,0],["The Lion King","",1,15,9,0],["Toy Story","",1,15,9,0],["Cars","",1,15,9,0],["Up","",1,15,9,0],["Finding Nemo","",1,15,9,0],["Aladdin","",2,15,8,0],["Princess Jasmine","",2,15,8,0],["Abu","",10,15,8,0],["Mushu","",10,15,8,0],["Pumbaa","",10,15,8,0],["Timon","",10,15,8,0],["Dory","",10,15,8,0],["Eeyore","",2,15,8,0],["Belle","",2,15,8,0],["Beast","",2,15,8,0],["Gaston","",2,15,8,0],["Maui","",10,15,8,0],["Heihei the rooster","",10,15,8,0],["Mirabel","",2,15,8,0],["We Don't Talk About Bruno","",2,15,8,0],["Sulley","",2,15,8,0],["Mike Wazowski","",10,15,8,0],["Remy the chef rat","",10,15,8,0],["Merida","",2,15,8,0],["Judy Hopps","",2,15,8,0],["Nick Wilde","",2,15,8,0],["Sebastian the crab","",2,15,8,0],["Ursula","",2,15,8,0],["Scar","",2,15,8,0],["Maleficent","",2,15,8,0],["The Evil Queen","",2,15,8,0],["Mad Hatter","",10,15,8,0],["Cheshire Cat","",10,15,8,0],["White Rabbit","",2,15,8,0],["Queen of Hearts","",2,15,8,0],["Baloo","",10,15,8,0],["Mowgli","",2,15,8,0],["Tow Mater","",10,15,8,0],["Rex the nervous dinosaur","",10,15,8,0],["Mr. Potato Head","",10,15,8,0],["Jiminy Cricket","",2,15,8,0],["Fairy Godmother","",2,15,8,0],["Mrs. Potts","",2,15,8,0],["Lumiere","",2,15,8,0],["Cogsworth","",2,15,8,0],["Sleeping Beauty","",2,15,8,0],["Sneezy","",10,15,8,0],["Grumpy","",10,15,8,0],["Dopey","",10,15,8,0],["Thumper","",2,15,8,0],["Mulan","",2,15,9,0],["Coco","",2,15,9,0],["Encanto","",2,15,9,0],["Zootopia","",2,15,9,0],["The Incredibles","",2,15,9,0],["Inside Out","",2,15,9,0],["Ratatouille","",2,15,9,0],["Beauty and the Beast","",2,15,9,0],["The Little Mermaid","",2,15,9,0],["The Jungle Book","",2,15,9,0],["101 Dalmatians","",2,15,9,0],["The Princess and the Frog","",2,15,9,0],["Mary Poppins","",2,15,9,0],["Tangled","",2,15,9,0],["Brave","",2,15,9,0],["Monsters, Inc.","",2,15,9,0],["A Bug's Life","",2,15,9,0],["Luca","",2,15,9,0],["Turning Red","",2,15,9,0],["Lilo and Stitch","",2,15,9,0],["High School Musical","",10,15,9,0],["The Princess Diaries","",2,15,9,0],["Geppetto","",4,15,8,0],["Jafar","",4,15,8,0],["Flynn Rider","",4,15,8,0],["Kronk","",12,15,8,0],["Yzma","",12,15,8,0],["Rafiki","",4,15,8,0],["Zazu","",4,15,8,0],["The Seven Dwarfs","",4,15,8,0],["Prince Charming","",4,15,8,0],["Crush the surfing turtle","",12,15,8,0],["Slinky Dog","",12,15,8,0],["King Triton","",4,15,8,0],["Cruella de Vil","",4,15,8,0],["Bashful","",12,15,8,0],["Hades","",12,15,8,0],["Chip and Dale","",12,15,8,0],["It's a Small World","",4,15,8,0],["Hakuna Matata","",12,15,8,0],["Fantasia","",4,15,9,0],["Big Hero 6","",4,15,9,0],["The Aristocats","",4,15,9,0],["Lady and the Tramp","",4,15,9,0],["The Sword in the Stone","",4,15,9,0],["The Fox and the Hound","",4,15,9,0],["The Emperor's New Groove","",12,15,9,0],["Wreck-It Ralph","",12,15,9,0],["Atlantis: The Lost Empire","",4,15,9,0],["Treasure Planet","",4,15,9,0],["Hercules","",4,15,9,0],["Tarzan","",4,15,9,0],["The Great Mouse Detective","",4,15,9,0],["Robin Hood","",4,15,9,0],["Pocahontas","",4,15,9,0],["Elemental","",4,15,9,0],["Jack Sparrow","",12,6,8,0],["Davy Jones","",4,6,8,0],["Magic Kingdom fireworks","",4,6,8,0],["Waiting two hours for Space Mountain","",12,6,8,0],["Losing your mouse ears","",12,6,8,0],["Pirates of the Caribbean","",2,6,9,0],["Enchanted","",10,14,9,0],["Freaky Friday","",10,14,9,0],["Santa Claus","🎅",1,15,16,1],["Christmas tree","🎄",1,15,16,1],["Snowman","☃️",1,15,16,1],["Reindeer","",1,15,16,0],["Elf","🧝",1,15,16,0],["Candy cane","",1,15,16,0],["Gingerbread man","",1,15,16,0],["Snowball fight","",9,15,16,0],["Snowflake","❄️",1,15,16,1],["Christmas star","🌟",1,15,16,1],["Jingle bells","🔔",1,15,16,1],["Gift wrapping","",1,15,16,0],["Christmas cookie","🍪",1,15,16,1],["Hot chocolate","☕",1,15,16,0],["Christmas stocking","🧦",1,15,16,0],["Mittens","🧤",1,15,16,1],["Winter scarf","🧣",1,15,16,1],["Angel","👼",1,15,16,1],["Mrs. Claus","🤶",1,15,16,1],["Christmas dinner","🍗",1,15,16,0],["Sledding","",1,15,16,0],["Waving at Santa","",1,15,16,0],["Snow angel","",1,15,16,0],["Fireplace","🔥",1,15,16,0],["Christmas lights","",1,15,16,0],["Red nose","",1,15,16,0],["Carrying a stack of gifts","",1,15,16,0],["Rudolph the Red-Nosed Reindeer","",2,15,16,0],["Hanging ornaments","",2,15,16,0],["Santa stuck in the chimney","",10,15,16,0],["Writing a letter to Santa","✉️",2,15,16,0],["Decorating the tree","",2,15,16,0],["Singing carols","🎶",2,15,16,0],["Baking cookies","",2,15,16,0],["Mistletoe","",2,15,16,0],["Christmas parade","",2,15,16,0],["Shoveling snow","",2,15,16,0],["Making a wish list","📝",2,15,16,0],["Shaking a present to guess what's inside","",10,15,16,0],["Candle in the window","🕯️",2,15,16,0],["Santa's workshop","",2,15,16,0],["Nutcracker","",2,15,16,0],["Untangling the lights","",10,15,16,0],["Christmas morning","",2,15,16,0],["Sleigh ride","",2,15,16,0],["Leaving milk and cookies for Santa","🥛",2,15,16,0],["Ugly Christmas sweater","",10,15,16,0],["Eating a candy cane","",10,15,16,0],["Elf making toys","",10,15,16,0],["Snow globe","",2,15,16,0],["Advent calendar","📅",2,15,16,0],["Christmas pajamas","",10,15,16,0],["Peeking at presents","",10,15,16,0],["Reindeer learning to fly","",10,15,16,0],["Tasting snow","",10,15,16,0],["Turkey in the oven","",2,15,16,0],["Wreath on the door","",2,15,16,0],["Santa checking his list","",2,15,16,0],["Yule log","",2,15,16,0],["Frosty the Snowman","",2,15,16,0],["Christmas card","",2,15,16,0],["North Pole","",4,15,16,0],["Silent Night","",4,15,16,0],["Jingle Bell Rock","",4,15,16,0],["Deck the Halls","",4,15,16,0],["White Christmas","",4,15,16,0],["Partridge in a pear tree","",4,15,16,0],["Five golden rings","💍",4,15,16,0],["Naughty list","",4,15,16,0],["Wrapping a bicycle","",12,15,16,0],["Snowed in","",4,15,16,0],["Pretending to like a gift","",12,15,16,0],["Letting the dog open a present","",12,15,16,0],["Christmas Eve bedtime","",4,15,16,0],["Santa on vacation","🏖️",12,15,16,0],["Christmas tree falling over","",12,15,16,0],["Melting snowman","",12,15,16,0],["Following a gingerbread recipe","",4,15,16,0],["Christmas cracker","",4,15,16,0],["Christmas pudding","",4,15,16,0],["Regifting","",12,14,16,0],["Secret Santa","",4,14,16,0],["Last-minute shopping","",12,14,16,0],["Christmas bonus","",4,14,16,0],["Christmas concert","",4,14,16,0],["Traveling home for the holidays","",4,14,16,0],["The Twelve Days of Christmas","",4,14,16,0],["Assembling toys at midnight","",12,14,16,0],["Nativity play","",4,14,16,0],["Waiting up for Santa","",4,14,16,0],["Midnight Mass","",4,14,16,0],["Ghost of Christmas Past","",4,14,16,0],["Lost luggage on Christmas Eve","",12,14,16,0],["Eggnog","",4,14,16,0],["Home Alone","",2,15,17,0],["The Polar Express","",2,15,17,0],["The Grinch","",10,15,17,0],["A Charlie Brown Christmas","",2,15,17,0],["Miracle on 34th Street","",2,15,17,0],["Arthur Christmas","",2,15,17,0],["It's a Wonderful Life","",4,6,17,0],["A Christmas Carol","",4,6,17,0],["Jingle All the Way","",12,6,17,0],["Office Christmas party","",10,4,16,0],["Kissing under the mistletoe","",2,4,16,0],["Mulled wine","",2,4,16,0],["Arguing over politics at dinner","",10,4,16,0],["Holiday credit card bill","",10,4,16,0],["Hiding from the in-laws","",10,4,16,0],["Too much eggnog","",10,4,16,0],["Fighting for the last parking spot","",12,4,16,0],["Christmas tree on the car roof","",4,4,16,0],["Returning gifts on December 26","",12,4,16,0],["Die Hard","",4,4,17,0],["Love Actually","",4,4,17,0],["Bad Santa","",12,4,17,0],["Ghost","👻",1,15,32,1],["Pumpkin","🎃",1,15,32,1],["Witch","🧙‍♀️",1,15,32,1],["Black cat","🐈‍⬛",1,15,32,1],["Skeleton","💀",1,15,32,1],["Vampire","🧛",1,15,32,1],["Zombie","🧟",1,15,32,1],["Trick or treat","🍬",1,15,32,0],["Spider web","🕸️",1,15,32,1],["Mummy","",1,15,32,0],["Monster","👹",1,15,32,1],["Scarecrow","",1,15,32,0],["Broomstick","🧹",1,15,32,1],["Full moon","🌕",1,15,32,1],["Bat flapping its wings","",1,15,32,0],["Haunted house","🏚️",1,15,32,1],["Costume party","🎭",1,15,32,0],["Candy bag","",1,15,32,0],["Alien","👽",1,15,32,1],["Robot costume","",1,15,32,0],["Wizard","🧙",1,15,32,1],["Mask","",1,15,32,0],["Eating candy","",1,15,32,0],["Knocking on a door","🚪",1,15,32,1],["Saying boo","",9,15,32,0],["Owl hooting at night","",1,15,32,0],["Frankenstein's monster","",2,15,32,0],["Werewolf","",2,15,32,0],["Carving a pumpkin","",2,15,32,0],["Bobbing for apples","🍎",10,15,32,0],["Witch flying on a broom","",2,15,32,0],["Casting a spell","🪄",2,15,32,0],["Mad scientist","🧪",10,15,32,0],["Corn maze","🌽",2,15,32,0],["Invisible man","",2,15,32,0],["Rattling chains","",2,15,32,0],["Walking through a spider web","",10,15,32,0],["Ghost who is afraid of people","",10,15,32,0],["Zombie doing yoga","",10,15,32,0],["Vampire brushing his fangs","",10,15,32,0],["Mummy coming unwrapped","",10,15,32,0],["Skeleton dancing","",10,15,32,0],["Potion bubbling in a cauldron","",2,15,32,0],["Creaky door","",2,15,32,0],["Pumpkin pie","🥧",2,15,32,0],["Candy corn","",2,15,32,0],["Caramel apple","",2,15,32,0],["Face paint","",2,15,32,0],["Putting on a costume","",2,15,32,0],["Toilet paper mummy race","",10,15,32,0],["Counting your candy","",10,15,32,0],["Sugar rush","",10,15,32,0],["Glow stick","",2,15,32,0],["Howling at the moon","",2,15,32,0],["Flickering flashlight","🔦",2,15,32,1],["Scary movie night","",2,15,32,0],["Hayride","🚜",2,15,32,0],["Goblin","👺",2,15,32,0],["Cyclops","",2,15,32,0],["Phantom","",4,15,32,0],["Crystal ball","",4,15,32,0],["Thriller dance","",12,15,32,0],["Haunted mirror","🪞",4,15,32,0],["Mummy with an itch","",12,15,32,0],["Shadow puppet","",4,15,32,0],["Werewolf getting a haircut","",12,15,32,0],["Witch losing her broom keys","",12,15,32,0],["Ghost trying to eat soup","",12,15,32,0],["Vampire at the dentist","",12,15,32,0],["Trading Halloween candy","",4,15,32,0],["Jumping at your own shadow","",12,15,32,0],["Bat hanging upside down","",4,15,32,0],["Black cat crossing your path","",4,15,32,0],["Haunted piano","",4,15,32,0],["Turning into a frog","",4,15,32,0],["Secret passage","",4,15,32,0],["Poltergeist","",4,14,32,0],["Seance","",4,14,32,0],["Grim Reaper","",4,14,32,0],["Superstition","",4,14,32,0],["Transylvania","",4,14,32,0],["Friday the 13th","",4,14,32,0],["Urban legend","",4,14,32,0],["Jump scare","",12,14,32,0],["Zombie apocalypse","",4,14,32,0],["Last-minute costume","",12,14,32,0],["Bermuda Triangle","",4,14,32,0],["Bigfoot","🦶",12,14,32,0],["Loch Ness Monster","",12,14,32,0],["Full moon madness","",4,14,32,0],["Going into the dark basement alone","",12,14,32,0],["Tiptoeing past a graveyard","🪦",4,14,32,0],["Headless horseman","",4,14,32,0],["Casper","",2,15,33,0],["Hotel Transylvania","",10,15,33,0],["Scooby-Doo","",10,15,33,0],["Goosebumps","",2,15,33,0],["Monster House","",2,15,33,0],["Hocus Pocus","",2,15,41,0],["The Nightmare Before Christmas","",2,15,41,0],["Frankenweenie","",2,15,41,0],["The Haunted Mansion","",2,15,41,0],["Beetlejuice","",10,6,33,0],["Ghostbusters","",2,6,33,0],["The Addams Family","",10,6,33,0],["Gremlins","",10,6,33,0],["The Exorcist","",4,4,33,0],["The Shining","",4,4,33,0],["Psycho","",4,4,33,0],["A Nightmare on Elm Street","",4,4,33,0],["The Blair Witch Project","",4,4,33,0],["Get Out","",4,4,33,0],["Rosemary's Baby","",4,4,33,0],["Scream","",4,4,33,0],["Carrie","",4,4,33,0],["Hangover from the costume party","",10,4,32,0],["Haunted house worker","",10,4,32,0],["Running out of candy","",10,4,32,0],["Matching couples costume","",10,4,32,0],["Fake blood everywhere","",2,4,32,0],["Stealing your kid's candy","",10,4,32,0],["Soccer","⚽",1,15,64,1],["Basketball","🏀",1,15,64,1],["Baseball","⚾",1,15,64,1],["Tennis","🎾",1,15,64,1],["Swimming","🏊",1,15,64,1],["Golf","🏌️",1,15,64,1],["Football","🏈",1,15,64,1],["Boxing","🥊",1,15,64,1],["Bowling","🎳",1,15,64,1],["Skiing","⛷️",1,15,64,1],["Ice skating","⛸️",1,15,64,1],["Surfing","🏄",1,15,64,1],["Volleyball","🏐",1,15,64,1],["Karate","🥋",1,15,64,1],["Yoga","🧘",1,15,64,1],["Skateboarding","🛹",1,15,64,1],["Fishing","🎣",1,15,64,1],["Weightlifting","🏋️‍♀️",1,15,64,1],["Gymnastics","",1,15,64,0],["Archery","🏹",1,15,64,1],["Jumping jacks","",1,15,64,0],["Winning a medal","🏅",1,15,64,1],["Playing catch","",1,15,64,0],["Doing a cartwheel","🤸‍♀️",1,15,64,1],["Horseback riding","🏇",1,15,64,1],["Hockey","🏒",2,15,64,1],["Badminton","🏸",2,15,64,1],["Table tennis","🏓",2,15,64,1],["Snowboarding","🏂",2,15,64,1],["Rock climbing","🧗",2,15,64,1],["Frisbee","🥏",2,15,64,1],["Darts","🎯",2,15,64,1],["Pole vault","",2,15,64,0],["Long jump","",2,15,64,0],["High jump","",2,15,64,0],["Hurdles","",2,15,64,0],["Relay race","",2,15,64,0],["Push-ups","",2,15,64,0],["Sit-ups","",2,15,64,0],["Hula hooping","",10,15,64,0],["Dodgeball","",10,15,64,0],["Kickball","",2,15,64,0],["Scoring a goal","🥅",2,15,64,0],["Sumo wrestling","",10,15,64,0],["Arm wrestling","💪",2,15,64,0],["Synchronized swimming","",10,15,64,0],["Trampoline","",2,15,64,0],["Referee blowing a whistle","",2,15,64,0],["Penalty kick","",2,15,64,0],["Slam dunk","",2,15,64,0],["Home run","",2,15,64,0],["Cheerleading","📣",2,15,64,0],["Belly flop","",10,15,64,0],["Mini golf","⛳",2,15,64,0],["Scuba diving","🤿",2,15,64,1],["Kayaking","🛶",2,15,64,1],["Water skiing","",2,15,64,0],["Three-legged race","",10,15,64,0],["Sack race","",10,15,64,0],["Stretching before a race","",2,15,64,0],["Mascot dancing at halftime","",10,15,64,0],["Pickleball","",10,15,64,0],["Celebrating a goal too early","",10,15,64,0],["Javelin throw","",4,15,64,0],["Shot put","",4,15,64,0],["Fencing","🤺",4,15,64,0],["Curling","🥌",12,15,64,0],["Triathlon","",4,15,64,0],["Marathon","",4,15,64,0],["Water polo","🤽",4,15,64,0],["Hammer throw","",4,15,64,0],["Bobsled","🛷",4,15,64,0],["Cricket","🏏",4,15,64,0],["Lacrosse","🥍",4,15,64,0],["Rugby","🏉",4,15,64,0],["Race walking","",12,15,64,0],["Figure skating","",4,15,64,0],["Photo finish","",4,15,64,0],["Instant replay in slow motion","",12,15,64,0],["Doing the wave in a stadium","",4,15,64,0],["Unicycling","",4,15,64,0],["Decathlon","",4,14,64,0],["Biathlon","",4,14,64,0],["Ultimate Frisbee","",4,14,64,0],["Parkour","",4,14,64,0],["Ski jumping","",4,14,64,0],["Bungee jumping","",12,14,64,0],["Skydiving","🪂",4,14,64,0],["Overtime","",4,14,64,0],["Hat trick","",4,14,64,0],["Winning streak","",4,14,64,0],["Team huddle","",4,14,64,0],["Bench warmer","",12,14,64,0],["Fantasy football","",12,14,64,0],["Trash talking","",4,14,64,0],["Halftime show","",4,14,64,0],["Victory lap","",4,14,64,0],["CrossFit","",10,6,64,0],["Spin class","",10,6,64,0],["Kickboxing","",2,6,64,0],["Pilates","",2,6,64,0],["Beach volleyball","",2,6,64,0],["Esports tournament","",2,6,64,0],["Leg day","",10,6,64,0],["Spotting someone at the gym","",2,6,64,0],["Refusing to stretch","",10,4,64,0],["Tailgating","🍻",10,4,64,0],["Throwing out your back","",10,4,64,0],["Golf cart joyride","",10,4,64,0],["Pulled hamstring","",2,4,64,0],["Ice bath regret","",10,4,64,0],["Doctor","🧑‍⚕️",1,15,128,1],["Teacher","🧑‍🏫",1,15,128,1],["Firefighter","🧑‍🚒",1,15,128,1],["Police officer","👮",1,15,128,1],["Chef","🧑‍🍳",1,15,128,1],["Farmer","🧑‍🌾",1,15,128,1],["Pilot","🧑‍✈️",1,15,128,1],["Dentist","",1,15,128,0],["Artist","🧑‍🎨",1,15,128,1],["Singer","🧑‍🎤",1,15,128,0],["Dancer","",1,15,128,0],["Astronaut","👩‍🚀",1,15,128,1],["Bus driver","",1,15,128,0],["Mail carrier","📬",1,15,128,0],["Hairdresser","💇",1,15,128,1],["Photographer","📷",1,15,128,0],["Clown","🤡",9,15,128,1],["Magician","🎩",1,15,128,0],["Construction worker","👷",1,15,128,1],["Nurse","🩺",1,15,128,0],["Baker","🥖",1,15,128,0],["Zookeeper","",1,15,128,0],["Cashier","",1,15,128,0],["Waiter","",1,15,128,0],["Soccer player","",1,15,128,0],["Pizza delivery driver","",1,15,128,0],["Ice cream truck driver","",1,15,128,0],["Lifeguard","🛟",1,15,128,0],["Superhero","🦸",9,15,128,1],["King","🤴",1,15,128,1],["Princess","👸",1,15,128,1],["Pirate captain","🏴‍☠️",9,15,128,1],["Cowboy","🤠",1,15,128,1],["Scientist","🧑‍🔬",2,15,128,1],["Mechanic","🧑‍🔧",2,15,128,1],["Judge","🧑‍⚖️",2,15,128,0],["Librarian","📚",2,15,128,0],["Gardener","🌻",2,15,128,0],["Plumber","🪠",10,15,128,0],["Electrician","🔌",2,15,128,0],["Carpenter","🪚",2,15,128,0],["Barber","💈",2,15,128,0],["Tailor","🧵",2,15,128,0],["Florist","💐",2,15,128,0],["Fisherman","",2,15,128,0],["Window washer","",10,15,128,0],["Garbage collector","",2,15,128,0],["Cab driver","🚕",2,15,128,0],["Train conductor","🚂",2,15,128,0],["Orchestra conductor","",2,15,128,0],["Ballerina","🩰",2,15,128,1],["Drummer","",2,15,128,0],["Rock star","🤘",2,15,128,0],["News anchor","",2,15,128,0],["Weather reporter","🌦️",2,15,128,0],["Detective","🕵️",2,15,128,1],["Spy","",2,15,128,0],["Veterinarian","",2,15,128,0],["Race car driver","🏎️",2,15,128,1],["Robot builder","",2,15,128,0],["Dog groomer","",10,15,128,0],["Mime","",10,15,128,0],["Puppeteer","",10,15,128,0],["Lion tamer","",10,15,128,0],["Crossing guard","",2,15,128,0],["Security guard","",2,15,128,0],["Flight attendant","",2,15,128,0],["Coach","",2,15,128,0],["Referee","",2,15,128,0],["Sailor","⚓",2,15,128,0],["Knight","🛡️",2,15,128,0],["Beekeeper","",2,15,128,0],["Babysitter","🍼",10,15,128,0],["Video game tester","🕹️",2,15,128,0],["Architect","📐",4,15,128,0],["Archaeologist","",4,15,128,0],["Surgeon","",4,15,128,0],["Engineer","",4,15,128,0],["Paleontologist","🦕",4,15,128,0],["Lumberjack","🪓",4,15,128,0],["Museum guide","",4,15,128,0],["Movie director","🎬",4,15,128,0],["Stunt double","",4,15,128,0],["Air traffic controller","",4,15,128,0],["Sculptor","🗿",4,15,128,0],["Professional sleeper","",12,15,128,0],["Royal guard who can't smile","💂",12,15,128,0],["Mattress tester","",12,15,128,0],["Shoemaker","",4,15,128,0],["Inventor","",4,15,128,0],["Snake charmer","",4,15,128,0],["Lawyer","",4,14,128,0],["Accountant","🧮",4,14,128,0],["Journalist","",4,14,128,0],["Politician","",4,14,128,0],["Real estate agent","",4,14,128,0],["Software developer","🧑‍💻",4,14,128,0],["Travel agent","",4,14,128,0],["Life coach","",4,14,128,0],["Sound engineer","",4,14,128,0],["Fashion designer","",4,14,128,0],["Tour guide","",4,14,128,0],["Fortune teller","🔮",12,14,128,0],["Hypnotist","",12,14,128,0],["Ventriloquist","",12,14,128,0],["Bodyguard","",4,14,128,0],["Meteorologist","",4,14,128,0],["Crane operator","",4,14,128,0],["Private investigator","",4,14,128,0],["Butcher","",4,14,128,0],["Interpreter","",4,14,128,0],["Auctioneer","",12,14,128,0],["Food critic","",12,14,128,0],["Barista","",10,6,128,0],["Influencer","",10,6,128,0],["DJ","",2,6,128,0],["Personal trainer","",2,6,128,0],["Stand-up comedian","",10,6,128,0],["Wedding planner","",2,6,128,0],["Telemarketer","",10,6,128,0],["Tattoo artist","",2,6,128,0],["Intern on the first day","",10,6,128,0],["Podcaster","",2,6,128,0],["Rideshare driver","",2,6,128,0],["Bartender","🍹",2,4,128,0],["Bouncer","",2,4,128,0],["Undertaker","",2,4,128,0],["Tax auditor","",10,4,128,0],["Middle manager","",10,4,128,0],["Divorce lawyer","",10,4,128,0],["Sommelier","",10,4,128,0],["IT support","",12,4,128,0],["Human resources","",4,4,128,0],["Insurance adjuster","",4,4,128,0],["Stockbroker","",4,4,128,0],["Management consultant","",12,4,128,0],["Night shift security","",4,4,128,0]];
+var BANK = 'bc9fce4c';
 /* The page: wires the board, the timer, sounds, Heads Up mode and the printable cards to CharadesCore / CharadesPdf. */
 var C = CharadesCore;
-var KEY = 'charades.game', MUTE = 'charades.muted';
+var MUTE = 'charades.muted';
 var $ = function (sel, el) { return (el || root).querySelector(sel); };
 var $$ = function (sel, el) { return Array.prototype.slice.call((el || root).querySelectorAll(sel)); };
 /* Browsers that block storage still get a working game, it just isn't remembered. */
@@ -223,14 +250,14 @@ var store = {
 function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
 
-var S = C.load(store.get(KEY), BANK, WORDS.length) || C.fresh();
+/* Every page with the game keeps its own: a theme page opens ready to play in its own mix, and the game you left on another page waits there. */
 var box = root.closest('[data-page]') || root;
-var here = box.getAttribute('data-page') || '';
-/* A theme page opens with its own mix; after that the visitor's choices on that page are kept. */
-if (S.page !== here) {
-  S.page = here;
-  var preset = { aud: box.getAttribute('data-aud') || '', level: '', theme: box.getAttribute('data-theme') || '', pic: false };
-  if (preset.aud || preset.theme) { S.f = preset; if (S.phase === 'free') S.word = -1; }
+var KEY = 'charades.game.' + (box.getAttribute('data-page') || 'home');
+var S = C.load(store.get(KEY), BANK, WORDS);
+if (!S) {
+  S = C.fresh();
+  var aud = box.getAttribute('data-aud'), theme = box.getAttribute('data-theme');
+  if (aud || theme) S.f = { aud: aud || '', level: '', theme: theme || '', pic: false };
 }
 function save() { store.set(KEY, C.save(S, BANK)); }
 
@@ -286,6 +313,8 @@ function Countdown(onSecond, onEnd) {
   }
   function stop() { clearInterval(id); id = 0; }
   return {
+    /* True (after ending the round) if time was already up when something else happened, for example after the browser slept */
+    over: function () { if (!id || end > Date.now()) return false; tick(); return true; },
     go: function (sec) { stop(); end = Date.now() + sec * 1000; shown = 0; id = setInterval(tick, 100); tick(); },
     stop: stop,
     left: function () { return Math.max(0, (end - Date.now()) / 1000); },
@@ -343,16 +372,19 @@ function themeOf(i) {
   if (S.f.theme) return LABEL[S.f.theme];
   for (var k in C.THEME) if (WORDS[i][4] & C.THEME[k]) return LABEL[k];
 }
-function levelOf(i) { for (var k in C.LEVEL) if (WORDS[i][2] & C.LEVEL[k]) return LABEL[k]; }
+function levelOf(i) { if (S.f.level) return LABEL[S.f.level]; for (var k in C.LEVEL) if (WORDS[i][2] & C.LEVEL[k]) return LABEL[k]; }
 
 var timer = Countdown(function (sec) { S.left = sec; paintClock(); save(); }, function () {
   S.phase = 'time'; S.left = 0; awake(false); render(true);
 });
+function usedUp(n) { return n === 1 ? "You've used the only word in this mix. Shuffle it back in, or change your filters." : "You've used all " + n + ' words in this mix. Shuffle them back in, or change your filters.'; }
 function paintClock() {
   clockEl.textContent = S.left ? Math.ceil(S.left) : 0;
   stage.classList.toggle('is-hot', S.phase === 'run' && S.left <= 5);
 }
 function draw() { C.draw(WORDS, S); nextPose(); }
+/* The word that was still being acted when time ran out, so the other team can try to steal it */
+function lastWord(i) { return i >= 0 ? ' Last word: ' + WORDS[i][0] + '.' : ''; }
 function button(text, cls, act) { var b = el('button', 'btn ' + cls, text); b.type = 'button'; b.setAttribute('data-act', act); return b; }
 function list(title, ids) {
   var d = el('div');
@@ -376,13 +408,17 @@ var ACT = {
   fresh: function () { S = C.newGame(S); draw(); }
 };
 function run() { timer.go(S.left); awake(true); }
-function halt() { S.left = Math.max(1, timer.left()); timer.stop(); awake(false); S.phase = 'pause'; }
+function halt() { if (timer.over()) return; S.left = timer.left(); timer.stop(); awake(false); S.phase = 'pause'; }
 function step() { draw(); if (S.word < 0) halt(); }
+/* For a TV everybody can see: the actor reads the word, then covers it. The next word shows again. */
+var covered = -1, coverBtn = $('[data-cover]');
+coverBtn.addEventListener('click', function () { covered = covered === S.word ? -1 : S.word; render(); });
 
 acts.addEventListener('click', function (e) {
   var b = e.target.closest('[data-act]');
   if (!b) return;
   var act = b.getAttribute('data-act');
+  if (timer.over()) return;
   ACT[act]();
   render(true);
   /* Buttons are rebuilt when the phase changes: keep keyboard users on the main one */
@@ -394,7 +430,7 @@ function render(redraw) {
   $$('[data-team]').forEach(function (t, i) {
     var up = ph !== 'over' && S.turn === i, name = $('[data-name]', t);
     t.classList.toggle('is-up', up || (ph === 'over' && C.winner(S) === i));
-    $('[data-tag]', t).textContent = ph === 'over' ? (C.winner(S) === i ? 'Winner' : '') : up ? (busy ? 'Acting now' : 'Up now') : 'Up next';
+    $('[data-tag]', t).textContent = ph === 'over' ? (C.winner(S) === i ? 'Winner' : '') : up ? (busy ? 'Acting now' : ph === 'pause' ? 'Paused' : 'Up now') : 'Up next';
     if (document.activeElement !== name) name.value = S.teams[i].n;
     $('[data-score]', t).textContent = S.teams[i].s;
   });
@@ -405,48 +441,52 @@ function render(redraw) {
   $('[data-pause]').hidden = !busy;
   $$('[data-f]').forEach(function (s) { s.value = S.f[s.getAttribute('data-f')]; s.disabled = busy; });
   $('[data-pic]').checked = S.f.pic; $('[data-pic]').disabled = busy;
-  $('[data-end]').disabled = busy || ph === 'over';
+  $('[data-end]').hidden = busy || ph === 'over';
   paintClock();
 
   /* The word, or what to do next */
-  var text = '', note = '', isWord = false;
+  var text = '', note = '', isWord = false, mix = C.pool(WORDS, S.f).length;
   recap.hidden = true;
   if (ph === 'over') {
     var w = C.winner(S);
     text = w < 0 ? "It's a tie!" : S.teams[w].n + ' wins!';
-    note = S.teams[0].n + ' ' + S.teams[0].s + ', ' + S.teams[1].n + ' ' + S.teams[1].s;
+    note = S.teams[0].n + ': ' + S.teams[0].s + ' \u00b7 ' + S.teams[1].n + ': ' + S.teams[1].s;
   } else if (ph === 'time') {
     text = "Time's up!";
-    note = me.n + ' got ' + plural(S.got.length, 'word') + '.';
+    note = me.n + ' got ' + plural(S.got.length, 'word') + '.' + lastWord(S.word);
     recap.hidden = false; recap.textContent = '';
+    recap.appendChild(el('h2', 'recap-title', 'This round'));
     recap.appendChild(list('Got it', S.got)); recap.appendChild(list('Passed', S.passed));
   } else if (ph === 'ready') {
     text = me.n + ", you're up";
-    note = 'Pass the phone to the first actor.';
+    note = 'Hand the phone to the next actor.';
   } else if (S.word < 0 && out) {
     text = "That's every word!";
-    note = "You've used all " + plural(C.pool(WORDS, S.f).length, 'word') + ' in this mix. Shuffle them back in, or pick another theme.';
+    note = usedUp(mix);
   } else if (ph === 'pause') {
     text = 'Paused';
-    note = 'The word is hidden until you resume.';
+    note = 'The word is hidden until you resume.' + (S.got.length ? " Restarting takes back this round's points." : '');
   } else if (S.word >= 0) {
     isWord = true;
     text = WORDS[S.word][0];
     note = themeOf(S.word) + ', ' + levelOf(S.word).toLowerCase() + '. ' + plural(C.left(WORDS, S).length, 'word') + ' left.';
   }
-  wordEl.textContent = text;
+  var hide = isWord && covered === S.word;
+  wordEl.textContent = hide ? 'Word hidden' : text;
   meta.textContent = note;
-  art(fig, isWord ? S.word : -1);
+  coverBtn.textContent = hide ? 'Show word' : 'Hide word';
+  coverBtn.disabled = !isWord;
+  art(fig, isWord && !hide ? S.word : -1);
   fit(wordEl, wordBox, 132);
 
   /* Buttons for this moment */
   var set = [], roundText = 'Start ' + S.len + 's round';
   if (S.word < 0 && out && (ph === 'free' || ph === 'pause')) set = [['Shuffle and keep going', 'btn-main', 'shuffle']];
   else if (ph === 'free') set = [['New word', 'btn-main', 'word'], [roundText, 'btn-team', 'start']];
-  else if (ph === 'ready') set = [['Just a word', '', 'word'], [roundText, 'btn-main', 'start']];
+  else if (ph === 'ready') set = [[roundText, 'btn-main', 'start']];
   else if (ph === 'run') set = [['Pass', '', 'pass'], ['Got it +1', 'btn-team', 'got']];
   else if (ph === 'pause') set = [['Restart round', '', 'restart'], ['Resume', 'btn-main', 'resume']];
-  else if (ph === 'time') set = [[S.teams[1 - S.turn].n + "'s turn", 'btn-main', 'next']];
+  else if (ph === 'time') set = [['Next: ' + S.teams[1 - S.turn].n, 'btn-main', 'next']];
   else if (ph === 'over') set = [['Keep playing', '', 'keep'], ['New game', 'btn-main', 'fresh']];
   var key = JSON.stringify(set);
   if (acts.getAttribute('data-set') !== key) {
@@ -460,13 +500,19 @@ function render(redraw) {
 $$('[data-f]').forEach(function (sel) {
   sel.addEventListener('change', function () {
     S.f[sel.getAttribute('data-f')] = sel.value;
-    if (sel.getAttribute('data-f') === 'aud' && sel.value !== 'kids') S.f.pic = false;
+    /* Picture mode has kids' words only, and none for movies or Disney: a choice it can't serve turns it off */
+    if (S.f.aud !== 'kids' || !C.pool(WORDS, S.f).length) S.f.pic = false;
     refilter();
   });
 });
+var before = null;
 $('[data-pic]').addEventListener('change', function (e) {
   S.f.pic = e.target.checked;
-  S.f.aud = S.f.pic ? 'kids' : S.f.aud;
+  if (S.f.pic) {
+    before = S.f.aud;
+    S.f.aud = 'kids';
+    if (!C.pool(WORDS, S.f).length) S.f.level = S.f.theme = '';
+  } else if (before !== null) S.f.aud = before; /* back to whoever was playing */
   refilter();
 });
 /* A new mix means a new word. In a paused round it is drawn on resume, so nobody gets a preview. */
@@ -482,13 +528,13 @@ $$('[data-team]').forEach(function (t, i) {
   name.addEventListener('change', function () { S.teams[i].n = name.value.trim() || 'Team ' + (i + 1); name.value = S.teams[i].n; render(true); });
   name.addEventListener('keydown', function (e) { if (e.key === 'Enter') name.blur(); });
 });
-function radios(host, pick) {
+function radios(host, pick, now) {
   host.addEventListener('click', function (e) { var b = e.target.closest('[role="radio"]'); if (b) pick(Number(b.getAttribute('data-len'))); });
   host.addEventListener('keydown', function (e) {
     var by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (!by) return;
     e.preventDefault(); e.stopPropagation();
-    var i = (C.LENGTHS.indexOf(S.len) + by + 3) % 3;
+    var i = (C.LENGTHS.indexOf(now ? now() : S.len) + by + 3) % 3;
     pick(C.LENGTHS[i]);
     $('[data-len="' + C.LENGTHS[i] + '"]', host).focus();
   });
@@ -497,17 +543,23 @@ function setLen(n) { S.len = n; if (S.phase !== 'time') S.left = n; render(true)
 radios($('[data-lens]'), setLen);
 $('[data-pause]').addEventListener('click', function () { halt(); render(true); var r = $('[data-act="resume"]', acts) || $('.btn-main', acts); if (r) r.focus({ preventScroll: true }); });
 var muteBtn = $('[data-mute]');
-function paintMute() { muteBtn.textContent = muted ? 'Sound off' : 'Sound on'; muteBtn.setAttribute('aria-pressed', muted); muteBtn.setAttribute('aria-label', 'Mute sounds'); }
+function paintMute() { muteBtn.textContent = muted ? 'Sound off' : 'Sound on'; }
 muteBtn.addEventListener('click', function () { muted = !muted; store.set(MUTE, muted ? '1' : '0'); paintMute(); play('got'); });
-$('[data-end]').addEventListener('click', function () { S.phase = 'over'; render(true); var f = $('.btn-main', acts); if (f) f.focus({ preventScroll: true }); });
-window.addEventListener('pagehide', function () { if (S.phase === 'run') S.left = Math.max(1, timer.left()); save(); });
+$('[data-end]').addEventListener('click', function () { S.phase = 'over'; S.word = -1; render(true); var f = $('.btn-main', acts); if (f) f.focus({ preventScroll: true }); });
+window.addEventListener('pagehide', function () { if (S.phase === 'run') S.left = timer.left(); save(); });
 
 /* ---------- Heads Up mode ---------- */
 var hu = $('[data-hu]'), mid = $('[data-hu-mid]'), flash = $('[data-hu-flash]');
-var H = null; /* { phase: ready | count | play | done | empty, got, passed } while open */
+/* While open: { phase: ready | count | play | done | empty, word, len, got, passed }. It keeps its own word and clock, so a paused round
+   on the board is exactly as it was afterwards; the two only share the list of words already seen. */
+var H = null;
 var LOCK_MS = 600, HOLD_MS = 500;
 document.body.appendChild(hu); /* above everything, outside the page flow */
 var upright = window.matchMedia('(orientation: portrait)');
+/* On a phone the screen faces the friends, so its left half sits under the guesser's right hand. "Got it" goes there: right hand for right.
+   With a mouse and a keyboard somebody is looking at the screen, so it stays on the right, like the arrow keys. */
+var worn = window.matchMedia('(pointer: coarse)');
+function gotSide(x) { return worn.matches ? x < window.innerWidth / 2 : x >= window.innerWidth / 2; }
 
 var huTimer = Countdown(function (sec) {
   var c = $('.hu-clock', mid);
@@ -517,7 +569,8 @@ var huTimer = Countdown(function (sec) {
 
 function openHu() {
   if (S.phase === 'run') { halt(); render(true); }
-  H = { phase: 'ready', got: [], passed: [], until: 0 };
+  H = { phase: 'ready', word: -1, len: S.len, got: [], passed: [], until: 0, held: null };
+  hu.classList.toggle('is-worn', worn.matches);
   hu.hidden = false;
   $$('body > *', document).forEach(function (n) { if (n !== hu && !n.inert) { n.inert = true; n.setAttribute('data-hu-inert', ''); } });
   document.documentElement.classList.add('hu-open');
@@ -537,7 +590,6 @@ function closeHu() {
   $$('[data-hu-inert]', document).forEach(function (n) { n.inert = false; n.removeAttribute('data-hu-inert'); });
   document.documentElement.classList.remove('hu-open');
   if (document.fullscreenElement === hu) document.exitFullscreen().catch(function () {});
-  if (S.phase === 'free') { S.word = -1; draw(); }
   render(true);
   $('[data-open-hu]').focus({ preventScroll: true });
 }
@@ -557,22 +609,24 @@ function finish(phase) {
   save(); paintHu();
 }
 function nextHu() {
-  C.draw(WORDS, S);
-  if (S.word < 0) { finish('empty'); return; }
+  H.word = C.take(WORDS, S);
+  if (H.word < 0) { finish('empty'); return; }
   save(); paintHu();
 }
 function countIn(n) {
   H.phase = 'count'; H.n = n;
-  if (!n) { H.phase = 'play'; H.until = Date.now() + LOCK_MS; play('go'); huTimer.go(S.len); awake(true); nextHu(); return; }
+  if (!n) { H.phase = 'play'; H.until = Date.now() + LOCK_MS; play('go'); huTimer.go(H.len); nextHu(); return; }
   play('tick'); paintHu();
   H.count = setTimeout(function () { if (H) countIn(n - 1); }, 800);
 }
-function beginHu() { H.got = []; H.passed = []; H.lastAt = 0; awake(true); countIn(3); }
+/* Nothing starts while the phone is upright: the count waits, and begins again once it is sideways */
+function getSet() { H.phase = 'count'; H.n = 3; if (upright.matches) paintHu(); else { awake(true); countIn(3); } }
+function beginHu() { H.got = []; H.passed = []; H.word = -1; getSet(); }
 function answer(ok) {
   var now = Date.now();
-  if (!H || H.phase !== 'play' || now < H.until || upright.matches) return;
+  if (!H || H.phase !== 'play' || now < H.until || upright.matches || huTimer.over()) return;
   H.until = now + LOCK_MS;
-  (ok ? H.got : H.passed).push(S.word);
+  (ok ? H.got : H.passed).push(H.word);
   play(ok ? 'got' : 'pass');
   flash.textContent = ok ? 'Got it!' : 'Pass';
   flash.className = 'hu-flash ' + (ok ? 'is-got' : 'is-pass');
@@ -584,45 +638,57 @@ function paintHu() {
   hu.setAttribute('data-phase', H.phase);
   hu.classList.remove('is-hot');
   if (H.phase === 'ready') {
-    mid.appendChild(el('h2', 'hu-title', 'Hold it to your forehead'));
-    mid.appendChild(el('p', 'hu-help', 'Friends act out the word. Tap the right side when you guess it, the left side to pass.'));
+    var none = !C.left(WORDS, S).length;
+    mid.appendChild(el('h2', 'hu-title', none ? "That's every word!" : worn.matches ? 'Tap Start, then lift to your forehead' : 'Your friends act, you guess'));
+    if (none) mid.appendChild(el('p', 'hu-help', usedUp(C.pool(WORDS, S.f).length)));
+    else {
+      mid.appendChild(el('p', 'hu-help', worn.matches ? 'You get three seconds. Your friends read the word and act it out.' : 'Sit with your back to the screen. A friend works the keys, or clicks the sides.'));
+      var keys = el('p', 'hu-keys');
+      [['is-pass', worn.matches ? 'Left hand' : 'Left arrow', 'Pass'], ['is-got', worn.matches ? 'Right hand' : 'Right arrow', 'Got it']].forEach(function (k) { var x = el('span', k[0]); x.appendChild(el('b', '', k[1])); x.appendChild(document.createTextNode(' ' + k[2])); keys.appendChild(x); });
+      mid.appendChild(keys);
+    }
     var lens = $('[data-lens]').cloneNode(true);
     lens.hidden = false; lens.removeAttribute('data-lens');
-    radios(lens, function (n) { setLen(n); syncLens(lens); });
-    syncLens(lens);
+    radios(lens, function (n) { H.len = n; syncLens(lens, n); }, function () { return H.len; });
+    syncLens(lens, H.len);
     mid.appendChild(lens);
-    var go = button('Start', 'btn-main btn-big', 'hu-start');
-    go.addEventListener('click', beginHu);
-    if (!C.left(WORDS, S).length) C.reshuffle(WORDS, S);
+    var go = button(none ? 'Shuffle and start' : 'Start', 'btn-main btn-big', 'hu-start');
+    go.addEventListener('click', function () { if (none) C.reshuffle(WORDS, S); beginHu(); });
     mid.appendChild(go);
     if (!upright.matches) go.focus({ preventScroll: true });
   } else if (H.phase === 'count') {
+    if (worn.matches) mid.appendChild(el('p', 'hu-lift', 'Hold it to your forehead, screen facing out.'));
     mid.appendChild(el('p', 'hu-count', H.n));
   } else if (H.phase === 'play') {
-    var c = el('p', 'hu-clock', Math.ceil(huTimer.left()) || S.len);
+    var c = el('p', 'hu-clock', huTimer.on() ? Math.ceil(huTimer.left()) : Math.ceil(H.held === null ? H.len : H.held));
     if (huTimer.on() && huTimer.left() <= 5) hu.classList.add('is-hot');
     mid.appendChild(c);
-    if (S.f.pic) { var a = el('div', 'hu-art'); mid.appendChild(a); art(a, S.word, false); }
-    var area = el('div', 'hu-area'), w = el('p', 'hu-word', WORDS[S.word][0]);
+    if (S.f.pic) { var a = el('div', 'hu-art'); mid.appendChild(a); art(a, H.word, false); }
+    var area = el('div', 'hu-area'), w = el('p', 'hu-word', WORDS[H.word][0]);
     area.appendChild(w); mid.appendChild(area);
     fit(w, area, 220);
   } else {
-    mid.appendChild(el('h2', 'hu-title', H.phase === 'empty' ? "That's every word in this mix!" : 'You got ' + H.got.length));
+    mid.appendChild(el('h2', 'hu-title', 'You got ' + plural(H.got.length, 'word') + '!'));
+    var more = H.phase === 'empty' ? "That's every word in this mix." : lastWord(H.word).trim();
+    if (more) mid.appendChild(el('p', 'hu-help', more));
     var lists = el('div', 'recap');
     lists.appendChild(list('Got it', H.got)); lists.appendChild(list('Passed', H.passed));
     mid.appendChild(lists);
     var again = button(H.phase === 'empty' ? 'Shuffle and play again' : 'Play again', 'btn-main', 'hu-again');
+    if (H.phase !== 'empty' && !C.left(WORDS, S).length) again.textContent = 'Shuffle and play again';
     again.addEventListener('click', function () { if (Date.now() < H.until) return; if (!C.left(WORDS, S).length) C.reshuffle(WORDS, S); beginHu(); });
     mid.appendChild(again);
     again.focus({ preventScroll: true });
   }
 }
-function syncLens(host) { $$('[data-len]', host).forEach(function (b) { var on = Number(b.getAttribute('data-len')) === S.len; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; }); }
+function syncLens(host, len) { $$('[data-len]', host).forEach(function (b) { var on = Number(b.getAttribute('data-len')) === len; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; }); }
 /* Turning the phone upright mid-round stops the clock; turning it back carries on. */
 upright.addEventListener('change', function () {
-  if (!H || H.phase !== 'play') return;
-  if (upright.matches) { H.held = Math.max(1, huTimer.left()); huTimer.stop(); }
-  else if (H.held) { huTimer.go(H.held); H.held = 0; paintHu(); }
+  if (!H) return;
+  if (H.phase === 'count') { clearTimeout(H.count); awake(false); getSet(); return; }
+  if (H.phase !== 'play') return;
+  if (upright.matches) { if (huTimer.over()) return; H.held = huTimer.left(); huTimer.stop(); awake(false); }
+  else if (H.held !== null) { var left = H.held; H.held = null; huTimer.go(left); awake(true); paintHu(); }
 });
 window.addEventListener('resize', function () { if (H && H.phase === 'play') { var w = $('.hu-word', mid); if (w) fit(w, w.parentNode, 220); } else if (!H) fit(wordEl, wordBox, 132); });
 
@@ -635,7 +701,7 @@ hu.addEventListener('pointerdown', function (e) {
 hu.addEventListener('pointerup', function (e) {
   var d = down; down = null;
   if (!d || d.id !== e.pointerId || Date.now() - d.t > HOLD_MS || Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) > 40) return;
-  answer(e.clientX >= window.innerWidth / 2);
+  answer(gotSide(e.clientX));
 });
 hu.addEventListener('pointercancel', function () { down = null; });
 hu.addEventListener('contextmenu', function (e) { e.preventDefault(); });
@@ -652,16 +718,12 @@ $('[data-open-hu]').addEventListener('click', openHu);
 /* ---------- Printable cards ---------- */
 var dlg = $('[data-print]'), msg = $('[data-print-msg]');
 function mixName() {
-  var parts = [];
-  if (S.f.pic) parts.push('picture');
-  if (S.f.level) parts.push(LABEL[S.f.level].toLowerCase());
-  if (S.f.theme) parts.push(LABEL[S.f.theme]);
-  return (parts.join(' ') || 'all themes') + (S.f.aud ? ', ' + LABEL[S.f.aud] : '');
+  return [S.f.aud ? LABEL[S.f.aud] : 'All players', S.f.pic && 'Picture mode', S.f.level && LABEL[S.f.level], S.f.theme ? LABEL[S.f.theme] : 'All themes'].filter(Boolean).join(' \u00b7 ');
 }
 function wanted() { return Number($('[name="cg-n"]:checked', dlg).value); }
 function paintPrint() {
   var n = C.pool(WORDS, S.f).length;
-  $('[data-print-info]').textContent = 'Words come from your current mix: ' + mixName() + ' (' + plural(n, 'word') + ').';
+  $('[data-print-info]').textContent = 'Your current mix: ' + mixName() + ' (' + plural(n, 'word') + ').';
   msg.textContent = n < wanted() ? 'This mix has ' + plural(n, 'word') + ', so you get ' + plural(n, 'card') + '. Widen the mix for more.' : '';
 }
 $('[data-open-print]').addEventListener('click', function () { if (S.phase === 'run') { halt(); render(true); } paintPrint(); dlg.showModal(); });
@@ -669,36 +731,18 @@ $('[data-print-close]').addEventListener('click', function () { dlg.close(); });
 dlg.addEventListener('change', paintPrint);
 dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
 
-/* zlib where the browser has it, plain bytes otherwise: both are valid in a PDF */
-function squeeze(bytes) {
-  if (!window.CompressionStream) return Promise.resolve(null);
-  return new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer().then(function (b) { return new Uint8Array(b); });
-}
-/* PDF fonts have no emoji, so each one is drawn on a canvas and placed as a small picture */
-function picture(emoji) {
-  var N = 128, c = el('canvas'); c.width = c.height = N;
-  var g = c.getContext('2d', { willReadFrequently: true });
-  g.font = '100px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(emoji, N / 2, N / 2 + 6);
-  var px = g.getImageData(0, 0, N, N).data, rgb = new Uint8Array(N * N * 3), alpha = new Uint8Array(N * N);
-  for (var i = 0; i < N * N; i++) { rgb[i * 3] = px[i * 4]; rgb[i * 3 + 1] = px[i * 4 + 1]; rgb[i * 3 + 2] = px[i * 4 + 2]; alpha[i] = px[i * 4 + 3]; }
-  return Promise.all([squeeze(rgb), squeeze(alpha)]).then(function (z) {
-    return z[0] && z[1] ? { w: N, h: N, rgb: z[0], alpha: z[1], flate: true } : { w: N, h: N, rgb: rgb, alpha: alpha, flate: false };
-  });
-}
 $('[data-pdf]').addEventListener('click', function (e) {
   var b = e.currentTarget, site = box.getAttribute('data-site'), paper = $('[name="cg-paper"]:checked', dlg).value;
   var ids = C.sample(WORDS, S.f, wanted()), images = {};
   b.disabled = true; msg.textContent = 'Making your cards...';
   var emoji = ids.map(function (i) { return WORDS[i][1]; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
-  Promise.all(emoji.map(function (x) { return picture(x).then(function (im) { images[x] = im; }); })).then(function () {
+  Promise.all(emoji.map(function (x) { return CharadesPdf.picture(x).then(function (im) { images[x] = im; }); })).then(function () {
     var bytes = CharadesPdf.make({ paper: paper, site: site, title: 'Charades cards: ' + mixName(), images: images, cards: ids.map(function (i) { return { word: WORDS[i][0], label: themeOf(i), image: WORDS[i][1] || undefined }; }) });
     var a = el('a'), url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
     a.href = url; a.download = 'charades-cards-' + (S.f.theme || 'mixed') + '-' + paper + '.pdf';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-    msg.textContent = plural(ids.length, 'card') + ' on ' + plural(Math.ceil(ids.length / CharadesPdf.PER_PAGE), 'page') + '. Cut along the dashed lines.';
+    msg.textContent = 'PDF downloaded: ' + plural(ids.length, 'card') + ' on ' + plural(Math.ceil(ids.length / CharadesPdf.PER_PAGE), 'page') + '. Cut along the dashed lines.';
   }).catch(function (err) {
     msg.textContent = "The PDF didn't work this time. Please try again.";
     setTimeout(function () { throw err; });

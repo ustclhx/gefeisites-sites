@@ -9,21 +9,21 @@
     "faq": [
       { "q": "What age can children start playing charades?", "a": "Around three or four, if they can look at a picture and copy it. Turn on Picture mode, choose Animals, and act together with them for the first few turns." },
       { "q": "How long should a turn be for kids?", "a": "Ninety seconds for children under seven, and sixty for older ones. If the countdown makes a child nervous, skip it and just tap New word." },
-      { "q": "Can I print these for a classroom?", "a": "Yes. Pick a theme, press Print cards, and choose up to 72 cards on Letter or A4. Most animal and action cards have a picture beside the word." }
+      { "q": "Can I print these for a classroom?", "a": "Yes. Pick a theme, tap Print cards, and choose up to 72 cards on Letter or A4. Most animal cards have a picture above the word." }
     ],
     "list": { "aud": "kids", "groups": [["Easy animals", "animals", "easy", 18], ["Easy actions", "actions", "easy", 18], ["Jobs kids know", "jobs", "easy", 15], ["Silly ones", "", "funny", 18]] }
   },
   "movie-charades": {
-    "title": "Movie Charades: 250+ Film Titles to Act Out",
-    "description": "Movie charades with more than 250 titles for families, teens, and adults. Draw a film, start the clock, and learn the signals that make titles easy to guess.",
+    "title": "Movie Charades: 250+ Titles to Act Out",
+    "description": "Movie charades with more than 250 titles for families, teens, and adults. Draw a movie, start the clock, and learn the signals that make titles easy to guess.",
     "crumb": "Movie charades",
     "h1": "Movie charades",
     "aud": "family",
     "theme": "movies",
     "faq": [
       { "q": "What is the sign for a movie in charades?", "a": "Hold one hand up like a lens and turn the other beside your head, as if you were cranking an old film camera. Then hold up fingers for the number of words in the title." },
-      { "q": "What are good movies for charades?", "a": "Short titles with something you can show: Jaws, Frozen, King Kong, Up, Titanic. Leave long or abstract titles for people who have played before." },
-      { "q": "Are these movies suitable for children?", "a": "This page opens on Family, which has only titles that suit a mixed room. Choose Kids for the gentlest list. Teens, Adults, and All also include films made for older viewers." }
+      { "q": "What are good movies for charades?", "a": "Short titles with something you can show: Jaws, Frozen, King Kong, Up, Shrek. Leave long or abstract titles for people who have played before." },
+      { "q": "Are these movies suitable for children?", "a": "This page opens on Family, which has only titles that suit a mixed room. Choose Kids for the gentlest list. Teens, Adults, and All also include movies made for older viewers." }
     ],
     "list": { "aud": "", "groups": [["Easy titles", "movies", "easy", 18], ["For the whole family", "movies", "medium", 18, "family"], ["Hard titles", "movies", "hard", 18]] }
   },
@@ -35,7 +35,7 @@
     "aud": "family",
     "theme": "christmas",
     "faq": [
-      { "q": "What are some easy Christmas charades?", "a": "Santa Claus, snowman, reindeer, wrapping gifts, and a snowball fight all work with no hints. Set Difficulty to Easy to get more like them." },
+      { "q": "What are some easy Christmas charades?", "a": "Santa Claus, snowman, reindeer, gift wrapping, and a snowball fight all work with no hints. Set Difficulty to Easy to get more like them." },
       { "q": "How do you act out a Christmas carol?", "a": "Give the song signal, hold up fingers for the number of words, then act the strongest word first. For Silent Night, put a finger to your lips, then lay your head on your hands." },
       { "q": "How many cards do we need for Christmas dinner?", "a": "Plan on five or six for each person. For eight people, print 48 cards and nobody will run out before dessert." }
     ],

@@ -16,7 +16,7 @@
     "faq": [
       {
         "q": "What are some easy Christmas charades?",
-        "a": "Santa Claus, snowman, reindeer, wrapping gifts, and a snowball fight all work with no hints. Set Difficulty to Easy to get more like them."
+        "a": "Santa Claus, snowman, reindeer, gift wrapping, and a snowball fight all work with no hints. Set Difficulty to Easy to get more like them."
       },
       {
         "q": "How do you act out a Christmas carol?",
@@ -53,13 +53,13 @@
 
 The best time for Christmas charades is the gap between dinner and dessert. Two teams, one phone, sixty seconds each. Put the people who cooked on the team that goes second, so they can sit down.
 
-The mix above opens with words for the whole family. If the children have gone to bed, change Players to Adults for office parties, in-laws, and one film people still argue about.
+The mix above opens with words for the whole family. If the kids have gone to bed, change Players to Adults for office parties, in-laws, and one movie people still argue about.
 
 ## Three festive ways to play
 
 **Stocking draw.** Print a set of cards, cut them up, and drop them in a stocking. Everyone draws one after opening a present and acts it before the next present is opened.
 
-**Carol round.** Only songs and lines from songs. The guessers have to sing the answer, not say it.
+**Carol round.** Only songs. Use your own list of carols, or pass every card that isn't one. The guessers have to sing the answer, not say it.
 
 **Santa hat.** The actor wears the hat. Anybody who talks while wearing it loses a point for their team. It's surprisingly hard on an uncle.
 
@@ -83,13 +83,13 @@ On a video call, let one house act and the other guess, then swap. Whoever is ac
 <li>Snowflake</li>
 <li>Christmas star</li>
 <li>Jingle bells</li>
-<li>Opening presents</li>
 <li>Gift wrapping</li>
 <li>Christmas cookie</li>
 <li>Hot chocolate</li>
 <li>Christmas stocking</li>
 <li>Mittens</li>
 <li>Winter scarf</li>
+<li>Angel</li>
 </ul>
 
 ### A bit harder
@@ -99,7 +99,6 @@ On a video call, let one house act and the other guess, then swap. Whoever is ac
 <li>Santa stuck in the chimney</li>
 <li>Decorating the tree</li>
 <li>Baking cookies</li>
-<li>Eggnog</li>
 <li>Christmas parade</li>
 <li>Making a wish list</li>
 <li>Candle in the window</li>
@@ -112,7 +111,8 @@ On a video call, let one house act and the other guess, then swap. Whoever is ac
 <li>Reindeer learning to fly</li>
 <li>Turkey in the oven</li>
 <li>Santa checking his list</li>
-<li>Yule log</li>
+<li>Frosty the Snowman</li>
+<li>Home Alone</li>
 </ul>
 
 ### Funny
@@ -130,7 +130,6 @@ On a video call, let one house act and the other guess, then swap. Whoever is ac
 <li>Santa on vacation</li>
 <li>Christmas tree falling over</li>
 <li>Melting snowman</li>
-<li>Lords a-leaping</li>
 <li>Regifting</li>
 <li>Last-minute shopping</li>
 <li>Assembling toys at midnight</li>
@@ -146,14 +145,14 @@ On a video call, let one house act and the other guess, then swap. Whoever is ac
 <li>Jingle Bell Rock</li>
 <li>Deck the Halls</li>
 <li>White Christmas</li>
-<li>Twelve drummers drumming</li>
 <li>Partridge in a pear tree</li>
 <li>Five golden rings</li>
 <li>Naughty list</li>
 <li>Snowed in</li>
 <li>Christmas Eve bedtime</li>
 <li>Following a gingerbread recipe</li>
+<li>Christmas cracker</li>
+<li>Christmas pudding</li>
 <li>Secret Santa</li>
 <li>Christmas bonus</li>
-<li>New Year's resolution</li>
 </ul>

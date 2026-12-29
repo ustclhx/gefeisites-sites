@@ -13,14 +13,15 @@ You can play without telling us who you are. Your game is saved on your own devi
 
 ## What is saved on your device
 
-So that a reload doesn't wipe out your evening, your browser's local storage keeps:
+So that a reload doesn't wipe out your evening, your browser's local storage keeps these for each page you play on:
 
 - your team names, scores, and whose turn it is;
-- the words you have already seen, and the words from the current round;
-- the seconds left, the round length, and your choice of players, difficulty, theme, and picture mode;
-- whether you turned the sound off.
+- the words you have already seen, including the ones from Heads Up mode, and the words from the current scoreboard round;
+- the seconds left, the round length, and your choice of players, difficulty, theme, and picture mode.
 
-None of this is sent to us. It stays until you clear this site's data in your browser. Pressing New game resets the scores and the used words, but keeps your team names and choices.
+It also remembers whether you turned the sound off. The list of words you got and passed in Heads Up mode is not saved: it's gone when you close that view.
+
+None of this is sent to us. It stays until you clear this site's data in your browser. Tapping New game resets the scores and the used words, but keeps your team names and choices.
 
 ## Printable cards
 
@@ -34,7 +35,7 @@ If something on a page breaks, your browser may send us a short error report wit
 
 ## Fonts
 
-The lettering comes from Google Fonts, so your browser asks Google's servers for the font files and Google receives your IP address with that request.
+The fonts are served from this site along with everything else. Your browser doesn't contact a font company.
 
 ## Advertising
 

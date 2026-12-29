@@ -6,7 +6,7 @@
 //   5. 同一行相邻的可交互控件不挤在一起（间距 ≥ 8px）、竖直方向居中对齐
 // 另外查手机 390 宽有没有横向滚动。浅色、深色各跑一遍。
 // 用法：node shared/checks/render-check.ts <网址> [更多网址…]（预览链接也行）
-import { chromium, type BrowserContext, type Page } from 'playwright';
+import { chromium, type Page } from 'playwright';
 
 export interface Problem {
   scheme: 'light' | 'dark';
@@ -158,29 +158,6 @@ export interface State {
   actions?: ({ click: string } | { fill: [string, string] } | { check: [string, boolean] })[];
 }
 
-const fonts = new Map<string, Promise<{ body: Buffer; type: string }>>();
-async function font(url: string, ua: string) {
-  for (let i = 1; ; i++)
-    try {
-      const r = await fetch(url, { headers: { 'user-agent': ua }, signal: AbortSignal.timeout(6000) });
-      if (!r.ok) throw new Error(`${r.status} ${url}`);
-      return { body: Buffer.from(await r.arrayBuffer()), type: r.headers.get('content-type') || '' };
-    } catch (e) { if (i === 3) throw e; }
-}
-/**
- * Google 字体每个文件只下一次，给这次检查的所有页面共用：每个页面各下一遍时，偶尔有字体请求一直不返回（实测 59 次打开里 1 次，
- * 卡住的全是 fonts.gstatic.com），页面等不到网络静下来就误报。只管字体，站点自己的请求照常走。
- */
-export async function shareFonts(ctx: BrowserContext): Promise<void> {
-  await ctx.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, async (route) => {
-    const url = route.request().url();
-    if (!fonts.has(url)) fonts.set(url, font(url, route.request().headers()['user-agent']));
-    let f;
-    try { f = await fonts.get(url)!; } catch { return route.abort(); }
-    await route.fulfill({ body: f.body, contentType: f.type, headers: { 'access-control-allow-origin': '*' } });
-  });
-}
-
 export async function checkPage(page: Page, url: string, scheme: 'light' | 'dark', actions: State['actions'] = []): Promise<Problem[]> {
   await page.emulateMedia({ colorScheme: scheme });
   await page.goto(url, { waitUntil: 'networkidle' });
@@ -230,7 +207,6 @@ if (import.meta.main) {
   await Promise.all(sizes.flatMap(([label, viewport]) => (['light', 'dark'] as const).map(async (scheme) => {
     for (const t of targets) {
         const ctx = await browser.newContext({ viewport, hasTouch: label === '手机', isMobile: label === '手机' });
-        await shareFonts(ctx);
         let problems: Problem[];
         try {
           problems = await checkPage(await ctx.newPage(), t.url, scheme, t.actions);

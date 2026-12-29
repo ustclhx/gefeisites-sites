@@ -17,6 +17,10 @@ You may print the cards and copy them for your own group, class, or party, inclu
 
 Don't try to break the site, overload it, or copy it wholesale with automated tools. Search engines and AI assistants may read the public pages.
 
+## Fonts
+
+The lettering is Anton and Barlow, used under the SIL Open Font License. The [font licenses](/font-licenses) are on their own page.
+
 ## Titles and names
 
 Movies, characters, and brands mentioned in the word lists belong to their owners. They're here only as things to act out. Nobody who owns them sponsors or approves this site.
@@ -25,7 +29,7 @@ Heads Up mode describes a way of playing with a phone on your forehead. It isn't
 
 ## Play safely
 
-Charades involves jumping about in rooms full of furniture. Clear some space, keep an eye on children, and don't play while driving. You're responsible for how your group plays.
+Charades involves jumping around in rooms full of furniture. Clear some space, keep an eye on children, and don't play while driving. You're responsible for how your group plays.
 
 We sort the words with care, but only you can judge what suits your group. Look through a few before you hand the phone to a child.
 

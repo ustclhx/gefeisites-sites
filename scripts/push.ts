@@ -6,6 +6,7 @@ import { engineItems, localItems, pushItem, siteDir } from './lib/items.ts';
 import { fingerprint } from './lib/layout.ts';
 import { plan, readBase, writeBase } from './lib/sync.ts';
 import { call } from './lib/mcp.ts';
+import { guardLocalOnly } from './lib/local.ts';
 
 const args = process.argv.slice(2);
 const dry = args.includes('--dry-run');
@@ -15,6 +16,7 @@ if (!domain) {
   process.exit(2);
 }
 const dir = siteDir(process.cwd(), domain);
+guardLocalOnly(dir);
 const local = localItems(dir);
 const engine = await engineItems(domain);
 const base = readBase(dir);

@@ -1,7 +1,7 @@
 ---
 {
   "title": "How to Play Charades: Rules, Signals, and Scoring",
-  "description": "Charades rules in plain English: teams, turns, the hand signals everyone should know, scoring, tie-breaks, and how to play with three people or thirty.",
+  "description": "Charades rules in plain English: teams, turns, the hand signals everyone should know, scoring, tiebreakers, and how to play with three people or thirty.",
   "kind": "page",
   "status": "ready",
   "content": { "crumb": "How to play charades" }
@@ -20,7 +20,7 @@ Get your team to say a word or title without making a sound. The team with the m
 
 ## Taking a turn
 
-One player from the first team reads the word without showing their teammates. When the clock starts, they act. Their own team shouts guesses, and there is no limit on wrong ones. If the team says it before time is up, they score a point and the actor can go straight on to the next word. If they're stuck, the actor may pass.
+One player from the first team reads the word without showing their teammates. When the clock starts, they act. Their own team shouts guesses, and there is no limit on wrong ones. If the team says it before time is up, they score a point and the actor can move right on to the next word. If they're stuck, the actor may pass.
 
 When time runs out, the turn moves to the other team. Change actors every turn.
 
@@ -41,9 +41,9 @@ These are the signals most players already know. Run through them before the fir
 | --- | --- |
 | It's a movie | Crank an old film camera beside your head |
 | It's a book | Open your palms like pages |
-| It's a song | Wave a hand outward from your open mouth |
+| It's a song | Pretend to sing into a microphone, without a sound |
 | It's a TV show | Draw a rectangle in the air |
-| It's a quote | Hook two fingers on each hand |
+| It's a quote | Make air quotes with two fingers on each hand |
 | Number of words | Hold up that many fingers |
 | This is word number two | Hold up two fingers again, after the count |
 | Number of syllables | Lay that many fingers on your forearm |
@@ -58,7 +58,7 @@ Give one point for every correct guess. That's all you need.
 
 If you'd like more tension, take a point away for each pass, or let the other team steal: when time runs out, they get one guess at the unfinished word. For a harder game, give two points for anything from the Hard list.
 
-If the scores are level at the end, play a tie-break. Each team picks its best actor, both act the same word at the same time, and the first team to shout it wins.
+If the scores are tied at the end, play a tiebreaker. Each team picks its best actor, both act the same word at the same time, and the first team to shout it wins.
 
 ## Playing with three people
 
@@ -74,4 +74,4 @@ Swap the roles: the whole team acts and one person guesses. It suits shy players
 
 ## Choosing words
 
-Start easy, even with adults. Animals and everyday actions warm people up, and titles are better once the signals come back to everyone. For children, use the [kids charades](/kids-charades) list with pictures. For film fans, there's a page of [movie charades](/movie-charades).
+Start easy, even with adults. Animals and everyday actions warm people up, and titles are better once the signals come back to everyone. For children, use the [kids charades](/kids-charades) list with pictures. For movie fans, there's a page of [movie charades](/movie-charades).

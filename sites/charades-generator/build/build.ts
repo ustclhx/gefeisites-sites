@@ -1,6 +1,6 @@
 // 生成这个站里由数据算出来的文件：site.json、pages/index.md、三个分类页、pages/about.md 里的联系邮箱、tools/charades/script.js。
 // 站名和域名只写在 brand.json（联系邮箱由域名生成：hello@<域名>）：改了它重新跑一遍（node sites/charades-generator/build/build.ts）再推送即可；
-// 图片里的站名和域名另走 dev/og.ts 重新生成、dev/assets.ts 上传。
+// 图片里不写站名和域名，换名不用重做图。
 // 模板、样式、法务页是手写的，里面用 {{ site.name }} / {{ site.data.contact }}，不写死。
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -11,7 +11,8 @@ export { SITE };
 const read = (p: string) => readFileSync(join(SITE, p), 'utf8');
 const readJson = <T>(p: string) => JSON.parse(read(p)) as T;
 
-export interface Brand { name: string; domain: string; copyright_year: string }
+/** local_only：还在本地 Demo 阶段，通用的 push / pull 只肯对本机引擎动它（scripts/lib/local.ts）；上线时删掉这一项 */
+export interface Brand { name: string; domain: string; copyright_year: string; local_only?: boolean }
 export const brand = (): Brand => readJson<Brand>('brand.json');
 export const contactOf = (b: Brand) => `hello@${b.domain}`;
 
@@ -25,8 +26,8 @@ type Group = [title: string, theme: Theme | '', level: Level, count: number, aud
 interface Landing { title: string; description: string; crumb: string; h1: string; aud: Audience | ''; theme: Theme | ''; faq: Faq; list: { aud: Audience | ''; groups: Group[] } }
 
 export const SHOTS = {
-  headsup: { alt: 'A phone held sideways in Heads Up mode showing the word Moonwalk between an orange Pass side and a blue Got it side', caption: 'Heads Up mode: left side to pass, right side when you guess it.' },
-  cards: { alt: 'A printed sheet of twelve charades cards with dashed cutting lines, each with a theme, an emoji, and a word', caption: 'One page of printable cards: 12 to a sheet, ready to cut.' },
+  headsup: { alt: 'A phone held sideways in Heads Up mode showing the word Moonwalk between a blue Got it side and an orange Pass side', caption: 'What your friends see. The blue side is under your right hand.' },
+  cards: { alt: 'The top rows of a printed sheet of charades cards, three to a row with dashed cutting lines, each with a theme and a word', caption: 'The top of a sample sheet. A full page has 12 cards in three columns.' },
 } as const;
 
 export const BOTS = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Googlebot', 'Bingbot', 'DuckDuckBot', 'Applebot', 'Applebot-Extended', 'Amazonbot', 'CCBot', 'meta-externalagent', 'cohere-ai', 'MistralAI-User'];
@@ -71,7 +72,6 @@ export function generate(assets: AssetsFile = readAssets(), b: Brand = brand()):
         status: 'ready',
         content: {
           page: 'home',
-          crumb: 'Charades generator',
           h1: 'Charades generator for game night',
           faq_title: 'Charades generator FAQ',
           faq: readJson<Faq>('src/content/home-faq.json'),
@@ -100,7 +100,7 @@ export function generate(assets: AssetsFile = readAssets(), b: Brand = brand()):
             tool_jsonld: 'off',
           },
         },
-        read(`src/content/${key}.md`).replace('%%words%%', wordLists(l.list, words))
+        read(`src/content/${key}.md`).replace('%%words%%', wordLists(l.list, words)).replace('%%pictures%%', String(words.filter((w) => w.picture).length))
       )
     );
   out.set('pages/about.md', read('src/content/about.md').replaceAll('{{contact}}', `[${contactOf(b)}](mailto:${contactOf(b)})`));
@@ -121,9 +121,9 @@ export function generate(assets: AssetsFile = readAssets(), b: Brand = brand()):
     `- Free charades word generator that runs in the browser. No sign-up, no app, nothing to buy. ${words.length} words and titles.`,
     '- Filters that combine: players (Kids, Teens, Adults, Family), difficulty (Easy, Medium, Hard, Funny), and theme (Movies, Animals, Actions, Disney, Christmas, Halloween, Sports, Jobs).',
     '- No word repeats within a game. When a mix runs out, the page says so and offers to shuffle it.',
-    '- Countdown of 30, 60, or 90 seconds with sounds, and a two-team scoreboard with editable team names. The game is saved in the browser on the same device, not on a server.',
-    '- Heads Up mode: hold the phone sideways on your forehead, tap the right half for a correct guess and the left half to pass. Arrow keys work on a computer.',
-    '- Picture mode shows a large emoji with each word for children who cannot read yet. It uses only kid-friendly words that have an emoji.',
+    '- Countdown of 30, 60, or 90 seconds with sounds, and a two-team scoreboard with editable team names. Each page saves its own game in the browser on the same device, not on a server.',
+    '- Heads Up mode: hold the phone sideways on your forehead, tap with your right hand for a correct guess and with your left hand to pass. On a computer, the right and left arrow keys do the same.',
+    '- Picture mode shows a large emoji with each word for children who cannot read yet. It uses only kid-friendly words whose emoji is clear on its own, so movies and Disney are text only.',
     '- Printable cards: a PDF of 24, 48, or 72 cards, 12 per page, on Letter or A4, made in the browser.',
   ].join('\n');
   const full = [
@@ -141,7 +141,7 @@ export function generate(assets: AssetsFile = readAssets(), b: Brand = brand()):
     '',
     '- Two teams. One player acts without speaking or pointing at objects, and their own team guesses before time runs out.',
     '- Each correct guess is one point. Teams take turns, and the highest score wins.',
-    '- Common signals: crank a camera for a movie, open palms for a book, tug an ear for "sounds like", hold up fingers for the number of words.',
+    '- Common signals: crank a camera for a movie, open palms for a book, tug an ear for "sounds like," and hold up fingers for the number of words.',
     '',
     '## Common questions',
     '',
@@ -163,7 +163,7 @@ export function generate(assets: AssetsFile = readAssets(), b: Brand = brand()):
           robots_extra: `${BOTS.map((n) => `User-agent: ${n}`).join('\n')}\nAllow: /`,
           llms_txt_extra: facts,
           llms_full_txt: full,
-          data: { contact: contactOf(b), copyright_year: b.copyright_year },
+          data: { contact: contactOf(b), copyright_year: b.copyright_year, ...(b.local_only ? { preview: true } : {}) },
           ...(assets.settings ?? {}),
         },
       },

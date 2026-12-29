@@ -2,13 +2,17 @@
 // 筛选和不重复抽词、计分状态存取、PDF（页数、张数、两种纸张、词不溢出）、SEO 长度和标题层级、本地写入脚本只认本机。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync, readdirSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { cpSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { brand, contactOf, generate, SHOTS, SITE } from '../sites/charades-generator/build/build.ts';
-import { AUDIENCES, LEVELS, loadCore, loadPdf, loadWords, pack, THEMES, type Filter } from '../sites/charades-generator/build/load.ts';
+import { AUDIENCES, LEVELS, loadCore, loadPdf, loadWords, pack, parseWords, THEMES, type Filter } from '../sites/charades-generator/build/load.ts';
 import { imagePages } from '../sites/charades-generator/dev/og.ts';
-import { isLocalEngine } from '../sites/charades-generator/dev/local-only.ts';
+import { isLocalEngine } from '../scripts/lib/local.ts';
 import { parsePage } from '../scripts/lib/layout.ts';
 
 const root = join(import.meta.dirname, '..');
@@ -35,17 +39,18 @@ test('站名和域名只写在 brand.json：手写的文件里不许写死', () 
     if (allowed.has(f) || /\.(png|ico|jpe?g|webp|pdf)$/i.test(f)) continue;
     let text = '';
     try { text = readFileSync(join(root, f), 'utf8'); } catch { continue; } // 已从工作区删掉、还没提交的文件
-    if (text.includes(name)) bad.push(`${f}：写死了站名「${name}」，改用模板里的 {{ site.name }}，或从 brand.json 读`);
+    if (text.toLowerCase().includes(name.toLowerCase())) bad.push(`${f}：写死了站名「${name}」，改用模板里的 {{ site.name }}，或从 brand.json 读`);
     if (text.toLowerCase().includes(domain.toLowerCase())) bad.push(`${f}：写死了域名「${domain}」，改用 {{ site.domain }} / {{ site.url }}，或从 brand.json 读`);
   }
   assert.deepEqual(bad, []);
 });
 
-test('换站名和域名：只改 brand.json 重新生成，页面、设置、联系邮箱、图片里旧站名旧域名零残留', () => {
+// 引擎渲染出来的 canonical、sitemap、分享卡、面包屑由 dev/check-local.ts 对着 brand.json 查，换名后的由 dev/rename-check.ts 在本机引擎上演练
+test('换站名和域名：只改 brand.json 重新生成，页面、设置、联系邮箱里旧站名旧域名零残留，图片里本来就不写', () => {
   const old = brand();
   const next = { ...old, name: 'Zeta Sample Site', domain: 'zeta-sample.example' };
-  const out = [...generate(undefined, next), ...imagePages(next)];
-  assert.deepEqual(out.filter(([, t]) => t.includes(old.name) || t.toLowerCase().includes(old.domain)).map(([f]) => f), [], '这些生成结果里还留着旧站名或旧域名');
+  const out = [...generate(undefined, next), ...imagePages()];
+  assert.deepEqual(out.filter(([, t]) => [old.name, old.domain].some((x) => t.toLowerCase().includes(x.toLowerCase()))).map(([f]) => f), [], '这些生成结果里还留着旧站名或旧域名');
   const site = JSON.parse(generate(undefined, next).get('site.json')!);
   assert.equal(site.name, next.name);
   assert.equal(site.settings.data.contact, contactOf(next));
@@ -75,32 +80,107 @@ test('词库：每个分类和每种三项组合都有足够的词', () => {
   for (const level of LEVELS) assert.ok(n({ level }) >= 200, `${level} 只有 ${n({ level })} 条`);
   for (const theme of THEMES) {
     assert.ok(n({ theme }) >= 100, `${theme} 只有 ${n({ theme })} 条`);
-    assert.ok(n({ theme, pic: true }) >= 20, `图标模式的 ${theme} 只有 ${n({ theme, pic: true })} 条`);
     for (const aud of AUDIENCES) for (const level of LEVELS) assert.ok(n({ aud, level, theme }) >= 10, `${aud} + ${level} + ${theme} 只有 ${n({ aud, level, theme })} 条`);
   }
 });
 
-test('Kids、Family 和图标模式里没有不适合儿童的词', () => {
-  const banned =
-    /\b(beers?|wine|whisk(e)?y|vodka|cocktails?|bartender|sommelier|drunk|hangover|tailgating|poker|casino|gambl\w*|smok\w*|cigar\w*|vap(e|ing)|drugs?|weed|sex\w*|nude|naked|kiss\w*|dating|divorce|mistress|affair|stripp?ers?|striptease|blood|bloody|gore|kill\w*|murder\w*|corpse|suicide|guns?|pistol|rifle|knife|chainsaw|serial|torture|colonoscopy|nipple|damn|hell|crap|ouija|exorci\w*|bouncer|undertaker|brawl|tattoo|swiping|ghosted)\b/i;
-  const adultFilms = ['The Godfather', 'Pulp Fiction', 'Fight Club', 'The Silence of the Lambs', 'Gladiator', 'Braveheart', 'Goodfellas', 'Fatal Attraction', 'The Matrix', 'The Terminator', 'Alien vs. Predator', 'The Exorcist', 'The Shining', 'Psycho', 'Scream', 'Carrie', 'Get Out', 'The Blair Witch Project', 'A Nightmare on Elm Street', "Rosemary's Baby", 'Die Hard', 'Bad Santa', 'Love Actually', 'The Hangover', 'Bridesmaids', 'Superbad', 'Anchorman', 'Pretty Woman', 'Taxi Driver', 'The Wolf of Wall Street', 'No Country for Old Men', 'Titanic', 'Twilight', 'The Hunger Games', 'A Quiet Place', 'Snakes on a Plane', 'Speed'];
-  const names = new Set(entries.map((e) => e.word));
-  for (const f of adultFilms) assert.ok(names.has(f), `禁片名单里的「${f}」词库里没有，名单写错了`);
-  const child = new Set([...core.pool(words, F({ aud: 'kids' })), ...core.pool(words, F({ aud: 'family' })), ...core.pool(words, F({ pic: true }))]);
-  const bad = [...child].map((i) => words[i][0]).filter((w) => banned.test(w) || adultFilms.includes(w));
-  // 「Kissing」之类只许在成人段；命中就把词移到 [… | a] 或 [… | ta] 段
-  assert.deepEqual(bad, []);
-  // 标了 kids 的词 teens / adults / family 也都看得到，不会只出现在一个人群里
-  for (const e of entries) if (e.audiences.includes('kids')) assert.equal(e.audiences.length, 4, e.word);
+// 儿童词守卫：词和片名都先归一化（不分大小写、去掉标点和开头的 The）再比
+const norm = (t: string) => t.toLowerCase().replace(/&/g, ' and ').replace(/['’.]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^the /, '');
+const BANNED = new RegExp(`\\b(${[
+  'alcohol\\w*', 'booze', 'liquor', 'beers?', 'wines?', 'champagne', 'whisk(?:e)?y', 'vodka', 'tequila', 'rum', 'gin', 'martini', 'margarita', 'cocktails?', 'bartender', 'bartending', 'sommelier', 'barfly', 'pub', 'drunk\\w*', 'tipsy', 'hangover', 'hungover', 'tailgating', 'shots', 'keg',
+  'poker', 'casino', 'gambl\\w*', 'betting', 'smok\\w*', 'cigar\\w*', 'tobacco', 'vap(?:e|es|ing)', 'drugs?', 'weed', 'marijuana', 'cannabis', 'cocaine', 'heroin', 'stoned',
+  'sex\\w*', 'nud(?:e|es|ity|ist)', 'naked', 'topless', 'kiss\\w*', 'making out', 'dating', 'one night stand', 'divorce', 'mistress', 'affair', 'pregnan\\w*', 'condom', 'lingerie', 'stripp?ers?', 'striptease', 'strip club', 'nipple', 'boobs?', 'butt', 'colonoscopy',
+  'blood\\w*', 'gore', 'gory', 'kill\\w*', 'murder\\w*', 'corpse', 'suicide', 'guns?', 'gunfight', 'shooting', 'pistol', 'rifle', 'knife', 'stab\\w*', 'chainsaw', 'serial', 'tortur\\w*', 'execution', 'hanging a man',
+  'damn', 'hell', 'crap', 'ass', 'bitch', 'bastard', 'ouija', 'exorci\\w*', 'bouncer', 'undertaker', 'brawl', 'tattoo', 'swiping', 'ghosted',
+].join('|')})\\b`);
+const ADULT_FILMS = ['The Godfather', 'Pulp Fiction', 'Fight Club', 'The Silence of the Lambs', 'Gladiator', 'Braveheart', 'Goodfellas', 'Fatal Attraction', 'The Matrix', 'The Terminator', 'Alien vs. Predator', 'The Exorcist', 'The Shining', 'Psycho', 'Scream', 'Carrie', 'Get Out', 'The Blair Witch Project', 'A Nightmare on Elm Street', "Rosemary's Baby", 'Die Hard', 'Bad Santa', 'Love Actually', 'The Hangover', 'Bridesmaids', 'Superbad', 'Anchorman', 'Pretty Woman', 'Taxi Driver', 'The Wolf of Wall Street', 'No Country for Old Men', 'Titanic', 'Twilight', 'The Hunger Games', 'A Quiet Place', 'Snakes on a Plane', 'Speed'];
+const adultFilm = new Set(ADULT_FILMS.map(norm));
+const unsuitable = (w: string) => BANNED.test(norm(w)) || adultFilm.has(norm(w));
+
+test('儿童词守卫本身：该拦的拦住，不误伤', () => {
+  for (const w of ['Alcohol', 'Drinking ALCOHOL', 'Wine-tasting', 'Bottle of rum', 'the exorcist', 'PULP FICTION', 'Godfather', 'Strip club', 'Bloody nose', 'Naked mole rat', 'Kissing booth']) assert.ok(unsuitable(w), `漏了「${w}」`);
+  for (const w of ['Ginger ale', 'Racing Stripes', 'Speed skating', 'Hanging ornaments', 'Seashell', 'Skeleton', 'Classroom', 'Butterfly', 'Drumroll', 'Screaming on a roller coaster', 'Falling star', 'Public speaking']) assert.ok(!unsuitable(w), `误伤「${w}」`);
 });
 
-test('筛选：三项条件同时满足；选「全部」等于不筛；图标模式只出带 emoji 的儿童词', () => {
+test('Kids、Family 和图标模式里没有不适合儿童的词', () => {
+  const names = new Set(entries.map((e) => norm(e.word)));
+  for (const f of ADULT_FILMS) assert.ok(names.has(norm(f)), `禁片名单里的「${f}」词库里没有，名单写错了`);
+  const child = new Set([...core.pool(words, F({ aud: 'kids' })), ...core.pool(words, F({ aud: 'family' })), ...core.pool(words, F({ pic: true }))]);
+  // 命中就把词移到 [… | a] 或 [… | ta] 段
+  assert.deepEqual([...child].map((i) => words[i][0]).filter(unsuitable), []);
+  // 标了 kids 的词 teens / adults / family 也都看得到，不会只出现在一个人群里
+  for (const e of entries) {
+    assert.equal(new Set(e.audiences).size, e.audiences.length, e.word);
+    if (e.audiences.includes('kids')) assert.deepEqual([...e.audiences].sort(), [...AUDIENCES].sort(), e.word);
+  }
+});
+
+test('词库写法：人群和主题重复、+ 前面没有 emoji 都不收', () => {
+  for (const bad of ['[easy | kkkk]\nLion', '[easy | ktafk]\nLion', '[easy | ktaf | animals]\nLion', '[easy | ktaf | movies movies]\nLion']) assert.throws(() => parseWords('animals', bad), /段头写错了/, bad);
+  assert.deepEqual(parseWords('animals', '[easy | ktaf]\nMosquito 🦟+!; Owl 🦉; Moth').map((e) => [e.word, e.emoji, e.picture, e.levels.length]), [['Mosquito', '🦟', true, 2], ['Owl', '🦉', false, 1], ['Moth', '', false, 1]]);
+});
+
+test('图标：片名和角色名只有文字；图标模式只出标了 + 的儿童词，而且没有两个词用同一个图', () => {
+  const seen = new Map<string, string>();
+  for (const e of entries) {
+    if (e.themes.includes('movies') || e.themes.includes('disney')) assert.equal(e.emoji, '', `「${e.word}」是片名或角色名，不配图`);
+    if (!e.picture) continue;
+    assert.ok(e.emoji && e.audiences.includes('kids'), `「${e.word}」标了 +，但没有 emoji 或不是儿童词`);
+    assert.ok(e.word.split(' ').length <= 4, `「${e.word}」太长，一张图说不清，去掉 +`);
+    assert.ok(!seen.has(e.emoji), `「${e.word}」和「${seen.get(e.emoji)}」是同一个图，孩子分不清，去掉一个的 +`);
+    seen.set(e.emoji, e.word);
+  }
+  assert.ok(seen.size >= 150, `图标模式只有 ${seen.size} 个词`);
+  // 审查点过名的：图不等于词，不能回到图标模式
+  for (const w of ['Playing hide and seek', 'Christmas card', 'Candy bag', 'Kitten playing with yarn', 'Pizza delivery driver', 'Architect', 'Corn maze', 'Losing a tooth', 'Moonwalk']) assert.ok(!entries.find((e) => e.word === w)!.picture, w);
+});
+
+/** 文案里举的示例词 → 读者照那一段的筛选必须抽得到。引号和斜体里的词都要在这里登记，不是词库里的写 null */
+const EXAMPLES: Record<string, Record<string, [string, Partial<Filter>] | null>> = {
+  'src/content/home.md': {
+    'close enough': null,
+    'failing a driving test': ['Failing a driving test', { aud: 'teens', level: 'funny' }],
+    procrastinating: ['Procrastinating', { aud: 'adults', level: 'hard' }],
+    'winning streak': ['Winning streak', { aud: 'adults', level: 'hard' }],
+    'bobbing for apples': ['Bobbing for apples', { aud: 'family', theme: 'halloween' }],
+    'penguin on a slippery floor': ['Penguin on a slippery floor', { aud: 'family' }],
+  },
+  'src/content/kids-charades.md': { teacher: ['Teacher', { aud: 'kids', theme: 'jobs' }], 'You are a teacher': null },
+  'src/content/movie-charades.md': { the: null, of: null, 'sounds like': null, 'The Lion King': ['The Lion King', { aud: 'family', theme: 'movies' }], 'King Kong': ['King Kong', { aud: 'family', theme: 'movies' }] },
+  'src/content/christmas-charades.md': {},
+  'src/content/landing.json': {
+    'Jaws, Frozen, King Kong, Up, Shrek': null, // 见下面的列举
+  },
+  'pages/how-to-play.md': { the: null },
+};
+test('文案里举的示例词，在它说的那组筛选里都抽得到', () => {
+  const can = (word: string, f: Partial<Filter>) => core.pool(words, F(f)).some((i) => words[i][0] === word);
+  for (const [file, known] of Object.entries(EXAMPLES)) {
+    const text = readFileSync(join(SITE, file), 'utf8').replace(/^---\n[\s\S]*?\n---\n/, '');
+    if (file.endsWith('.md'))
+      for (const m of text.matchAll(/"([^"]+)"|(?<!\*)\*([^*\n]+)\*(?!\*)/g)) {
+        const q = (m[1] ?? m[2]).replace(/[.,]$/, '');
+        assert.ok(q in known, `${file} 里的「${q}」没登记：是示例词就写上它该在哪组筛选里抽到，不是就写 null`);
+      }
+    for (const [q, at] of Object.entries(known)) {
+      assert.ok(text.includes(q), `${file} 里已经没有「${q}」，从登记里删掉`);
+      if (at) assert.ok(can(...at), `${file} 举了「${at[0]}」，但按 ${JSON.stringify(at[1])} 抽不到`);
+    }
+  }
+  const landing = readFileSync(join(SITE, 'src/content/landing.json'), 'utf8').toLowerCase();
+  for (const w of ['Jaws', 'Frozen', 'King Kong', 'Up', 'Shrek']) assert.ok(can(w, { aud: 'family', theme: 'movies' }), w);
+  for (const w of ['Santa Claus', 'Snowman', 'Reindeer', 'Gift wrapping', 'Snowball fight']) assert.ok(landing.includes(w.toLowerCase()) && can(w, { aud: 'family', theme: 'christmas', level: 'easy' }), w);
+  assert.ok(can('Silent Night', { aud: 'family', theme: 'christmas' }));
+  assert.ok(can('Moonwalk', { aud: 'family' }), '示例图里的词');
+});
+
+test('筛选：三项条件同时满足；选「全部」等于不筛', () => {
   for (const i of core.pool(words, F({ aud: 'teens', level: 'funny', theme: 'sports' }))) {
     const e = entries[i];
     assert.ok(e.audiences.includes('teens') && e.levels.includes('funny') && e.themes.includes('sports'), e.word);
   }
   assert.equal(core.pool(words, F()).length, words.length);
-  for (const i of core.pool(words, F({ pic: true }))) assert.ok(entries[i].emoji && entries[i].audiences.includes('kids'), entries[i].word);
+  for (const i of core.pool(words, F({ pic: true }))) assert.ok(entries[i].picture, entries[i].word);
 });
 
 test('抽词：一局里不重复，抽完返回 -1，重新洗牌只放回当前这组', () => {
@@ -119,6 +199,12 @@ test('抽词：一局里不重复，抽完返回 -1，重新洗牌只放回当�
   core.reshuffle(words, s);
   assert.equal(core.left(words, s).length, total);
   assert.deepEqual(s.used, [other], '别的组合抽过的词仍算用过');
+  // Heads Up 也从这里拿词：不动记分板上的词，洗牌也不把它放回去
+  const onBoard = core.draw(words, s, rand);
+  const taken = core.take(words, s, rand);
+  assert.ok(s.word === onBoard && taken !== onBoard && s.used.includes(taken));
+  core.reshuffle(words, s);
+  assert.ok(s.used.includes(onBoard) && !s.used.includes(taken));
 });
 
 test('一局：答对加分、重开退回本轮的分、换队、手动加减不低于 0、新的一局清空', () => {
@@ -146,16 +232,32 @@ test('存取：刷新后原样恢复，计时中的一轮变成暂停；坏数�
   const s = core.fresh();
   s.f = F({ aud: 'adults', theme: 'movies' }); s.len = 90; s.teams[0].n = 'Couch'; s.teams[1].s = 7; s.turn = 1;
   core.start(s); core.draw(words, s, rng(5)); core.got(s); s.left = 41;
-  const back = core.load(core.save(s, 'b1'), 'b1', words.length)!;
+  const back = core.load(core.save(s, 'b1'), 'b1', words)!;
   assert.deepEqual(back, { ...s, phase: 'pause' });
-  const moved = core.load(core.save(s, 'b1'), 'b2', words.length)!;
+  const moved = core.load(core.save(s, 'b1'), 'b2', words)!;
   assert.deepEqual([moved.used, moved.word, moved.teams[1].s, moved.phase], [[], -1, 8, 'free'], '词库变了：比分留下，词的编号作废');
-  assert.equal(core.load(null, 'b1', 9), null);
-  assert.equal(core.load('{oops', 'b1', 9), null);
-  const odd = core.load(JSON.stringify({ bank: 'b1', s: { teams: [{ n: 5, s: -4 }], turn: 9, used: [99999, 'x'], word: 1e9, len: 7, left: 1e9, phase: '?', f: { aud: 'x' } } }), 'b1', words.length)!;
-  assert.deepEqual(odd, core.fresh());
+  assert.equal(core.load(null, 'b1', words), null);
+  assert.equal(core.load('{oops', 'b1', words), null);
+  const raw = (o: object) => core.load(JSON.stringify({ bank: 'b1', s: o }), 'b1', words)!;
+  assert.deepEqual(raw({ teams: [{ n: 5, s: -4 }], turn: 9, used: [99999, 'x'], word: 1e9, len: 7, left: 1e9, phase: '?', f: { aud: 'x' } }), core.fresh());
   const all = core.fresh(); all.f.aud = '';
-  assert.equal(core.load(core.save(all, 'b'), 'b', 9)!.f.aud, '', '选了 All 要记住');
+  assert.equal(core.load(core.save(all, 'b'), 'b', words)!.f.aud, '', '选了 All 要记住');
+  // 筛选字段坏了：不报错，也不会留下空词池
+  for (const bad of [{ toString: null }, 'constructor', '__proto__', 'hasOwnProperty', ['kids'], 1, null, true])
+    for (const k of ['aud', 'level', 'theme']) assert.deepEqual(raw({ f: { [k]: bad } }), core.fresh(), `${k} = ${JSON.stringify(bad)}`);
+  assert.deepEqual(raw({ f: 'x', teams: 'y', used: { length: 3 }, got: 4 }), core.fresh());
+  assert.deepEqual(raw({ f: { aud: 'kids', theme: 'movies', pic: true } }).f, core.fresh().f, '没有词的组合回到默认');
+  // 当前词要真的抽过、而且还在这组筛选里
+  const lion = words.findIndex((w) => w[0] === 'Lion'), f = F({ aud: 'kids', theme: 'animals' });
+  assert.equal(raw({ f, word: lion, used: [lion], phase: 'pause', left: 9 }).word, lion);
+  assert.equal(raw({ f, word: lion, used: [], phase: 'pause', left: 9 }).word, -1, '没抽过');
+  assert.equal(raw({ f: F({ aud: 'kids', theme: 'jobs' }), word: lion, used: [lion], phase: 'pause', left: 9 }).word, -1, '不在筛选里');
+  // 剩余时间：不足一秒照原样，到 0 就是时间到，不会变回整轮
+  assert.deepEqual([raw({ f, len: 60, left: 0.4, phase: 'run', used: [lion], word: lion })].map((x) => [x.phase, x.left]), [['pause', 0.4]]);
+  for (const phase of ['run', 'pause', 'time']) {
+    const x = raw({ f, len: 60, left: 0, phase, used: [lion], word: lion });
+    assert.deepEqual([x.phase, x.left, x.word], ['time', 0, lion], phase);
+  }
 });
 
 const read = (b: Uint8Array) => Buffer.from(b).toString('latin1');
@@ -224,9 +326,29 @@ test('SEO：每种模板正好一个 H1，正文从 H2 开始，标题不跳级�
     steps(ls, f);
     for (const m of body.matchAll(/<img [^>]*>/g)) assert.match(m[0], /alt="[^"]{10,}" width="\d+" height="\d+"/);
   }
-  assert.equal(levels(readFileSync(join(SITE, 'tools/charades/index.html'), 'utf8')).join(), '2', '工具里只有打印弹窗一个 H2');
+  assert.equal(levels(readFileSync(join(SITE, 'tools/charades/index.html'), 'utf8')).join(), '2', '工具里写死的只有打印弹窗一个 H2；点出来的由 dev/check-local.ts 查');
   const home = pages.find((p) => p.f === 'index.md')!.body;
   for (const s of Object.values(SHOTS)) assert.ok(home.includes(s.alt), '首页要有示例图');
+});
+
+test('结构化数据：首页不带面包屑，其他页都有名字可用', () => {
+  for (const { f, meta } of pages) assert.equal(!!(meta.content as { crumb?: string }).crumb, f !== 'index.md', `${f} 的 content.crumb`);
+});
+
+test('字体自己放：不请求 Google，样式里的地址和文件内容对得上，许可证随文件带着、页面上也有全文', () => {
+  const css = readFileSync(join(SITE, 'theme/style.css'), 'utf8'), layout = readFileSync(join(SITE, 'theme/layout.html'), 'utf8');
+  for (const f of ['theme', 'tools/charades', 'tools/charades/src', 'pages', 'dev'].flatMap((d) => readdirSync(join(SITE, d), { withFileTypes: true }).filter((x) => x.isFile()).map((x) => join(d, x.name)))) assert.ok(!/fonts\.(googleapis|gstatic)\.com|Google Fonts/.test(readFileSync(join(SITE, f), 'utf8')), `${f} 还在用 Google Fonts`);
+  const files = readdirSync(join(SITE, 'assets/fonts')).filter((x) => x.endsWith('.woff2'));
+  assert.deepEqual([...css.matchAll(/url\("\/_a\/([^."]+)\./g)].map((m) => `${m[1]}.woff2`).sort(), files.sort());
+  for (const f of files) {
+    const url = `/_a/${f.replace('.woff2', '')}.${createHash('sha256').update(readFileSync(join(SITE, 'assets/fonts', f))).digest('hex').slice(0, 10)}.woff2`;
+    assert.ok(css.includes(`url("${url}")`), `style.css 里 ${f} 的地址要是 ${url}（换了字体文件就要改）`);
+    if (layout.includes(f.replace('.woff2', '.'))) assert.ok(layout.includes(url), 'layout.html 的预加载地址');
+  }
+  assert.match(css, /\/\*! Anton: Copyright 2020[^*]*Barlow: Copyright 2017/);
+  const page = readFileSync(join(SITE, 'pages/font-licenses.md'), 'utf8');
+  for (const n of ['anton', 'barlow']) assert.match(readFileSync(join(SITE, `assets/fonts/OFL-${n}.txt`), 'utf8'), /Copyright \d{4}[\s\S]*SIL OPEN FONT LICENSE Version 1\.1/);
+  for (const t of ['Copyright 2020 The Anton Project Authors', 'Copyright 2017 The Barlow Project Authors', 'THE FONT SOFTWARE IS PROVIDED "AS IS"']) assert.ok(page.includes(t), t);
 });
 
 test('首页工具下方 1,200–1,800 词，主词占比 2.5%–3.5%，次词都出现', () => {
@@ -249,12 +371,61 @@ test('广告占位：最多两个、高度写死、Heads Up 界面里没有；�
   for (const t of [tpl, tool, readFileSync(join(SITE, 'theme/layout.html'), 'utf8')]) assert.ok(!/googlesyndication|adsbygoogle/.test(t));
 });
 
-test('本地 Demo 的写入脚本：引擎不是本机地址时，在发任何请求之前退出', () => {
+/** 跑一个脚本（不挡住本进程里的模拟服务） */
+const run = (file: string, args: string[], env: Record<string, string | undefined>, cwd = root) =>
+  new Promise<{ status: number | null; err: string }>((done) => {
+    const p = spawn('node', [file, ...args], { cwd, env: { ...process.env, ...env }, stdio: ['ignore', 'ignore', 'pipe'] });
+    let err = '';
+    p.stderr.on('data', (d) => (err += d));
+    p.on('close', (status) => done({ status, err }));
+  });
+/** 回环上的模拟服务，记下收到的请求 */
+async function mock(handler: http.RequestListener) {
+  const seen: { url?: string; auth?: string }[] = [];
+  const s = http.createServer((req, res) => { seen.push({ url: req.url, auth: req.headers.authorization }); handler(req, res); });
+  await new Promise<void>((r) => s.listen(0, '127.0.0.1', r));
+  return { seen, url: `http://127.0.0.1:${(s.address() as AddressInfo).port}`, close: () => { s.closeAllConnections(); s.close(); } };
+}
+
+test('只在本地的站：自己的写入脚本、通用 push / pull、读本地站的脚本，地址不是本机时都在发请求之前退出', async () => {
   assert.ok(isLocalEngine('https://localhost:8799') && isLocalEngine('http://127.0.0.1:1/'));
-  assert.ok(!isLocalEngine('https://localhost.example.com') && !isLocalEngine(''));
-  for (const f of ['assets.ts', 'publish-local.ts', 'sync-base.ts']) {
-    const r = spawnSync('node', [join(SITE, 'dev', f)], { cwd: root, encoding: 'utf8', env: { ...process.env, GEFEISITES_ENGINE: 'https://engine.invalid', GEFEISITES_MCP_TOKEN: 'x' } });
-    assert.equal(r.status, 2, `${f} 应该在写之前退出：${r.stderr}`);
-    assert.match(r.stderr, /只写本机引擎/);
-  }
+  for (const u of ['https://localhost.example.com', 'http://localhost@evil.example', 'http://127.0.0.1.evil.example', '']) assert.ok(!isLocalEngine(u), u);
+  assert.equal(brand().local_only, true, '还没上线就要有 local_only');
+  const { domain } = brand(), dev = (f: string) => join(SITE, 'dev', f), remote = { GEFEISITES_ENGINE: 'https://engine.invalid', GEFEISITES_MCP_TOKEN: 'x' };
+  const cases: [string, string[]][] = [
+    ...['assets.ts', 'publish-local.ts', 'sync-base.ts', 'rename-check.ts'].map((f): [string, string[]] => [dev(f), []]),
+    // 按域名、按目录名都拦；pull 混在别的站后面也拦
+    ...[[domain], [domain, '--dry-run'], ['charades-generator']].map((a): [string, string[]] => [join(root, 'scripts/push.ts'), a]),
+    ...[[domain], ['charades-generator'], ['wordladdersolver.org', domain]].map((a): [string, string[]] => [join(root, 'scripts/pull.ts'), a]),
+    ...['check-local.ts', 'interact-check.ts', 'wordfreq.ts'].map((f): [string, string[]] => [dev(f), ['https://engine.invalid']]),
+  ];
+  await Promise.all(cases.map(async ([f, args]) => {
+    const r = await run(f, args, remote);
+    assert.equal(r.status, 2, `${f} ${args.join(' ')} 应该在发请求之前退出：${r.err}`);
+    assert.match(r.err, /只许用本机引擎|只查本机/);
+  }));
+});
+
+test('本机引擎：不跟跳转，只用这次明确给的令牌', async () => {
+  const away = await mock((_, res) => res.end('{}'));
+  const hop = await mock((_, res) => { res.writeHead(307, { location: `${away.url}/mcp` }); res.end(); });
+  const plain = await mock((_, res) => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({ result: { content: [{ type: 'text', text: '[]' }] } })); });
+  // 复制一份脚本到临时目录，旁边放一个带「正式令牌」的 .env，看它会不会被拿去用
+  const dir = mkdtempSync(join(tmpdir(), 'charades-mcp-'));
+  cpSync(join(root, 'scripts'), join(dir, 'scripts'), { recursive: true });
+  writeFileSync(join(dir, 'package.json'), '{"type":"module"}');
+  writeFileSync(join(dir, '.env'), 'GEFEISITES_MCP_TOKEN=from-dotenv\n');
+  writeFileSync(join(dir, 'go.ts'), "import { call } from './scripts/lib/mcp.ts';\nawait call('list_sites');\n");
+  try {
+    const bounced = await run(join(dir, 'go.ts'), [], { GEFEISITES_ENGINE: hop.url, GEFEISITES_MCP_TOKEN: 'given' }, dir);
+    assert.notEqual(bounced.status, 0);
+    assert.deepEqual([hop.seen.length, away.seen.length], [1, 0], '跳转要被拒，第二个地址一个请求也收不到');
+    const bare = await run(join(dir, 'go.ts'), [], { GEFEISITES_ENGINE: plain.url, GEFEISITES_MCP_TOKEN: undefined }, dir);
+    assert.notEqual(bare.status, 0);
+    assert.match(bare.err, /明确给本地令牌/);
+    assert.equal(plain.seen.length, 0);
+    const ok = await run(join(dir, 'go.ts'), [], { GEFEISITES_ENGINE: plain.url, GEFEISITES_MCP_TOKEN: 'given' }, dir);
+    assert.equal(ok.status, 0, ok.err);
+    assert.equal(plain.seen[0].auth, 'Bearer given');
+  } finally { for (const s of [away, hop, plain]) s.close(); }
 });

@@ -3,14 +3,18 @@
 // 写完用 git diff 看引擎里改了什么，确认后提交。
 import { call } from './lib/mcp.ts';
 import { engineItems, localItems, siteDir, writeLocal, type Items } from './lib/items.ts';
+import { guardLocalOnly } from './lib/local.ts';
 import { pullPlan, readBase, writeBase } from './lib/sync.ts';
 
 const root = process.cwd();
-const domains = process.argv.slice(2).length ? process.argv.slice(2) : (await call<{ domain: string }[]>('list_sites')).map((s) => s.domain);
+const asked = process.argv.slice(2);
+for (const domain of asked) guardLocalOnly(siteDir(root, domain));
+const domains = asked.length ? asked : (await call<{ domain: string }[]>('list_sites')).map((s) => s.domain);
 if (!domains.length) console.log('引擎上还没有网站');
 let conflicted = false;
 for (const domain of domains) {
   const dir = siteDir(root, domain);
+  guardLocalOnly(dir);
   const engine = await engineItems(domain);
   const local = localItems(dir);
   const base = readBase(dir);

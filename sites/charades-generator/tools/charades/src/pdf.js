@@ -100,5 +100,23 @@ var CharadesPdf = (function () {
     chunks.forEach(function (b) { out.set(b, pos); pos += b.length; });
     return out;
   }
-  return { make: make, fit: fit, width: width, PER_PAGE: PER_PAGE, PAPER: PAPER, MARGIN: MARGIN, PAD: PAD, COLS: COLS };
+  /* zlib where the browser has it, plain bytes otherwise: both are valid in a PDF */
+  function squeeze(bytes) {
+    if (!window.CompressionStream) return Promise.resolve(null);
+    return new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer().then(function (b) { return new Uint8Array(b); });
+  }
+  /* PDF fonts have no emoji, so each one is drawn on a canvas and placed as a small picture */
+  function picture(emoji) {
+    var N = 128, c = document.createElement('canvas'); c.width = c.height = N;
+    var g = c.getContext('2d', { willReadFrequently: true });
+    g.font = '100px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(emoji, N / 2, N / 2 + 6);
+    var px = g.getImageData(0, 0, N, N).data, rgb = new Uint8Array(N * N * 3), alpha = new Uint8Array(N * N);
+    for (var i = 0; i < N * N; i++) { rgb[i * 3] = px[i * 4]; rgb[i * 3 + 1] = px[i * 4 + 1]; rgb[i * 3 + 2] = px[i * 4 + 2]; alpha[i] = px[i * 4 + 3]; }
+    return Promise.all([squeeze(rgb), squeeze(alpha)]).then(function (z) {
+      return z[0] && z[1] ? { w: N, h: N, rgb: z[0], alpha: z[1], flate: true } : { w: N, h: N, rgb: rgb, alpha: alpha, flate: false };
+    });
+  }
+  return { make: make, picture: picture, fit: fit, width: width, PER_PAGE: PER_PAGE, PAPER: PAPER, MARGIN: MARGIN, PAD: PAD, COLS: COLS };
 })();

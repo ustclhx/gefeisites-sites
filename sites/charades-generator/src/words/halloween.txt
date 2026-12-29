@@ -1,18 +1,18 @@
 [easy | ktaf]
-Ghost 👻; Pumpkin 🎃; Witch 🧙‍♀️; Black cat 🐈‍⬛; Skeleton 💀; Vampire 🧛; Zombie 🧟; Trick or treat 🍬; Spider web 🕸️; Mummy; Monster 👹; Scarecrow; Broomstick 🧹; Full moon 🌕; Bat flapping its wings; Haunted house 🏚️; Costume party 🎭; Candy bag 🍭; Alien 👽; Robot costume; Wizard 🧙; Mask; Eating candy; Knocking on a door 🚪; Saying boo!; Princess costume; Cat costume; Owl hooting at night
+Ghost 👻+; Pumpkin 🎃+; Witch 🧙‍♀️+; Black cat 🐈‍⬛+; Skeleton 💀+; Vampire 🧛+; Zombie 🧟+; Trick or treat 🍬; Spider web 🕸️+; Mummy; Monster 👹+; Scarecrow; Broomstick 🧹+; Full moon 🌕+; Bat flapping its wings; Haunted house 🏚️+; Costume party 🎭; Candy bag; Alien 👽+; Robot costume; Wizard 🧙+; Mask; Eating candy; Knocking on a door 🚪+; Saying boo!; Owl hooting at night
 [medium | ktaf]
-Frankenstein's monster; Werewolf; Carving a pumpkin; Bobbing for apples 🍎!; Witch flying on a broom; Casting a spell 🪄; Headless horseman; Mad scientist 🧪!; Haunted hayride; Corn maze 🌽; Invisible man; Rattling chains; Walking through a spider web!; Ghost who is afraid of people!; Zombie doing yoga!; Vampire brushing his fangs!; Mummy coming unwrapped!; Skeleton dancing 🕺!; Potion bubbling in a cauldron; Creaky door; Tiptoeing past a graveyard 🪦; Pumpkin pie 🥧; Candy corn; Caramel apple; Face paint; Putting on a costume; Toilet paper mummy race!; Counting your candy!; Sugar rush!; Glow stick; Howling at the moon; Flickering flashlight 🔦; Scary movie night; Hayride 🚜; Goblin 👺; Cyclops
+Frankenstein's monster; Werewolf; Carving a pumpkin; Bobbing for apples 🍎!; Witch flying on a broom; Casting a spell 🪄; Mad scientist 🧪!; Corn maze 🌽; Invisible man; Rattling chains; Walking through a spider web!; Ghost who is afraid of people!; Zombie doing yoga!; Vampire brushing his fangs!; Mummy coming unwrapped!; Skeleton dancing!; Potion bubbling in a cauldron; Creaky door; Pumpkin pie 🥧; Candy corn; Caramel apple; Face paint; Putting on a costume; Toilet paper mummy race!; Counting your candy!; Sugar rush!; Glow stick; Howling at the moon; Flickering flashlight 🔦+; Scary movie night; Hayride 🚜; Goblin 👺; Cyclops
 [hard | ktaf]
-Phantom; Crystal ball; Thriller dance!; Haunted mirror 🪞; Mummy with an itch!; Shadow puppet; Werewolf getting a haircut!; Witch losing her broom keys!; Ghost trying to eat soup!; Vampire at the dentist!; Trading candy with your brother; Jumping at your own shadow!; Bat hanging upside down; Black cat crossing your path; Haunted piano; Turning into a frog; Secret passage
+Phantom; Crystal ball; Thriller dance!; Haunted mirror 🪞; Mummy with an itch!; Shadow puppet; Werewolf getting a haircut!; Witch losing her broom keys!; Ghost trying to eat soup!; Vampire at the dentist!; Trading Halloween candy; Jumping at your own shadow!; Bat hanging upside down; Black cat crossing your path; Haunted piano; Turning into a frog; Secret passage
 [hard | taf]
-Poltergeist; Seance; Grim Reaper; Superstition; Transylvania; Friday the 13th; Urban legend; Jump scare!; Zombie apocalypse; Last-minute costume!; Bermuda Triangle; Bigfoot 🦶!; Loch Ness Monster!; Full moon madness; Going into the dark basement alone!
+Poltergeist; Seance; Grim Reaper; Superstition; Transylvania; Friday the 13th; Urban legend; Jump scare!; Zombie apocalypse; Last-minute costume!; Bermuda Triangle; Bigfoot 🦶!; Loch Ness Monster!; Full moon madness; Going into the dark basement alone!; Tiptoeing past a graveyard 🪦; Headless horseman
 [medium | ktaf | movies]
 Casper; Hotel Transylvania!; Scooby-Doo!; Goosebumps; Monster House
 [medium | ktaf | movies disney]
-Hocus Pocus!; The Nightmare Before Christmas; Frankenweenie; The Haunted Mansion
+Hocus Pocus; The Nightmare Before Christmas; Frankenweenie; The Haunted Mansion
 [medium | ta | movies]
-Beetlejuice!; Ghostbusters; Scream; Carrie; The Addams Family!; Gremlins!
+Beetlejuice!; Ghostbusters; The Addams Family!; Gremlins!
 [hard | a | movies]
-The Exorcist; The Shining; Psycho; A Nightmare on Elm Street; The Blair Witch Project; Get Out; Rosemary's Baby
+The Exorcist; The Shining; Psycho; A Nightmare on Elm Street; The Blair Witch Project; Get Out; Rosemary's Baby; Scream; Carrie
 [medium | a]
-Hangover from the costume party!; Chainsaw maniac; Serial killer; Matching couples costume!; Fake blood everywhere; Stealing your kid's candy!
+Hangover from the costume party!; Haunted house worker!; Running out of candy!; Matching couples costume!; Fake blood everywhere; Stealing your kid's candy!

@@ -3,6 +3,7 @@
   <label class="pick"><span>Difficulty</span><select data-f="level"><option value="">Any</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option><option value="funny">Funny</option></select></label>
   <label class="pick"><span>Theme</span><select data-f="theme"><option value="">All themes</option><option value="movies">Movies</option><option value="animals">Animals</option><option value="actions">Actions</option><option value="disney">Disney</option><option value="christmas">Christmas</option><option value="halloween">Halloween</option><option value="sports">Sports</option><option value="jobs">Jobs</option></select></label>
   <label class="switch"><input type="checkbox" role="switch" data-pic><i aria-hidden="true"></i><span>Picture mode</span></label>
+  <button type="button" class="btn btn-quiet end" data-end>End game</button>
 </form>
 <div class="board" data-board>
   <div class="team team-a" data-team="0" role="group" aria-label="Team 1">
@@ -16,7 +17,7 @@
       <div class="lens" role="radiogroup" aria-label="Round length" data-lens><button type="button" role="radio" data-len="30">30s</button><button type="button" role="radio" data-len="60">60s</button><button type="button" role="radio" data-len="90">90s</button></div>
       <button type="button" class="key key-text" data-pause hidden>Pause</button>
       <output class="clock-num" data-clock aria-label="Seconds left">60</output>
-      <button type="button" class="key key-text" data-mute aria-pressed="false">Sound on</button>
+      <button type="button" class="key key-text" data-mute>Sound on</button>
     </div>
     <div class="show" data-show>
       <div class="figure" data-figure aria-hidden="true"></div>
@@ -36,7 +37,7 @@
 <div class="extras">
   <button type="button" class="btn" data-open-hu>Heads Up mode</button>
   <button type="button" class="btn" data-open-print>Print cards</button>
-  <button type="button" class="btn btn-quiet" data-end>End game</button>
+  <button type="button" class="btn" data-cover>Hide word</button>
 </div>
 <dialog class="print" data-print aria-labelledby="print-title">
   <h2 id="print-title">Print charades cards</h2>
@@ -51,7 +52,7 @@
   <div class="hu-mid" data-hu-mid></div>
   <div class="hu-side hu-got" aria-hidden="true"><span>Got it</span></div>
   <div class="hu-flash" data-hu-flash aria-hidden="true"></div>
-  <div class="hu-turn" data-hu-turn><div class="hu-phone" aria-hidden="true"></div><p>Turn your phone sideways</p></div>
+  <div class="hu-turn" data-hu-turn><div class="hu-spin" aria-hidden="true"><svg viewBox="0 0 240 240"><path d="M224 92A108 108 0 0 0 92 16"/><path d="M120 26L92 16L111 -7"/></svg><div class="hu-phone"></div></div><p>Turn your phone sideways</p></div>
   <button type="button" class="key key-text hu-exit" data-hu-exit>Exit</button>
 </div>
 <noscript><p class="noscript">The generator needs JavaScript to draw words. Every rule and tip below works without it.</p></noscript>
