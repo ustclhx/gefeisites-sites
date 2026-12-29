@@ -4,8 +4,7 @@
 // 用法：node sites/charades-generator/dev/check-local.ts [本地地址，默认 http://localhost:5451]
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { chromium } from 'playwright';
-import { get, localBase, stayLocal } from './local.ts';
+import { get, localBase, localChrome, stayLocal } from './local.ts';
 
 const base = localBase(process.argv[2]);
 const { name, domain } = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'brand.json'), 'utf8')) as { name: string; domain: string };
@@ -101,7 +100,7 @@ if (!bot.includes(`<link rel="canonical" href="https://${domain}/"`)) problems.p
 if (!/How to run a round/.test(bot)) problems.push('GPTBot 读不到正文');
 
 // 浏览器：控制台报错、pageerror、横向溢出
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = await localChrome();
 type Page = import('playwright').Page;
 const STATES: [string, (p: Page) => Promise<unknown>][] = [
   ['计时中', (p) => p.click('[data-act=start]')],
@@ -118,7 +117,7 @@ const browserRows = await Promise.all(
     const open = async (path: string, label: string, act?: (p: Page) => Promise<unknown>) => {
       const ctx = await browser.newContext({ viewport: { width, height: width === 390 ? 844 : 800 }, colorScheme: scheme }); // 每次新档案，上一个状态存的局不带过来
       const bad = (s: string) => { errs++; problems.push(`${width} ${scheme} ${label}：${s}`); };
-      await stayLocal(ctx, bad);
+      stayLocal(ctx, bad);
       const p = await ctx.newPage();
       p.on('console', (m) => m.type() === 'error' && bad(`控制台报错 ${m.text()}`));
       p.on('requestfailed', (r) => bad(`没加载到 ${r.url()} ${r.failure()?.errorText}`));

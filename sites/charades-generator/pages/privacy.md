@@ -29,7 +29,7 @@ The PDF is built inside your browser and saved straight to your device. We don't
 
 ## What our server sees
 
-As with any website, your browser sends a request for each page it opens. That includes your IP address, your browser type, and the page address. Our hosting company, Cloudflare, handles those requests and uses them to deliver the site and block abuse.
+As with any website, your browser sends a request for each page it opens. That includes your IP address, your browser type, and the page address. This copy is a preview, so the computer it runs on handles those requests. They don't reach a hosting company.
 
 If something on a page breaks, your browser may send us a short error report with the error message, the page path, and the general type of browser and device. It doesn't include your team names or scores. A small note in local storage stops the same error from being reported again that day.
 

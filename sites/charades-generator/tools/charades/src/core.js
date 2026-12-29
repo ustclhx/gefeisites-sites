@@ -52,8 +52,8 @@ var CharadesCore = (function () {
     return p.slice(0, n);
   }
   function fresh() {
-    /* Opens on the family list, so the first word is safe with children in the room */
-    return { f: { aud: 'family', level: '', theme: '', pic: false }, len: 60, teams: [{ n: NAMES[0], s: 0 }, { n: NAMES[1], s: 0 }], turn: 0, used: [], word: -1, phase: 'free', left: 60, got: [], passed: [] };
+    /* Opens on the family list, so the first word is safe with children in the room. before: the players to go back to when picture mode is turned off */
+    return { f: { aud: 'family', level: '', theme: '', pic: false }, len: 60, teams: [{ n: NAMES[0], s: 0 }, { n: NAMES[1], s: 0 }], turn: 0, before: null, used: [], word: -1, phase: 'free', left: 60, got: [], passed: [] };
   }
   /* Phases: free (just drawing words), ready (next team is up), run, pause, time (round over), over (game over). */
   function start(s) { s.phase = 'run'; s.left = s.len; s.got = []; s.passed = []; }
@@ -65,7 +65,7 @@ var CharadesCore = (function () {
   function nextTurn(s) { s.turn = 1 - s.turn; s.phase = 'ready'; s.left = s.len; s.word = -1; s.got = []; s.passed = []; }
   function newGame(s) {
     var n = fresh();
-    n.f = s.f; n.len = s.len; n.left = s.len;
+    n.f = s.f; n.before = s.before; n.len = s.len; n.left = s.len;
     n.teams[0].n = s.teams[0].n; n.teams[1].n = s.teams[1].n;
     return n;
   }
@@ -86,7 +86,8 @@ var CharadesCore = (function () {
     if (has(THEME, f.theme)) s.f.theme = f.theme;
     s.f.pic = f.pic === true && s.f.aud === 'kids';
     if (!pool(words, s.f).length) s.f = fresh().f;
-    if (LENGTHS.indexOf(o.len) >= 0) s.len = o.len;
+    if (s.f.pic && (has(AUD, o.before) || o.before === '')) s.before = o.before;
+    if (LENGTHS.indexOf(o.len) >= 0) s.len = s.left = o.len;
     [0, 1].forEach(function (i) {
       var t = teams[i] || {};
       if (typeof t.n === 'string' && t.n.trim()) s.teams[i].n = t.n.trim().slice(0, 16);
@@ -99,7 +100,7 @@ var CharadesCore = (function () {
     if (['free', 'ready', 'pause', 'time', 'over'].indexOf(o.phase) >= 0) s.phase = o.phase;
     if (o.phase === 'run') s.phase = 'pause';
     if (!same && s.phase !== 'over') s.phase = 'free';
-    if (s.phase === 'pause' || s.phase === 'time') s.left = typeof o.left === 'number' && o.left >= 0 && o.left <= s.len ? o.left : s.len;
+    if (s.phase === 'pause' || s.phase === 'time' || s.phase === 'over') s.left = typeof o.left === 'number' && o.left >= 0 && o.left <= s.len ? o.left : s.len;
     /* The clock ran out while the page was closing: the round is over, not paused */
     if (s.phase === 'pause' && !s.left) s.phase = 'time';
     if (s.phase === 'time') s.left = 0;

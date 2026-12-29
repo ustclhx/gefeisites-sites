@@ -25,7 +25,7 @@ export interface Entry {
 export type Packed = [string, string, number, number, number, 0 | 1];
 export interface Filter { aud: string; level: string; theme: string; pic: boolean }
 export interface State {
-  f: Filter; len: number; teams: { n: string; s: number }[]; turn: number; used: number[]; word: number;
+  f: Filter; len: number; teams: { n: string; s: number }[]; turn: number; before: Audience | '' | null; used: number[]; word: number;
   phase: 'free' | 'ready' | 'run' | 'pause' | 'time' | 'over'; left: number; got: number[]; passed: number[];
 }
 export interface Core {

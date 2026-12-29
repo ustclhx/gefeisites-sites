@@ -1,7 +1,7 @@
-// 生成这个站里由数据算出来的文件：site.json、pages/index.md、三个分类页、pages/about.md 里的联系邮箱、tools/charades/script.js。
+// 生成这个站里由数据算出来的文件：site.json、pages/index.md、三个分类页、pages/about.md 里的联系邮箱、pages/privacy.md 里的托管说明、tools/charades/script.js。
 // 站名和域名只写在 brand.json（联系邮箱由域名生成：hello@<域名>）：改了它重新跑一遍（node sites/charades-generator/build/build.ts）再推送即可；
 // 图片里不写站名和域名，换名不用重做图。
-// 模板、样式、法务页是手写的，里面用 {{ site.name }} / {{ site.data.contact }}，不写死。
+// 模板、样式、条款和字体许可页是手写的，里面用 {{ site.name }} / {{ site.data.contact }}，不写死。
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -28,6 +28,11 @@ interface Landing { title: string; description: string; crumb: string; h1: strin
 export const SHOTS = {
   headsup: { alt: 'A phone held sideways in Heads Up mode showing the word Moonwalk between a blue Got it side and an orange Pass side', caption: 'What your friends see. The blue side is under your right hand.' },
   cards: { alt: 'The top rows of a printed sheet of charades cards, three to a row with dashed cutting lines, each with a theme and a word', caption: 'The top of a sample sheet. A full page has 12 cards in three columns.' },
+} as const;
+
+export const HOSTING = {
+  preview: "This copy is a preview, so the computer it runs on handles those requests. They don't reach a hosting company.",
+  live: 'Our hosting company, Cloudflare, handles those requests and uses them to deliver the site and block abuse.',
 } as const;
 
 export const BOTS = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Googlebot', 'Bingbot', 'DuckDuckBot', 'Applebot', 'Applebot-Extended', 'Amazonbot', 'CCBot', 'meta-externalagent', 'cohere-ai', 'MistralAI-User'];
@@ -104,6 +109,8 @@ export function generate(assets: AssetsFile = readAssets(), b: Brand = brand()):
       )
     );
   out.set('pages/about.md', read('src/content/about.md').replaceAll('{{contact}}', `[${contactOf(b)}](mailto:${contactOf(b)})`));
+  // 页面请求交给谁处理：本机预览和正式托管只写适用的那一句，和 theme/legal.html 顶部的预览说明用同一个开关
+  out.set('pages/privacy.md', read('src/content/privacy.md').replace('%%hosting%%', HOSTING[b.local_only ? 'preview' : 'live']));
 
   // ---- 工具脚本 ----
   const packed = JSON.stringify(pack(words, core));

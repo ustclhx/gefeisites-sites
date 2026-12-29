@@ -5,8 +5,8 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { chromium, type Page } from 'playwright';
-import { localBase, stayLocal } from './local.ts';
+import type { Page } from 'playwright';
+import { localBase, localChrome, stayLocal } from './local.ts';
 import { brand } from '../build/build.ts';
 import { loadCore, loadWords, pack } from '../build/load.ts';
 
@@ -17,11 +17,11 @@ const entries = loadWords();
 const byWord = new Map(entries.map((e) => [e.word, e]));
 const core = loadCore();
 const packed = pack(entries, core);
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = await localChrome();
 const errors: string[] = [];
 const lines: string[] = [];
 
-type Opts = { w?: number; h?: number; touch?: boolean; clock?: boolean; path?: string };
+type Opts = { w?: number; h?: number; touch?: boolean; clock?: boolean; path?: string; coarse?: boolean };
 async function open(o: Opts = {}) {
   const ctx = await browser.newContext({ viewport: { width: o.w ?? 1280, height: o.h ?? 800 }, hasTouch: !!o.touch, isMobile: !!o.touch, acceptDownloads: true });
   // 记下声音和屏幕常亮的调用，照常执行
@@ -32,7 +32,13 @@ async function open(o: Opts = {}) {
     window.AudioContext = class extends A { constructor() { super(); w.log.ac++; } createOscillator() { const x = super.createOscillator(); const f = x.frequency, s = f.setValueAtTime.bind(f); f.setValueAtTime = (v: number, t: number) => { w.log.tones.push(v); return s(v, t); }; return x; } };
     Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: () => { w.log.lock.push('on'); return Promise.resolve(Object.assign(new EventTarget(), { release: () => { w.log.lock.push('off'); return Promise.resolve(); } })); } } });
   });
-  await stayLocal(ctx, (t) => errors.push(t));
+  // coarse：主输入设备是不是触屏，由检查脚本随时改（window.coarse），其他媒体条件照旧
+  if (o.coarse !== undefined) await ctx.addInitScript((v) => {
+    const w = window as unknown as { coarse: boolean }, real = window.matchMedia.bind(window);
+    w.coarse = v;
+    window.matchMedia = (q) => (q === '(pointer: coarse)' ? ({ get matches() { return w.coarse; } } as MediaQueryList) : real(q));
+  }, o.coarse);
+  stayLocal(ctx, (t) => errors.push(t));
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errors.push(e.message));
   p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -93,7 +99,17 @@ const groups: [string, () => Promise<string>][] = [
     assert.deepEqual([await p.locator('[data-f=theme]').inputValue(), byWord.get(await word(p))!.picture], ['', true], '电影没有图，打开时换成全部主题');
     await set(p, 'theme', 'disney');
     assert.deepEqual([await p.locator('[data-pic]').isChecked(), byWord.get(await word(p))!.themes.includes('disney')], [false, true]);
-    return '连抽 25 个，都是图标一看就懂的儿童词，大图和词一致；改选 Adults 或 Disney 时自动关掉，自己关掉时回到原来的人群';
+    // 开着的时候刷新、或去别的页面再回来，关掉后仍回到原来的人群
+    await set(p, 'theme', '');
+    for (const [aud, leave] of [['adults', false], ['', true]] as const) {
+      await set(p, 'aud', aud); await p.click('.switch');
+      if (leave) await p.goto(`${base}/kids-charades`, { waitUntil: 'networkidle' });
+      await (leave ? p.goto(base, { waitUntil: 'networkidle' }) : p.reload({ waitUntil: 'networkidle' }));
+      assert.deepEqual([await p.locator('[data-pic]').isChecked(), await p.locator('[data-f=aud]').inputValue()], [true, 'kids']);
+      await p.click('.switch');
+      assert.equal(await p.locator('[data-f=aud]').inputValue(), aud, leave ? '离页返回后关掉' : '刷新后关掉');
+    }
+    return '连抽 25 个，都是图标一看就懂的儿童词，大图和词一致；改选 Adults 或 Disney 时自动关掉，自己关掉时回到原来的人群，中间刷新或离页返回也一样';
   }],
   ['倒计时三档、暂停、重开、换队', async () => {
     const p = await open();
@@ -295,6 +311,12 @@ const groups: [string, () => Promise<string>][] = [
     assert.equal(await word(p), "Time's up!");
     await p.reload({ waitUntil: 'networkidle' });
     assert.equal(await word(p), "Time's up!", '同一页刷新还是这一局');
+    // 还没开始就刷新：数字和选的时长一致
+    for (const len of ['30', '90']) {
+      const r = await open();
+      await r.click(`[data-lens] [data-len="${len}"]`); await r.reload({ waitUntil: 'networkidle' });
+      assert.deepEqual([await r.locator('[data-lens] [aria-checked=true]').getAttribute('data-len'), String(await clock(r))], [len, len]);
+    }
     // 开场倒数时竖过来：不开表，横回去重新倒数
     const q = await open({ w: 844, h: 390, touch: true });
     const turn = async (width: number, height: number) => {
@@ -315,7 +337,7 @@ const groups: [string, () => Promise<string>][] = [
     assert.equal((await log(q)).lock.at(-1), 'off');
     await turn(844, 390);
     assert.equal((await log(q)).lock.at(-1), 'on');
-    return `最后一秒暂停剩 ${left.toFixed(1)} 秒，继续后准时结束；开场倒数时竖过来不开表，横回去重新数 3 秒；竖着时放开屏幕常亮`;
+    return `最后一秒暂停剩 ${left.toFixed(1)} 秒，继续后准时结束；选 30 或 90 秒后刷新，数字和所选一致；开场倒数时竖过来不开表，横回去重新数 3 秒；竖着时放开屏幕常亮`;
   }],
   ['遮词', async () => {
     const p = await open();
@@ -330,7 +352,17 @@ const groups: [string, () => Promise<string>][] = [
     await p.click('[data-cover]'); assert.equal(await word(p), w);
     await p.click('[data-cover]'); await act(p, 'got');
     assert.ok(byWord.has(await word(p)) && await score(p, 0) === '1', '下一个词照常显示');
-    return '点 Hide word 盖住词，计时和比分照常；暂停再继续不会露出来，下一个词自动恢复显示';
+    // 开新局、只有一个词的组合重新洗牌又抽到它：都是新抽的，要显示
+    await p.click('[data-cover]'); await p.click('[data-pause]'); await p.click('[data-end]'); await act(p, 'fresh');
+    assert.ok(byWord.has(await word(p)), '新的一局不遮');
+    const q = await open();
+    await q.click('.switch'); await set(q, 'level', 'medium'); await set(q, 'theme', 'halloween');
+    const only = core.pool(packed, { aud: 'kids', level: 'medium', theme: 'halloween', pic: true }).map((i) => packed[i][0]);
+    assert.deepEqual([only.length, await word(q)], [1, only[0]], '这组筛选要正好一个词；词库变了就换一组');
+    await q.click('[data-cover]'); assert.equal(await word(q), 'Word hidden');
+    await act(q, 'word'); assert.match(await word(q), /every word/);
+    await act(q, 'shuffle'); assert.equal(await word(q), only[0], '重新洗牌抽到同一个词也要显示');
+    return '点 Hide word 盖住词，计时和比分照常；暂停再继续不会露出来，下一个词、新的一局、洗牌后又抽到同一个词都恢复显示';
   }],
   ['手机首屏', async () => {
     const out = [];
@@ -363,6 +395,31 @@ const groups: [string, () => Promise<string>][] = [
       out.push(path);
     }
     return `${out.join('、')} 在 390×844 里两排按钮和 End game 都露全，390×664 里词和两颗主键同屏；最后 5 秒按钮不动，数字离边框至少 8px`;
+  }],
+  ['Heads Up 中途换输入设备', async () => {
+    // 触屏打开后插上鼠标、鼠标打开后改用触屏：说明、色条、点按都按打开时那一种
+    for (const coarse of [true, false]) {
+      const p = await open({ w: 844, h: 390, touch: true, coarse });
+      const swap = (v: boolean) => p.evaluate((x) => { (window as unknown as { coarse: boolean }).coarse = x; }, v);
+      await p.click('[data-open-hu]');
+      await swap(!coarse);
+      assert.equal(/Right hand/.test(await p.locator('.hu-keys').innerText()), coarse, '说明');
+      await act(p, 'hu-start');
+      assert.equal(await p.locator('.hu-lift').count(), coarse ? 1 : 0, '倒数时的提示');
+      await p.clock.runFor(3400);
+      for (const side of ['got', 'pass']) {
+        const b = (await p.locator(`.hu-${side}`).boundingBox())!;
+        assert.equal(b.x < 422, (side === 'got') === coarse, `${side} 色条在哪边`);
+        await p.clock.runFor(700);
+        await p.touchscreen.tap(b.x + b.width / 2, 220);
+        assert.equal(await p.locator('[data-hu-flash]').innerText(), side === 'got' ? 'Got it!' : 'Pass', '点色条就是色条上写的');
+      }
+      // 下一次打开才按新的来
+      await p.click('[data-hu-exit]'); await p.locator('[data-hu]').waitFor({ state: 'hidden' });
+      await p.click('[data-open-hu]');
+      assert.equal(/Right hand/.test(await p.locator('.hu-keys').innerText()), !coarse);
+    }
+    return '打开后主输入设备变了，说明、两侧色条和点按判定仍是同一套；下次打开才换';
   }],
   ['Heads Up 桌面', async () => {
     const p = await open();

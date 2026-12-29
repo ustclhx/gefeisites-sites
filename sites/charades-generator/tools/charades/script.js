@@ -53,8 +53,8 @@ var CharadesCore = (function () {
     return p.slice(0, n);
   }
   function fresh() {
-    /* Opens on the family list, so the first word is safe with children in the room */
-    return { f: { aud: 'family', level: '', theme: '', pic: false }, len: 60, teams: [{ n: NAMES[0], s: 0 }, { n: NAMES[1], s: 0 }], turn: 0, used: [], word: -1, phase: 'free', left: 60, got: [], passed: [] };
+    /* Opens on the family list, so the first word is safe with children in the room. before: the players to go back to when picture mode is turned off */
+    return { f: { aud: 'family', level: '', theme: '', pic: false }, len: 60, teams: [{ n: NAMES[0], s: 0 }, { n: NAMES[1], s: 0 }], turn: 0, before: null, used: [], word: -1, phase: 'free', left: 60, got: [], passed: [] };
   }
   /* Phases: free (just drawing words), ready (next team is up), run, pause, time (round over), over (game over). */
   function start(s) { s.phase = 'run'; s.left = s.len; s.got = []; s.passed = []; }
@@ -66,7 +66,7 @@ var CharadesCore = (function () {
   function nextTurn(s) { s.turn = 1 - s.turn; s.phase = 'ready'; s.left = s.len; s.word = -1; s.got = []; s.passed = []; }
   function newGame(s) {
     var n = fresh();
-    n.f = s.f; n.len = s.len; n.left = s.len;
+    n.f = s.f; n.before = s.before; n.len = s.len; n.left = s.len;
     n.teams[0].n = s.teams[0].n; n.teams[1].n = s.teams[1].n;
     return n;
   }
@@ -87,7 +87,8 @@ var CharadesCore = (function () {
     if (has(THEME, f.theme)) s.f.theme = f.theme;
     s.f.pic = f.pic === true && s.f.aud === 'kids';
     if (!pool(words, s.f).length) s.f = fresh().f;
-    if (LENGTHS.indexOf(o.len) >= 0) s.len = o.len;
+    if (s.f.pic && (has(AUD, o.before) || o.before === '')) s.before = o.before;
+    if (LENGTHS.indexOf(o.len) >= 0) s.len = s.left = o.len;
     [0, 1].forEach(function (i) {
       var t = teams[i] || {};
       if (typeof t.n === 'string' && t.n.trim()) s.teams[i].n = t.n.trim().slice(0, 16);
@@ -100,7 +101,7 @@ var CharadesCore = (function () {
     if (['free', 'ready', 'pause', 'time', 'over'].indexOf(o.phase) >= 0) s.phase = o.phase;
     if (o.phase === 'run') s.phase = 'pause';
     if (!same && s.phase !== 'over') s.phase = 'free';
-    if (s.phase === 'pause' || s.phase === 'time') s.left = typeof o.left === 'number' && o.left >= 0 && o.left <= s.len ? o.left : s.len;
+    if (s.phase === 'pause' || s.phase === 'time' || s.phase === 'over') s.left = typeof o.left === 'number' && o.left >= 0 && o.left <= s.len ? o.left : s.len;
     /* The clock ran out while the page was closing: the round is over, not paused */
     if (s.phase === 'pause' && !s.left) s.phase = 'time';
     if (s.phase === 'time') s.left = 0;
@@ -382,7 +383,7 @@ function paintClock() {
   clockEl.textContent = S.left ? Math.ceil(S.left) : 0;
   stage.classList.toggle('is-hot', S.phase === 'run' && S.left <= 5);
 }
-function draw() { C.draw(WORDS, S); nextPose(); }
+function draw() { C.draw(WORDS, S); covered = false; nextPose(); }
 /* The word that was still being acted when time ran out, so the other team can try to steal it */
 function lastWord(i) { return i >= 0 ? ' Last word: ' + WORDS[i][0] + '.' : ''; }
 function button(text, cls, act) { var b = el('button', 'btn ' + cls, text); b.type = 'button'; b.setAttribute('data-act', act); return b; }
@@ -410,9 +411,10 @@ var ACT = {
 function run() { timer.go(S.left); awake(true); }
 function halt() { if (timer.over()) return; S.left = timer.left(); timer.stop(); awake(false); S.phase = 'pause'; }
 function step() { draw(); if (S.word < 0) halt(); }
-/* For a TV everybody can see: the actor reads the word, then covers it. The next word shows again. */
-var covered = -1, coverBtn = $('[data-cover]');
-coverBtn.addEventListener('click', function () { covered = covered === S.word ? -1 : S.word; render(); });
+/* For a TV everybody can see: the actor reads the word, then covers it. It belongs to this one draw: whatever is drawn next shows again,
+   even if a shuffle brings the same word back. */
+var covered = false, coverBtn = $('[data-cover]');
+coverBtn.addEventListener('click', function () { covered = !covered; render(); });
 
 acts.addEventListener('click', function (e) {
   var b = e.target.closest('[data-act]');
@@ -471,7 +473,7 @@ function render(redraw) {
     text = WORDS[S.word][0];
     note = themeOf(S.word) + ', ' + levelOf(S.word).toLowerCase() + '. ' + plural(C.left(WORDS, S).length, 'word') + ' left.';
   }
-  var hide = isWord && covered === S.word;
+  var hide = isWord && covered;
   wordEl.textContent = hide ? 'Word hidden' : text;
   meta.textContent = note;
   coverBtn.textContent = hide ? 'Show word' : 'Hide word';
@@ -505,14 +507,13 @@ $$('[data-f]').forEach(function (sel) {
     refilter();
   });
 });
-var before = null;
 $('[data-pic]').addEventListener('change', function (e) {
   S.f.pic = e.target.checked;
   if (S.f.pic) {
-    before = S.f.aud;
+    S.before = S.f.aud;
     S.f.aud = 'kids';
     if (!C.pool(WORDS, S.f).length) S.f.level = S.f.theme = '';
-  } else if (before !== null) S.f.aud = before; /* back to whoever was playing */
+  } else if (S.before !== null) S.f.aud = S.before; /* back to whoever was playing */
   refilter();
 });
 /* A new mix means a new word. In a paused round it is drawn on resume, so nobody gets a preview. */
@@ -550,7 +551,7 @@ window.addEventListener('pagehide', function () { if (S.phase === 'run') S.left 
 
 /* ---------- Heads Up mode ---------- */
 var hu = $('[data-hu]'), mid = $('[data-hu-mid]'), flash = $('[data-hu-flash]');
-/* While open: { phase: ready | count | play | done | empty, word, len, got, passed }. It keeps its own word and clock, so a paused round
+/* While open: { phase: ready | count | play | done | empty, word, len, got, passed, worn }. It keeps its own word and clock, so a paused round
    on the board is exactly as it was afterwards; the two only share the list of words already seen. */
 var H = null;
 var LOCK_MS = 600, HOLD_MS = 500;
@@ -558,8 +559,9 @@ document.body.appendChild(hu); /* above everything, outside the page flow */
 var upright = window.matchMedia('(orientation: portrait)');
 /* On a phone the screen faces the friends, so its left half sits under the guesser's right hand. "Got it" goes there: right hand for right.
    With a mouse and a keyboard somebody is looking at the screen, so it stays on the right, like the arrow keys. */
+/* Read once when Heads Up opens and kept in H.worn, so the instructions, the side strips and the taps always agree. */
 var worn = window.matchMedia('(pointer: coarse)');
-function gotSide(x) { return worn.matches ? x < window.innerWidth / 2 : x >= window.innerWidth / 2; }
+function gotSide(x) { return H.worn ? x < window.innerWidth / 2 : x >= window.innerWidth / 2; }
 
 var huTimer = Countdown(function (sec) {
   var c = $('.hu-clock', mid);
@@ -569,8 +571,8 @@ var huTimer = Countdown(function (sec) {
 
 function openHu() {
   if (S.phase === 'run') { halt(); render(true); }
-  H = { phase: 'ready', word: -1, len: S.len, got: [], passed: [], until: 0, held: null };
-  hu.classList.toggle('is-worn', worn.matches);
+  H = { phase: 'ready', worn: worn.matches, word: -1, len: S.len, got: [], passed: [], until: 0, held: null };
+  hu.classList.toggle('is-worn', H.worn);
   hu.hidden = false;
   $$('body > *', document).forEach(function (n) { if (n !== hu && !n.inert) { n.inert = true; n.setAttribute('data-hu-inert', ''); } });
   document.documentElement.classList.add('hu-open');
@@ -639,12 +641,12 @@ function paintHu() {
   hu.classList.remove('is-hot');
   if (H.phase === 'ready') {
     var none = !C.left(WORDS, S).length;
-    mid.appendChild(el('h2', 'hu-title', none ? "That's every word!" : worn.matches ? 'Tap Start, then lift to your forehead' : 'Your friends act, you guess'));
+    mid.appendChild(el('h2', 'hu-title', none ? "That's every word!" : H.worn ? 'Tap Start, then lift to your forehead' : 'Your friends act, you guess'));
     if (none) mid.appendChild(el('p', 'hu-help', usedUp(C.pool(WORDS, S.f).length)));
     else {
-      mid.appendChild(el('p', 'hu-help', worn.matches ? 'You get three seconds. Your friends read the word and act it out.' : 'Sit with your back to the screen. A friend works the keys, or clicks the sides.'));
+      mid.appendChild(el('p', 'hu-help', H.worn ? 'You get three seconds. Your friends read the word and act it out.' : 'Sit with your back to the screen. A friend works the keys, or clicks the sides.'));
       var keys = el('p', 'hu-keys');
-      [['is-pass', worn.matches ? 'Left hand' : 'Left arrow', 'Pass'], ['is-got', worn.matches ? 'Right hand' : 'Right arrow', 'Got it']].forEach(function (k) { var x = el('span', k[0]); x.appendChild(el('b', '', k[1])); x.appendChild(document.createTextNode(' ' + k[2])); keys.appendChild(x); });
+      [['is-pass', H.worn ? 'Left hand' : 'Left arrow', 'Pass'], ['is-got', H.worn ? 'Right hand' : 'Right arrow', 'Got it']].forEach(function (k) { var x = el('span', k[0]); x.appendChild(el('b', '', k[1])); x.appendChild(document.createTextNode(' ' + k[2])); keys.appendChild(x); });
       mid.appendChild(keys);
     }
     var lens = $('[data-lens]').cloneNode(true);
@@ -657,7 +659,7 @@ function paintHu() {
     mid.appendChild(go);
     if (!upright.matches) go.focus({ preventScroll: true });
   } else if (H.phase === 'count') {
-    if (worn.matches) mid.appendChild(el('p', 'hu-lift', 'Hold it to your forehead, screen facing out.'));
+    if (H.worn) mid.appendChild(el('p', 'hu-lift', 'Hold it to your forehead, screen facing out.'));
     mid.appendChild(el('p', 'hu-count', H.n));
   } else if (H.phase === 'play') {
     var c = el('p', 'hu-clock', huTimer.on() ? Math.ceil(huTimer.left()) : Math.ceil(H.held === null ? H.len : H.held));

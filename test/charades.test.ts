@@ -4,13 +4,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { brand, contactOf, generate, SHOTS, SITE } from '../sites/charades-generator/build/build.ts';
+import { chromium, type Browser } from 'playwright';
+import { brand, contactOf, generate, HOSTING, SHOTS, SITE } from '../sites/charades-generator/build/build.ts';
 import { AUDIENCES, LEVELS, loadCore, loadPdf, loadWords, pack, parseWords, THEMES, type Filter } from '../sites/charades-generator/build/load.ts';
+import { localChrome, stayLocal } from '../sites/charades-generator/dev/local.ts';
 import { imagePages } from '../sites/charades-generator/dev/og.ts';
 import { isLocalEngine } from '../scripts/lib/local.ts';
 import { parsePage } from '../scripts/lib/layout.ts';
@@ -252,6 +254,21 @@ test('存取：刷新后原样恢复，计时中的一轮变成暂停；坏数�
   assert.equal(raw({ f, word: lion, used: [lion], phase: 'pause', left: 9 }).word, lion);
   assert.equal(raw({ f, word: lion, used: [], phase: 'pause', left: 9 }).word, -1, '没抽过');
   assert.equal(raw({ f: F({ aud: 'kids', theme: 'jobs' }), word: lion, used: [lion], phase: 'pause', left: 9 }).word, -1, '不在筛选里');
+  // 还没开始的时候：数字就是选的时长；暂停和结束时保留剩余量
+  for (const len of [30, 60, 90]) {
+    for (const phase of ['free', 'ready']) assert.deepEqual([raw({ f, len, left: 7, phase })].map((x) => [x.phase, x.len, x.left]), [[phase, len, len]]);
+    assert.deepEqual([raw({ f, len, left: 7, phase: 'pause' }).left, raw({ f, len, left: 7, phase: 'over' }).left, raw({ f, len, left: 'x', phase: 'pause' }).left], [7, 7, len]);
+  }
+  // 图标模式开启前的人群跟着存；值不对、或没开图标模式就不留
+  const kidsPic = F({ aud: 'kids', pic: true });
+  for (const before of ['', 'adults', 'family']) {
+    const x = raw({ f: kidsPic, before });
+    assert.equal(x.before, before);
+    assert.equal(core.load(core.save(x, 'b1'), 'b1', words)!.before, before);
+    assert.equal(core.newGame(x).before, before, '新的一局也记得');
+  }
+  for (const before of ['toString', 'x', 1, ['kids'], {}, undefined]) assert.equal(raw({ f: kidsPic, before }).before, null);
+  assert.equal(raw({ f: F({ aud: 'adults' }), before: 'teens' }).before, null);
   // 剩余时间：不足一秒照原样，到 0 就是时间到，不会变回整轮
   assert.deepEqual([raw({ f, len: 60, left: 0.4, phase: 'run', used: [lion], word: lion })].map((x) => [x.phase, x.left]), [['pause', 0.4]]);
   for (const phase of ['run', 'pause', 'time']) {
@@ -428,4 +445,80 @@ test('本机引擎：不跟跳转，只用这次明确给的令牌', async () =>
     assert.equal(ok.status, 0, ok.err);
     assert.equal(plain.seen[0].auth, 'Bearer given');
   } finally { for (const s of [away, hop, plain]) s.close(); }
+});
+
+test('本地一键发布：.env 里的令牌不算数，缺明确给的令牌时一个请求也不发、文件也不动；给了就一路用它', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'charades-publish-'));
+  const site = join(dir, 'sites', 'charades-generator');
+  cpSync(join(root, 'scripts'), join(dir, 'scripts'), { recursive: true });
+  cpSync(SITE, site, { recursive: true, filter: (f) => !f.endsWith('.sync.json') });
+  writeFileSync(join(dir, 'package.json'), '{"type":"module"}');
+  const calls: string[] = [], tokens = new Set<string | undefined>();
+  const engine = await mock((req, res) => {
+    let body = '';
+    req.on('data', (d) => (body += d)).on('end', () => {
+      const { name } = (JSON.parse(body) as { params: { name: string } }).params;
+      calls.push(name); tokens.add(req.headers.authorization);
+      const reply: Record<string, unknown> = { get_site: { site: JSON.parse(readFileSync(join(site, 'site.json'), 'utf8')), theme: [], pages: [] }, site_tool_list: [], game_list: [], data_get: { collections: [] }, publish: { published: true, version: 1 } };
+      res.setHeader('content-type', 'application/json');
+      res.end(JSON.stringify({ result: { content: [{ type: 'text', text: JSON.stringify(reply[name] ?? {}) }] } }));
+    });
+  });
+  writeFileSync(join(dir, '.env'), `GEFEISITES_ENGINE=${engine.url}\nGEFEISITES_MCP_TOKEN=from-dotenv\n`);
+  const script = join(site, 'tools/charades/script.js');
+  rmSync(script);
+  try {
+    const cases = [[undefined, 'publish-local.ts'], ['', 'publish-local.ts'], [undefined, 'rename-check.ts'], [undefined, 'sync-base.ts'], [undefined, 'assets.ts']] as const;
+    await Promise.all(cases.map(async ([GEFEISITES_MCP_TOKEN, f]) => {
+      const r = await run(join(site, 'dev', f), [], { GEFEISITES_ENGINE: engine.url, GEFEISITES_MCP_TOKEN }, dir);
+      assert.notEqual(r.status, 0, f);
+      assert.match(r.err, /明确给本地令牌/, f);
+    }));
+    assert.equal(engine.seen.length, 0, '主进程和子进程都不许发请求');
+    assert.ok(!existsSync(script), '还没开始生成文件');
+    const ok = await run(join(site, 'dev/publish-local.ts'), [], { GEFEISITES_ENGINE: engine.url, GEFEISITES_MCP_TOKEN: 'given' }, dir);
+    assert.equal(ok.status, 0, ok.err);
+    assert.ok(calls.includes('page_upsert') && calls.at(-1) === 'publish', '子进程推了页面，最后发布');
+    assert.deepEqual([...tokens], ['Bearer given']);
+  } finally { engine.close(); }
+});
+
+test('检查用的浏览器只连得到本机：本机地址返回的站外跳转，第二个服务一个请求也收不到', async () => {
+  // outside.test 由浏览器解析到本机的另一个端口，假装是站外服务
+  const outside = await mock((_, res) => res.end('outside'));
+  const far = `http://outside.test:${new URL(outside.url).port}`;
+  const site = await mock((req, res) => {
+    const to = { '/once': `${far}/once`, '/twice': '/once', '/img.png': `${far}/img.png` }[req.url!];
+    if (to) { res.writeHead(302, { location: to }); res.end(); return; }
+    res.setHeader('content-type', 'text/html'); res.end('<title>ok</title><img src="/img.png">');
+  });
+  const args = [`--host-resolver-rules=MAP outside.test 127.0.0.1`];
+  const [guarded, plain] = await Promise.all([localChrome(args), chromium.launch({ channel: 'chrome', args: ['--no-proxy-server', ...args] })]);
+  try {
+    const visit = async (b: Browser) => {
+      const ctx = await b.newContext(), found: string[] = [];
+      stayLocal(ctx, (t) => found.push(t));
+      const p = await ctx.newPage();
+      await p.goto(`${site.url}/`, { waitUntil: 'networkidle' });
+      assert.equal(await p.title(), 'ok', '本机页面照常打开');
+      for (const path of ['/once', '/twice']) await p.goto(site.url + path).catch(() => {});
+      return found;
+    };
+    const found = await visit(guarded);
+    assert.deepEqual(outside.seen, []);
+    assert.deepEqual([...new Set(found)].sort(), [`请求了站外地址 ${far}/img.png`, `请求了站外地址 ${far}/once`], '拦下的要报出来');
+    await visit(plain);
+    assert.ok(['/img.png', '/once'].every((u) => outside.seen.some((x) => x.url === u)), `对照：普通浏览器会跟过去，说明上面真的拦住了；实际 ${JSON.stringify(outside.seen)}`);
+  } finally { await Promise.all([guarded.close(), plain.close()]); outside.close(); site.close(); }
+});
+
+test('隐私页：本地预览和正式托管只写适用的那一句托管说明', () => {
+  for (const [on, off, local_only] of [['preview', 'live', true], ['live', 'preview', false]] as const) {
+    const out = generate(undefined, { ...brand(), local_only });
+    const page = out.get('pages/privacy.md')!;
+    assert.ok(page.includes(HOSTING[on]) && !page.includes(HOSTING[off]) && !page.includes('%%'));
+    assert.equal(/Cloudflare/.test(page), !local_only);
+    assert.equal(!!JSON.parse(out.get('site.json')!).settings.data.preview, local_only, '顶部的预览说明用同一个开关');
+    assert.match(page, /short error report/); assert.match(page, /doesn't contact a font company/);
+  }
 });
