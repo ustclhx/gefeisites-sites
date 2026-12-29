@@ -62,7 +62,8 @@ export function parseRobots(robots: string): RobotsGroup[] {
       cur.agents.push(val.toLowerCase());
       inRules = false;
     } else if ((key === 'allow' || key === 'disallow') && cur) {
-      cur.rules.push({ allow: key === 'allow', pattern: val });
+      // 路径规则必须以 / 开头（RFC 9309 §2.2.2），别的写法无效、不生效；空的 Disallow 等于没写
+      if (val.startsWith('/')) cur.rules.push({ allow: key === 'allow', pattern: normPath(val) });
       inRules = true;
     }
     // Sitemap 等别的指令不属于任何组，不改变解析状态
@@ -70,14 +71,21 @@ export function parseRobots(robots: string): RobotsGroup[] {
   return groups;
 }
 
-/** 百分号转义统一成大写，非 ASCII 和保留字以外的字符转义，方便和规则比 */
-const normPath = (p: string) => p.replace(/%[0-9a-f]{2}/gi, (x) => x.toUpperCase()).replace(/[^\x21-\x7e]/g, (c) => encodeURIComponent(c));
+/** 规则和路径统一成同一种写法再比（RFC 9309 §2.2.2）：非保留字符的转义解开，其余转义统一大写，非 ASCII 字符按 UTF-8 转义 */
+export function normPath(p: string): string {
+  let out = '';
+  for (const ch of p) out += /[\x21-\x7e]/.test(ch) ? ch : [...new TextEncoder().encode(ch)].map((b) => '%' + b.toString(16).toUpperCase().padStart(2, '0')).join('');
+  return out.replace(/%([0-9a-f]{2})/gi, (_, h: string) => {
+    const c = String.fromCharCode(parseInt(h, 16));
+    return /[A-Za-z0-9\-._~]/.test(c) ? c : '%' + h.toUpperCase();
+  });
+}
 
 function ruleMatches(pattern: string, path: string): boolean {
   const anchored = pattern.endsWith('$');
-  const body = normPath(anchored ? pattern.slice(0, -1) : pattern);
+  const body = anchored ? pattern.slice(0, -1) : pattern;
   const re = new RegExp('^' + body.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + (anchored ? '$' : ''));
-  return re.test(normPath(path));
+  return re.test(path);
 }
 
 /** bot 能不能抓 path（含查询串）：取名字匹配的组（同名多组合并），没有就用 *；最长的匹配规则决定，一样长时 Allow 赢 */
@@ -88,7 +96,7 @@ export function robotsAllows(robots: string, bot: string, path: string): boolean
   if (!picked.length) picked = groups.filter((g) => g.agents.includes('*'));
   let best: { allow: boolean; len: number } | null = null;
   for (const r of picked.flatMap((g) => g.rules)) {
-    if (!r.pattern || !ruleMatches(r.pattern, path)) continue;
+    if (!ruleMatches(r.pattern, normPath(path))) continue;
     const len = r.pattern.length;
     if (!best || len > best.len || (len === best.len && r.allow)) best = { allow: r.allow, len };
   }
@@ -113,6 +121,9 @@ const BLOCK = new Set(['address', 'article', 'aside', 'blockquote', 'br', 'dd', 
 /** 访客和不跑脚本的爬虫都看得到的内容：不在脚本、样式、模板、<head> 里，不带 hidden / aria-hidden / display:none */
 const hiddenEl = (n: Node) => attr(n, 'hidden') !== undefined || attr(n, 'aria-hidden') === 'true' || /display\s*:\s*none|visibility\s*:\s*hidden/i.test(attr(n, 'style') ?? '');
 
+/** 默认收起的 <details> 只露出 <summary>：要点开才看得到的不算静态可见内容 */
+const shown = (n: Node) => (n.tagName === 'details' && attr(n, 'open') === undefined ? (n.childNodes ?? []).filter((c) => c.tagName === 'summary') : (n.childNodes ?? []));
+
 export function textOf(n: Node): string {
   let out = '';
   const walk = (x: Node) => {
@@ -120,7 +131,7 @@ export function textOf(n: Node): string {
     if (x.tagName && (SKIP.has(x.tagName) || hiddenEl(x))) return;
     const block = x.tagName && BLOCK.has(x.tagName);
     if (block) out += ' ';
-    x.childNodes?.forEach(walk);
+    shown(x).forEach(walk);
     if (block) out += ' ';
   };
   walk(n);
@@ -131,7 +142,7 @@ export function textOf(n: Node): string {
 export const staticText = (html: string) => textOf(parseHtml(html));
 
 function* walkEls(n: Node, skipHidden = true): Generator<Node> {
-  for (const c of n.childNodes ?? []) {
+  for (const c of skipHidden ? shown(n) : (n.childNodes ?? [])) {
     if (!c.tagName) continue;
     if (SKIP.has(c.tagName) && c.tagName !== 'head' && c.tagName !== 'script') continue;
     if (skipHidden && hiddenEl(c)) continue;
@@ -153,10 +164,13 @@ export function firstParagraph(html: string): string | null {
   const doc = parseHtml(html);
   const all = [...walkEls(doc)];
   const main = all.find((e) => e.tagName === 'main') ?? doc;
+  // 侧栏、导航、页头页脚、表单里的段落不算正文首段
+  const side = new Set<Node>();
+  for (const e of walkEls(main)) if (['aside', 'nav', 'header', 'footer', 'form'].includes(e.tagName!)) for (const d of walkEls(e)) side.add(d);
   let seenH1 = false;
   for (const e of walkEls(main)) {
     if (e.tagName === 'h1') seenH1 = true;
-    else if (seenH1 && e.tagName === 'p') {
+    else if (seenH1 && e.tagName === 'p' && !side.has(e)) {
       const t = textOf(e);
       if (t) return t;
     }
@@ -245,96 +259,148 @@ export function selfRankProblems(html: string, brands: string[]): Finding[] {
   return out;
 }
 
-/** 首页代表本站的 Organization（url 或 @id 在本站）有没有 sameAs 指向站外官方账号 */
-export function sameAsProblems(html: string, host: string): Finding[] {
-  const bare = host.replace(/^www\./, '');
+/** sameAs 认的官方账号平台：账号页是「平台域名/账号名」这种路径 */
+const ACCOUNT_HOSTS = ['github.com', 'x.com', 'twitter.com', 'facebook.com', 'instagram.com', 'youtube.com', 'linkedin.com', 'tiktok.com', 'reddit.com', 'threads.net', 'bsky.app', 'pinterest.com', 't.me', 'medium.com', 'producthunt.com', 'discord.gg', 'discord.com', 'crunchbase.com', 'wikidata.org', 'wikipedia.org', 'gitlab.com', 'huggingface.co', 'itch.io', 'weibo.com', 'bilibili.com', 'zhihu.com', 'xiaohongshu.com', 'note.com'];
+
+export function isAccountUrl(u: unknown): boolean {
+  if (typeof u !== 'string') return false;
+  try {
+    const url = new URL(u);
+    const h = url.hostname.replace(/^(www|m|en|ja|zh)\./, '');
+    const segs = url.pathname.split('/').filter(Boolean);
+    const platform = ACCOUNT_HOSTS.some((p) => h === p || h.endsWith('.' + p));
+    // itch.io 这类账号在子域名上（xxx.itch.io）；别的平台要有账号路径，且不是文件
+    const sub = h !== 'itch.io' && h.endsWith('.itch.io');
+    return url.protocol === 'https:' && platform && (sub || segs.length > 0) && !/\.[a-z0-9]{2,5}$/i.test(url.pathname);
+  } catch {
+    return false;
+  }
+}
+
+const SCHEMA = /^https?:\/\/schema\.org\/?$/;
+
+/** 首页代表本站的 Schema.org Organization（url 或 @id 解析后在本站）有没有 sameAs 指向官方账号页 */
+export function sameAsProblems(html: string, pageUrl: string): Finding[] {
+  const base = new URL(pageUrl);
+  const bare = base.hostname.replace(/^www\./, '');
   const onSite = (u: unknown) => {
     if (typeof u !== 'string') return false;
     try {
-      const h = new URL(u).hostname.replace(/^www\./, '');
-      return h === bare;
+      return new URL(u, base).hostname.replace(/^www\./, '') === bare;
     } catch {
       return false;
     }
   };
   const orgs: Record<string, unknown>[] = [];
-  const walk = (v: unknown) => {
-    if (Array.isArray(v)) return v.forEach(walk);
+  const walk = (v: unknown, schema: boolean) => {
+    if (Array.isArray(v)) return v.forEach((x) => walk(x, schema));
     if (!v || typeof v !== 'object') return;
     const o = v as Record<string, unknown>;
+    let sc = schema;
+    const ctx = o['@context'];
+    if (ctx !== undefined) {
+      const list = Array.isArray(ctx) ? ctx : [ctx];
+      sc = list.some((c) => (typeof c === 'string' && SCHEMA.test(c)) || (!!c && typeof c === 'object' && SCHEMA.test(String((c as Record<string, unknown>)['@vocab'] ?? ''))));
+    }
     const t = o['@type'];
-    if ((Array.isArray(t) ? t : [t]).some((x) => x === 'Organization' || x === 'Corporation' || x === 'OnlineBusiness')) orgs.push(o);
-    Object.values(o).forEach(walk);
+    if (sc && (Array.isArray(t) ? t : [t]).some((x) => typeof x === 'string' && /^(https?:\/\/schema\.org\/)?(Organization|Corporation|OnlineBusiness)$/.test(x))) orgs.push(o);
+    for (const [k, x] of Object.entries(o)) if (k !== '@context') walk(x, sc);
   };
   for (const s of walkEls(parseHtml(html), false)) {
     if (s.tagName !== 'script' || (attr(s, 'type') ?? '').trim().toLowerCase() !== 'application/ld+json') continue;
     const json = (s.childNodes ?? []).map((c) => c.value ?? '').join('');
     try {
-      walk(JSON.parse(json));
+      walk(JSON.parse(json), false);
     } catch {
       return [{ rule: 'sameAs', where: '首页 JSON-LD', detail: '有一段结构化数据不是合法 JSON' }];
     }
   }
   const mine = orgs.filter((o) => onSite(o.url) || onSite(o['@id']));
-  if (!mine.length) return [{ rule: 'sameAs', where: '首页 JSON-LD', detail: '没有代表本站的 Organization（url 或 @id 指向本站）；长期站在首页结构化数据里加上，sameAs 列官方社媒 / GitHub 主页' }];
-  const account = (u: unknown) => {
-    if (typeof u !== 'string') return false;
-    try {
-      const url = new URL(u);
-      const h = url.hostname.replace(/^www\./, '');
-      return url.protocol === 'https:' && h !== bare && !h.endsWith('.' + bare) && url.pathname.replace(/\/+$/, '').length > 1;
-    } catch {
-      return false;
-    }
-  };
-  const ok = mine.some((o) => (Array.isArray(o.sameAs) ? o.sameAs : [o.sameAs]).some(account));
-  return ok ? [] : [{ rule: 'sameAs', where: '首页 Organization', detail: 'sameAs 没有站外官方账号的 https 主页链接（社媒、GitHub 的账号页，不是平台首页，也不是本站子域名）' }];
+  if (!mine.length) return [{ rule: 'sameAs', where: '首页 JSON-LD', detail: '没有代表本站的 Schema.org Organization（url 或 @id 指向本站）；长期站在首页结构化数据里加上，sameAs 列官方社媒 / GitHub 账号页' }];
+  const ok = mine.some((o) => (Array.isArray(o.sameAs) ? o.sameAs : [o.sameAs]).some(isAccountUrl));
+  return ok ? [] : [{ rule: 'sameAs', where: '首页 Organization', detail: 'sameAs 没有官方账号页（GitHub、X、YouTube 等平台上的账号地址，不是平台首页、不是文件）' }];
 }
 
 const noindexIn = (v: string) => /(^|[\s,:])(noindex|none)\b/i.test(v);
 
-/** /changelog：最终地址还是 /changelog、200、可收录、像更新日志、记录带有效日期 */
-export function changelogProblems(r: { status: number; html: string; url: string; xRobots: string }): Finding[] {
-  const where = '/changelog';
-  if (r.status !== 200) return [{ rule: '/changelog', where, detail: `返回 ${r.status}；长期站要有公开的更新日志页` }];
-  const out: Finding[] = [];
-  if (!/^\/changelog\/?$/.test(new URL(r.url).pathname)) out.push({ rule: '/changelog', where, detail: `跳到了 ${r.url}；更新日志要在 /changelog 本身` });
-  if (noindexIn(r.xRobots)) out.push({ rule: '/changelog', where, detail: `响应头 X-Robots-Tag 是「${r.xRobots}」；更新日志要能被收录` });
-  const doc = parseHtml(r.html);
-  const els = [...walkEls(doc, false)];
-  for (const m of els.filter((e) => e.tagName === 'meta')) {
-    const n = (attr(m, 'name') ?? '').toLowerCase();
-    if (/^(robots|googlebot|bingbot|ccbot|gptbot)$/.test(n) && noindexIn(attr(m, 'content') ?? '')) out.push({ rule: '/changelog', where, detail: `<meta name="${n}"> 设了 noindex；更新日志要能被收录` });
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const realDate = (y: number, m: number, d: number) => {
+  const t = new Date(Date.UTC(y, m - 1, d));
+  return y >= 2000 && t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
+};
+
+/** 文字里的真实日期（2026-12-29、Dec 29, 2026、29 December 2026、2026年12月29日），不存在的日子不算 */
+export function datesIn(text: string): string[] {
+  const out: string[] = [];
+  for (const m of text.matchAll(/\b(\d{4})-(\d{2})-(\d{2})\b/g)) if (realDate(+m[1], +m[2], +m[3])) out.push(m[0]);
+  for (const m of text.matchAll(/\b([a-z]{3})[a-z]*\.? (\d{1,2}),? (\d{4})\b/gi)) {
+    const mo = MONTHS.indexOf(m[1].toLowerCase()) + 1;
+    if (mo && realDate(+m[3], mo, +m[2])) out.push(m[0]);
   }
-  const h1 = els.find((e) => e.tagName === 'h1');
-  if (!h1 || !/change\s*log|release notes|what'?s new|updates|更新|変更履歴|アップデート/i.test(textOf(h1))) out.push({ rule: '/changelog', where, detail: 'H1 不像更新日志（Changelog / Release notes / 更新日志）' });
-  const validDate = (y: number, mo: number, d: number) => mo >= 1 && mo <= 12 && d >= 1 && d <= 31 && y >= 2000;
-  const body = textOf(doc);
-  const dates = [
-    ...els.filter((e) => e.tagName === 'time').map((e) => attr(e, 'datetime') ?? textOf(e)),
-    ...[...body.matchAll(/\b\d{4}-\d{2}-\d{2}\b/g)].map((m) => m[0]),
-  ].filter((s) => {
-    const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    return m && validDate(+m[1], +m[2], +m[3]);
-  });
-  const prose = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2},? 20\d{2}\b|\b\d{1,2} (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* 20\d{2}\b|20\d{2}年\d{1,2}月\d{1,2}日/i.test(body);
-  if (!dates.length && !prose) out.push({ rule: '/changelog', where, detail: '正文里没有有效日期；每条更新写上日期（如 <time datetime="2026-12-29">）' });
+  for (const m of text.matchAll(/\b(\d{1,2}) ([a-z]{3})[a-z]* (\d{4})\b/gi)) {
+    const mo = MONTHS.indexOf(m[2].toLowerCase()) + 1;
+    if (mo && realDate(+m[3], mo, +m[1])) out.push(m[0]);
+  }
+  for (const m of text.matchAll(/(\d{4})年(\d{1,2})月(\d{1,2})日/g)) if (realDate(+m[1], +m[2], +m[3])) out.push(m[0]);
   return out;
 }
 
-async function get(url: string, ua: string): Promise<{ status: number; html: string; url: string; xRobots: string }> {
-  const r = await fetch(url, { headers: { 'user-agent': ua }, redirect: 'follow' });
-  return { status: r.status, html: await r.text(), url: r.url, xRobots: r.headers.get('x-robots-tag') ?? '' };
+/** /changelog：同站、最终地址还是 /changelog、200、可收录、H1 是更新日志、正文（不含页头页脚侧栏）至少一条带真实日期的记录 */
+export function changelogProblems(r: { status: number; html: string; url: string; requested: string; xRobots: string }): Finding[] {
+  const where = '/changelog';
+  if (r.status !== 200) return [{ rule: '/changelog', where, detail: `返回 ${r.status}；长期站要有公开的更新日志页` }];
+  const out: Finding[] = [];
+  const fin = new URL(r.url);
+  if (fin.origin !== new URL(r.requested).origin || !/^\/changelog\/?$/.test(fin.pathname)) out.push({ rule: '/changelog', where, detail: `跳到了 ${r.url}；更新日志要在本站 /changelog 本身` });
+  if (noindexIn(r.xRobots)) out.push({ rule: '/changelog', where, detail: `响应头 X-Robots-Tag 是「${r.xRobots}」；更新日志要能被收录` });
+  const doc = parseHtml(r.html);
+  for (const m of [...walkEls(doc, false)].filter((e) => e.tagName === 'meta')) {
+    const n = (attr(m, 'name') ?? '').toLowerCase();
+    if (/^(robots|googlebot|bingbot|ccbot|gptbot)$/.test(n) && noindexIn(attr(m, 'content') ?? '')) out.push({ rule: '/changelog', where, detail: `<meta name="${n}"> 设了 noindex；更新日志要能被收录` });
+  }
+  const els = [...walkEls(doc)];
+  const h1 = els.find((e) => e.tagName === 'h1');
+  if (!h1 || !/change\s*log|release notes|what'?s new|updates|更新|変更履歴|アップデート/i.test(textOf(h1))) out.push({ rule: '/changelog', where, detail: 'H1 不像更新日志（Changelog / Release notes / 更新日志）' });
+  // 正文区：去掉页头、页脚、导航、侧栏
+  const side = new Set<Node>();
+  for (const e of els) if (['header', 'footer', 'nav', 'aside'].includes(e.tagName!)) for (const d of [e, ...walkEls(e)]) side.add(d);
+  const body = els.filter((e) => !side.has(e));
+  const words = (t: string) => t.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length + (t.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu)?.length ?? 0) / 2;
+  const hasDate = (e: Node) => datesIn(textOf(e)).length > 0 || [...walkEls(e)].concat(e).some((t) => t.tagName === 'time' && datesIn(attr(t, 'datetime') ?? '').length > 0);
+  const strip = (t: string) => datesIn(t).reduce((acc, d) => acc.replace(d, ''), t);
+  let entry = false;
+  body.forEach((e, i) => {
+    if (entry || !['li', 'article', 'section', 'p', 'h2', 'h3', 'h4', 'dt', 'tr'].includes(e.tagName!) || !hasDate(e)) return;
+    if (words(strip(textOf(e))) >= 3) entry = true;
+    else if (/^h[2-4]$|^dt$/.test(e.tagName!)) {
+      const inside = new Set(walkEls(e));
+      const next = body.slice(i + 1).find((x) => !inside.has(x) && ['p', 'ul', 'ol', 'dd', 'div'].includes(x.tagName!));
+      if (next && words(textOf(next)) >= 3) entry = true;
+    }
+  });
+  if (!entry) out.push({ rule: '/changelog', where, detail: '正文里没有带真实日期的更新记录（页头页脚、隐藏内容里的日期不算）；每条写日期和改了什么' });
+  return out;
 }
 
-/** geo.json 写得对不对 */
-export function configProblems(cfg: unknown): Finding[] {
+async function get(url: string, ua: string): Promise<{ status: number; html: string; url: string; requested: string; xRobots: string; type: string }> {
+  const r = await fetch(url, { headers: { 'user-agent': ua }, redirect: 'follow' });
+  return { status: r.status, html: await r.text(), url: r.url || url, requested: url, xRobots: r.headers.get('x-robots-tag') ?? '', type: r.headers.get('content-type') ?? '' };
+}
+
+/** geo.json 写得对不对；root 是站点根网址，用来确认页面都在本站 */
+export function configProblems(cfg: unknown, root = 'https://example.com/'): Finding[] {
   const out: Finding[] = [];
   const c = cfg as Partial<GeoConfig>;
   if (typeof c?.long_term !== 'boolean') out.push({ rule: 'geo.json', where: 'long_term', detail: '要写 true 或 false（长期运营、变现的站写 true）' });
   if (!Array.isArray(c?.pages) || !c.pages.length) return [...out, { rule: 'geo.json', where: 'pages', detail: '至少列首页 "/"' }];
+  const origin = new URL(root).origin;
   c.pages.forEach((p, i) => {
-    if (typeof p?.path !== 'string' || !p.path.startsWith('/') || p.path.startsWith('//')) out.push({ rule: 'geo.json', where: `pages[${i}].path`, detail: '写站内路径，以 / 开头' });
+    const path = p?.path;
+    let inSite = false;
+    try {
+      inSite = typeof path === 'string' && path.startsWith('/') && !/[\\#]/.test(path) && new URL(path, root).origin === origin;
+    } catch {}
+    if (!inSite) out.push({ rule: 'geo.json', where: `pages[${i}].path`, detail: '写本站路径，以 / 开头，不带 #、反斜杠和别的域名' });
     if (!Array.isArray(p?.facts) || !p.facts.length) out.push({ rule: 'geo.json', where: `pages[${i}].facts`, detail: '每页至少一条，第一条是这一页的核心定位' });
     else p.facts.forEach((f, j) => (typeof f !== 'string' || !f.trim()) && out.push({ rule: 'geo.json', where: `pages[${i}].facts[${j}]`, detail: '不能为空' }));
   });
@@ -343,20 +409,52 @@ export function configProblems(cfg: unknown): Finding[] {
 }
 
 export async function runGeoCheck(base: string, cfg: GeoConfig, brands: string[]): Promise<Finding[]> {
-  const bad = configProblems(cfg);
-  if (bad.length) return bad;
   const root = new URL(base.endsWith('/') ? base : base + '/');
+  const bad = configProblems(cfg, root.href);
+  if (bad.length) return bad;
   const out: Finding[] = [];
   const ccbot = FETCH_UAS.CCBot;
-  const paths = [...new Set(['/', ...cfg.pages.map((p) => p.path), ...(cfg.long_term ? ['/changelog'] : [])])];
+  // robots 要查的地址：请求的和跳转后实际落到的（路径 + 查询串）
+  const robotPaths = new Set<string>();
+  const fetchPage = async (path: string) => {
+    const r = await get(new URL(path, root).href, ccbot);
+    const req = new URL(r.requested);
+    const fin = new URL(r.url);
+    robotPaths.add(req.pathname + req.search);
+    if (fin.origin !== root.origin) out.push({ rule: '跳到站外', where: path, detail: `跳到了 ${r.url}；要查的页面必须在本站` });
+    else robotPaths.add(fin.pathname + fin.search);
+    return r;
+  };
 
-  // GeFeiSites 引擎每站都出 robots.txt；没有就是哪里不对（RFC 允许缺省放行，但我们要求显式写明）
+  let home = '';
+  let homeUrl = root.href;
+  const paths = cfg.pages.some((p) => p.path === '/') ? cfg.pages : [{ path: '/', facts: [] }, ...cfg.pages];
+  for (const pg of paths) {
+    const r = await fetchPage(pg.path);
+    if (pg.path === '/') [home, homeUrl] = [r.html, r.url];
+    if (r.status !== 200) {
+      out.push({ rule: '静态 HTML 事实', where: pg.path, detail: `用 CCBot 打开返回 ${r.status}` });
+      continue;
+    }
+    for (const f of missingFacts(r.html, pg.facts))
+      out.push({ rule: '静态 HTML 事实', where: pg.path, detail: `去掉脚本、隐藏和默认收起的内容后正文里找不到「${f}」；写进服务器直出的可见 HTML，不放图片里、不靠脚本或点开才出现` });
+    for (const f of [...blufProblems(r.html, pg.facts), ...footnoteProblems(r.html), ...selfRankProblems(r.html, brands)]) out.push({ ...f, where: `${pg.path} ${f.where}` });
+  }
+  if (cfg.long_term) {
+    const cl = await fetchPage('/changelog');
+    out.push(...changelogProblems(cl));
+    out.push(...sameAsProblems(home, homeUrl));
+  }
+
+  // GeFeiSites 引擎每站都出 robots.txt；没有、或回来的不是 robots 文件（HTML 缺页、验证页），都算没写明放行
   const robots = await get(new URL('/robots.txt', root).href, ccbot);
   if (robots.status !== 200) out.push({ rule: 'AI 爬虫放行', where: '/robots.txt', detail: `返回 ${robots.status}；每站要有明确放行 AI 爬虫的 robots.txt` });
+  else if (!/^text\/plain/i.test(robots.type) || !parseRobots(robots.html).length)
+    out.push({ rule: 'AI 爬虫放行', where: '/robots.txt', detail: `回来的不是 robots 文件（类型 ${robots.type || '未知'}、没有 User-agent 组）；要有 text/plain 的 robots.txt` });
   else
     for (const [kind, bots] of Object.entries(AI_BOTS))
       for (const bot of bots) {
-        const blocked = paths.filter((p) => !robotsAllows(robots.html, bot, p));
+        const blocked = [...robotPaths].filter((p) => !robotsAllows(robots.html, bot, p));
         if (blocked.length)
           out.push({ rule: 'AI 爬虫放行', where: '/robots.txt', detail: `${kind}爬虫 ${bot} 被禁抓 ${blocked.join('、')}；去掉禁它的规则。Cloudflare 托管 robots.txt 或「禁止 AI 训练」开关加的也算，要在 Cloudflare 关掉` });
       }
@@ -364,24 +462,6 @@ export async function runGeoCheck(base: string, cfg: GeoConfig, brands: string[]
   for (const [bot, ua] of Object.entries(FETCH_UAS)) {
     const r = await get(root.href, ua);
     if (r.status !== 200) out.push({ rule: 'AI 爬虫放行', where: `首页（${bot}）`, detail: `返回 ${r.status}；查 Cloudflare 的 AI 爬虫设置、Bot Fight Mode 和 WAF 规则` });
-  }
-
-  let home = '';
-  for (const pg of cfg.pages) {
-    const r = await get(new URL(pg.path, root).href, ccbot);
-    if (pg.path === '/') home = r.html;
-    if (r.status !== 200) {
-      out.push({ rule: '静态 HTML 事实', where: pg.path, detail: `用 CCBot 打开返回 ${r.status}` });
-      continue;
-    }
-    for (const f of missingFacts(r.html, pg.facts))
-      out.push({ rule: '静态 HTML 事实', where: pg.path, detail: `去掉脚本和隐藏内容后正文里找不到「${f}」；写进服务器直出的可见 HTML，不放图片里、不靠脚本展开` });
-    for (const f of [...blufProblems(r.html, pg.facts), ...footnoteProblems(r.html), ...selfRankProblems(r.html, brands)]) out.push({ ...f, where: `${pg.path} ${f.where}` });
-  }
-
-  if (cfg.long_term) {
-    out.push(...changelogProblems(await get(new URL('/changelog', root).href, ccbot)));
-    out.push(...sameAsProblems(home, root.hostname));
   }
   return out;
 }
