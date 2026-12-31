@@ -48,16 +48,18 @@ function must(ok: boolean, why: string): asserts ok {
 }
 
 /** 引擎现在的线上状态，只取判断发布要用的几项；看不懂就抛错 */
-async function liveState(domain: string): Promise<{ status: unknown; version: number; revision: number; edited: boolean; ready: string[] }> {
+async function liveState(domain: string): Promise<{ status: unknown; version: number; revision: number; edited: string; ready: string[] }> {
   const s = await call<Record<string, any>>('get_site', { site: domain });
   const { status, live_version: version } = s?.site ?? {};
-  if (status !== 'live') return { status, version: 0, revision: 0, edited: false, ready: [] };
+  if (status !== 'live') return { status, version: 0, revision: 0, edited: '', ready: [] };
   must(isCount(version) && version > 0, 'get_site 的 live_version 不是版本号');
   must(isCount(s.draft_revision), 'get_site 没有 draft_revision');
   must(Array.isArray(s.pages), 'get_site 没有页面清单');
   const edited = s.unpublished_changes;
   must(edited === undefined || Number.isFinite(Date.parse(edited?.last_change_at)), 'get_site 的 unpublished_changes 看不懂');
-  return { status, version, revision: s.draft_revision, edited: edited !== undefined, ready: s.pages.filter((p: any) => p?.status === 'ready' || p?.path === '/').map((p: any) => p.path) };
+  // 引擎发布时收 ready 的页面，首页是 draft 也收，off 的都不收（draftdiff.ts、publish.ts）
+  const ready = s.pages.filter((p: any) => p?.status === 'ready' || (p?.path === '/' && p.status === 'draft')).map((p: any) => p.path);
+  return { status, version, revision: s.draft_revision, edited: edited?.last_change_at ?? '', ready };
 }
 
 /**
@@ -108,7 +110,7 @@ export async function checkPublished(domain: string): Promise<Published> {
     }
 
     const after = await liveState(domain);
-    must(JSON.stringify(after) === JSON.stringify(before), `检查的时候线上或草稿变了（线上 v${before.version} → v${after.version}，修订号 ${before.revision} → ${after.revision}）`);
+    must(JSON.stringify(after) === JSON.stringify(before), `检查的时候线上或草稿变了（线上 v${before.version} → v${after.version}，修订号 ${before.revision} → ${after.revision}，上线的页面 ${before.ready.length} → ${after.ready.length} 个，没发布的改动 ${before.edited || '无'} → ${after.edited || '无'}）`);
     return { version, pending };
   } catch (e) {
     return { version: 0, pending: [], unsure: (e as Error).message };

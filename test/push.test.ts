@@ -36,6 +36,8 @@ interface Setup {
   /** 正式站：网址（域名 + 路径）→ 状态码、跳转目标，或 'drop' 断开；没列的是 404 */
   live?: Record<string, number | string>;
   collection?: string;
+  /** 站里有首页，仓库和引擎里都是这个状态 */
+  home?: 'ready' | 'draft';
   /** 站里有一个在线工具，用在这些页面上 */
   toolPages?: string[];
   /** 正式站游戏页上的游戏和草稿不一样的地方；整段文字 = 页面内容 */
@@ -62,6 +64,7 @@ async function setup(t: TestContext, o: Setup = {}) {
   put('theme/style.css', 'new css');
   put('pages/games/new.md', serializePage({ title: 'New', kind: 'page', status: 'ready', ...(o.publishAt ? { publish_at: o.publishAt } : {}) }, 'new'));
   put('pages/games/cat.md', serializePage({ title: 'Cat', kind: 'game', status: 'ready', game_id: 'g_1' }, 'cat'));
+  if (o.home) put('pages/index.md', serializePage({ title: 'Home', kind: 'page', status: o.home }, 'home'));
   put('games/games.json', JSON.stringify([{ id: 'g_1', ...GAME }]));
   if (o.toolPages) { put('tools/calc/tool.json', '{"title":"Calc"}'); put('tools/calc/index.html', '<p>'); put('tools/calc/script.js', 'x()'); }
   for (const k of ['en', 'ja']) put(`data/${collection}/${k}.json`, JSON.stringify(data));
@@ -74,7 +77,8 @@ async function setup(t: TestContext, o: Setup = {}) {
     noindex: false, status: 'ready', published_at: o.publishedAt ?? BUILT, created_at: BUILT - 1000, updated_at: BUILT - 1000, content_updated_at: BUILT - 1000,
   };
   const gamePage = { ...page, id: 'p_2', path: '/games/cat', kind: 'game', title: 'Cat', body: 'cat', game_id: 'g_1', published_at: BUILT };
-  const pages = o.pushed ? [page, gamePage] : [];
+  const home = { ...page, id: 'p_0', path: '/', title: 'Home', body: 'home', status: o.home, published_at: BUILT };
+  const pages = o.pushed ? [...(o.home ? [home] : []), page, gamePage] : [];
   const stored: Obj = { en: oldData, ...o.engineData };
   const tools: Record<string, (a: Obj) => unknown> = {
     get_site: () => ({
@@ -147,6 +151,9 @@ async function setup(t: TestContext, o: Setup = {}) {
 }
 
 const with_ = (extra: Obj) => (r: Obj) => ({ ...r, ...extra });
+const ZERO = { get_site: with_({ draft_revision: 0 }), draft_changes: with_({ revision: 0, since_revision: 0 }) };
+/** 每次运行的最后一次 get_site（第 5 次）里首页已经下线 */
+const homeOff = (r: Obj, n: number) => ({ ...r, draft_revision: 0, pages: r.pages.map((p: Obj) => (p.path === '/' && n % 5 === 0 ? { ...p, status: 'off' } : p)) });
 
 describe('推草稿', { concurrency: 4 }, () => {
   test('默认推送：站内数据一项不写、不进基线，其余照常推，并给出发布后的命令', async (t) => {
@@ -245,6 +252,10 @@ const refused: [string, Setup, RegExp][] = [
   ['最后一轮确认途中线上被回滚，两版修订号相同', { reply: { get_site: (r, n) => ({ ...r, site: { ...r.site, live_version: n % 5 ? 3 : 2 } }) } }, /线上 v3 → v2/],
   ['最后一轮确认途中站被下线', { reply: { get_site: (r, n) => (n % 5 ? r : { ...r, site: { ...r.site, status: 'off', live_version: 0 } }) } }, /线上 v3 → v0/],
   ['最后一轮确认途中草稿又改了', { reply: { get_site: (r, n) => (n % 5 ? r : { ...r, draft_revision: 31 }) } }, /修订号 30 → 31/],
+  ['最后一轮确认途中首页从 ready 改成 off，两处修订号都是 0', { home: 'ready', reply: { ...ZERO, get_site: homeOff } }, /检查的时候线上或草稿变了[\s\S]*上线的页面 3 → 2 个/],
+  ['最后一轮确认途中首页从 draft 改成 off，两处修订号都是 0', { home: 'draft', reply: { ...ZERO, get_site: homeOff } }, /检查的时候线上或草稿变了[\s\S]*上线的页面 3 → 2 个/],
+  // 第一轮确认就停下，每次运行读 3 次 get_site
+  ['确认途中又改了一次，前后都有没发布的改动', { reply: { get_site: (r, n) => ({ ...r, unpublished_changes: { last_change_at: `2026-12-31T00:00:0${n % 3 ? 1 : 2}.000Z`, hint: '' } }) } }, /检查的时候线上或草稿变了[\s\S]*00:00:01\.000Z → 2026-12-31T00:00:02\.000Z/],
 ];
 describe('发布后推数据：拒绝，一项不写', { concurrency: 4 }, () => {
   for (const [name, o, msg] of refused)
@@ -290,6 +301,8 @@ describe('发布后推数据：放行', { concurrency: 4 }, () => {
   const allowed: [string, Setup][] = [
     ['定时到点了：仓库的写法和引擎的毫秒是同一个时间，不算冲突', { publishAt: '2026-12-20T08:00:00+08:00', publishedAt: BUILT }],
     ['修订号是 0、带旧版提示：页面和线上一样，又没有页面用工具', { toolPages: [], reply: { get_site: with_({ draft_revision: 0 }), draft_changes: with_({ revision: 0, since_revision: 0, note: NOTE }) } }],
+    ['修订号是 0、没有工具，首页一直是 ready', { home: 'ready', reply: ZERO }],
+    ['修订号是 0、没有工具，首页一直是 draft（引擎照样发布）', { home: 'draft', reply: ZERO }],
     ['修订号对得上：页面在用工具也放行', { toolPages: ['/'] }],
     ['站内跳转后打得开', { live: { [`${DOMAIN}/games/new`]: `https://www.${DOMAIN}/games/new/`, [`www.${DOMAIN}/games/new/`]: 200 } }],
   ];
