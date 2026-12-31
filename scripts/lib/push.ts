@@ -21,7 +21,7 @@ export interface Prepared {
 export async function prepare(domain: string): Promise<Prepared> {
   const dir = siteDir(process.cwd(), domain);
   const local = localItems(dir);
-  const engine = await engineItems(domain);
+  const engine = await engineItems(domain, local);
   const base = readBase(dir);
   const p = plan(local, engine, base);
   if (p.conflicts.length || p.engineOnly.length) {
@@ -33,48 +33,130 @@ export async function prepare(domain: string): Promise<Prepared> {
   return { dir, local, engine, base, drafts: p.push.filter((k) => !isData(k)), remove: p.remove, data: p.push.filter(isData) };
 }
 
-interface SiteState {
-  site: { status?: string; live_version?: number };
-  /** 上次发布后又改过页面、主题文件或游戏时才有（引擎 get_site 的说明）；删页面、在线工具、设置不算在里面，靠 draft_changes 补 */
-  unpublished_changes?: unknown;
-}
-interface DraftChanges {
-  changes: { kind: string; path: string; op: string }[];
-  note?: string;
-}
-
-/** 向引擎确认草稿都已发布。返回不能推站内数据的原因，空数组 = 都发布了。 */
-export async function unpublished(domain: string): Promise<string[]> {
-  const s = await call<SiteState>('get_site', { site: domain });
-  if (s.site.status !== 'live' || !s.site.live_version) return ['这个站现在不在线上（没发布过，或已下线）'];
-  const d = await call<DraftChanges>('draft_changes', { site: domain });
-  if (!Array.isArray(d.changes)) throw new Error('draft_changes 的返回里没有 changes，确认不了有没有发布，没有推');
-  const out = d.changes.map((c) => `${c.op === 'delete' ? '删除' : '修改'}还没发布：${c.kind}${c.path ? ` ${c.path}` : ''}`);
-  if (out.length && d.note) out.push(d.note);
-  if (s.unpublished_changes && !out.length) out.push('上次发布之后又改过页面、主题文件或游戏');
-  return out;
+export interface Published {
+  /** 线上是哪一版；确认不了时是 0 */
+  version: number;
+  /** 还没发布的改动 */
+  pending: string[];
+  /** 拿不到可靠证据的原因：和没发布一样不能推 */
+  unsure?: string;
 }
 
-function strings(v: unknown): string[] {
-  if (typeof v === 'string') return [v];
-  return v && typeof v === 'object' ? Object.values(v).flatMap(strings) : [];
+const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+function must(ok: boolean, why: string): asserts ok {
+  if (!ok) throw new Error(why);
 }
 
-/** 数据里链到的本站页面，发布后访客仍打不开的：草稿页 publish 不会带上，定时页到点前是 404。 */
-export function closedPages(domain: string, p: Pick<Prepared, 'local' | 'engine' | 'data'>, now = Date.now()): string[] {
-  const closed = new Set<string>();
-  for (const [key, v] of p.engine) {
-    if (!key.startsWith('page:') || key === 'page:/') continue;
-    const { status } = (v as { meta: Record<string, unknown> }).meta;
-    const at = (p.local.get(key) as { meta: Record<string, unknown> } | undefined)?.meta.publish_at;
-    if (status !== 'ready' || (at && new Date(at as string).getTime() > now)) closed.add(key.slice(5));
+/**
+ * 向引擎确认草稿都已发布（字段出处：引擎 src/core/tools.ts、draftdiff.ts、store.ts）。
+ * 引擎读库失败时，get_site 会省略 unpublished_changes，draft_changes 会返回空列表，所以「没说有改动」不算证据：
+ * - 主题、页面、设置：version_diff 拿线上那一版的留档和草稿比，读不到会报错；
+ * - 在线工具、游戏：每一项的 updated_at 都不晚于线上那一版开始构建的时间；
+ * - 删掉的工具：draft_changes，修订号、条数要对得上。
+ * 删掉的游戏引擎不留记录，查不出来。
+ */
+export async function checkPublished(domain: string): Promise<Published> {
+  try {
+    const s = await call<Record<string, any>>('get_site', { site: domain });
+    const { status, live_version: version } = s?.site ?? {};
+    if (status !== 'live') return { version: 0, pending: [`这个站现在不在线上（状态 ${status}）`] };
+    must(isCount(version) && version > 0, 'get_site 的 live_version 不是版本号');
+    must(isCount(s.draft_revision), 'get_site 没有 draft_revision');
+    const edited = s.unpublished_changes;
+    must(edited === undefined || Number.isFinite(Date.parse(edited?.last_change_at)), 'get_site 的 unpublished_changes 看不懂');
+
+    const [diff, draft, toolList, games] = await Promise.all([
+      call<Record<string, any>>('version_diff', { site: domain, from: version, to: 'draft' }),
+      call<Record<string, any>>('draft_changes', { site: domain }),
+      call<{ tools: Record<string, any>[] }>('site_tool_list', { site: domain }),
+      call<Record<string, any>[]>('game_list', { site: domain }),
+    ]);
+    const builtAt = Date.parse(diff?.from?.built_at);
+    const counts = diff?.pages?.counts;
+    must(diff?.from?.version === version && diff.to?.version === 'draft' && Number.isFinite(builtAt), 'version_diff 比的不是线上那一版和草稿');
+    must(Array.isArray(diff.theme) && [counts?.added, counts?.changed, counts?.removed].every(isCount) && typeof diff.settings_changed === 'boolean', 'version_diff 的结果不全');
+    const { revision, since_revision: since, count, changes } = draft ?? {};
+    must(isCount(revision) && isCount(since) && isCount(count) && Array.isArray(changes) && count === changes.length, 'draft_changes 的结果不全');
+    // 有比线上新的修订号就一定列得出改动；带 note 说明不知道线上那版的修订号，那时引擎从 0 号列起
+    must(revision === s.draft_revision && revision >= since && revision > since === changes.length > 0 && (!draft.note || since === 0), 'draft_changes 的修订号和改动列表对不上');
+    must(Array.isArray(toolList?.tools) && Array.isArray(games) && [...toolList.tools, ...games].every((x) => isCount(x?.updated_at)), '在线工具或游戏没有修改时间');
+
+    const pending = [
+      ...diff.theme.map((t: any) => `主题文件 ${t.path}`),
+      ...['added', 'changed', 'removed'].flatMap((k) => (counts[k] ? [`页面${{ added: '新加', changed: '修改', removed: '删除' }[k]} ${counts[k]} 个：${(diff.pages[k] ?? []).slice(0, 10).join('、')}`] : [])),
+      ...(diff.settings_changed ? [`站点设置 ${(diff.settings_keys ?? []).join('、')}`] : []),
+      ...toolList.tools.filter((t) => t.updated_at > builtAt).map((t) => `在线工具 ${t.key}`),
+      ...games.filter((g) => g.updated_at > builtAt).map((g) => `游戏 ${g.title}`),
+      ...changes.filter((c: any) => c.op === 'delete').map((c: any) => `删除 ${c.kind} ${c.path}`),
+    ];
+    if (!pending.length && (changes.length || edited)) pending.push('引擎记着上次发布之后又改过');
+    if (pending.length && draft.note) pending.push(draft.note);
+    return { version, pending };
+  } catch (e) {
+    return { version: 0, pending: [], unsure: (e as Error).message };
   }
-  if (!closed.size) return [];
-  const linked = new Set<string>();
-  for (const s of p.data.flatMap((k) => strings(p.local.get(k)))) {
-    if (!/^(\/|https?:\/\/)/.test(s) || !URL.canParse(s, `https://${domain}`)) continue;
-    const u = new URL(s, `https://${domain}`);
-    if (u.hostname.replace(/^www\./, '') === domain) linked.add(u.pathname.replace(/(.)\/$/, '$1'));
+}
+
+/**
+ * 访客会点的链接在数据的哪个字段：域名 → 集合 → 字段名（数据是一组行，每行一个链接）。
+ * 站内数据里新加了给访客点的链接，就在这里登记；没登记的集合不查链接，推的时候会写明。
+ */
+const LINK_FIELDS: Record<string, Record<string, string>> = {
+  // 搜索和收藏的卡片点 h：站内的以 / 开头，外链是 https://（nekoarcade 仓库 theme/script.js 的 valid）
+  'nekoarcade.com': { catalog: 'h' },
+};
+
+/** 这项数据里要查的本站网址；bad 是访客端不认的写法。没登记链接字段的返回 null。 */
+export function siteLinks(domain: string, key: string, item: unknown): { urls: string[]; bad: string[] } | null {
+  const field = LINK_FIELDS[domain]?.[key.slice('data:'.length).split('/')[0]];
+  if (!field) return null;
+  const rows = (item as { value?: unknown }).value;
+  if (!Array.isArray(rows)) return { urls: [], bad: [`${key} 不是一组行`] };
+  const urls = new Set<string>();
+  const bad: string[] = [];
+  rows.forEach((row, i) => {
+    const link: unknown = row?.[field];
+    if (typeof link !== 'string' || !/^(\/(?![/\\])|https?:\/\/)/.test(link) || !URL.canParse(link, `https://${domain}`)) {
+      bad.push(`${key} 第 ${i + 1} 行的 ${field}：${JSON.stringify(link)}（要以 / 或 https:// 开头）`);
+      return;
+    }
+    const u = new URL(link, `https://${domain}`);
+    u.hash = '';
+    if (sameSite(u, domain)) urls.add(u.href);
+  });
+  return { urls: [...urls], bad };
+}
+
+const sameSite = (u: URL, domain: string) => u.hostname.replace(/^www\./, '') === domain;
+
+/** 像访客一样打开正式站的网址，跟着站内跳转走；最后不是 200 就返回原因。 */
+async function whyClosed(domain: string, href: string): Promise<string | null> {
+  let u = new URL(href);
+  try {
+    for (let hop = 0; hop < 5; hop++) {
+      const r = await fetch(u, { redirect: 'manual', headers: { 'user-agent': 'gefeisites-sites-scripts/1.0' }, signal: AbortSignal.timeout(30_000) });
+      await r.body?.cancel();
+      const to = r.headers.get('location');
+      if (r.status < 300 || r.status > 399 || !to) return r.status === 200 ? null : `返回 ${r.status}`;
+      u = new URL(to, u);
+      if (!sameSite(u, domain)) return `跳到了别的网站 ${u.host}`;
+    }
+    return '跳转次数太多';
+  } catch (e) {
+    return `没连上：${((e as Error).cause as Error | undefined)?.message ?? (e as Error).message}`;
   }
-  return [...closed].filter((path) => linked.has(new URL(path, `https://${domain}`).pathname));
+}
+
+/** 逐个打开，返回打不开的「网址（原因）」。同时开 8 个。 */
+export async function closedLinks(domain: string, urls: string[]): Promise<string[]> {
+  const closed: string[] = [];
+  const queue = [...new Set(urls)];
+  const worker = async () => {
+    for (let u = queue.shift(); u; u = queue.shift()) {
+      const why = await whyClosed(domain, u);
+      if (why) closed.push(`${u}（${why}）`);
+    }
+  };
+  await Promise.all(Array.from({ length: 8 }, worker));
+  return closed.sort();
 }

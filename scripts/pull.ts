@@ -11,8 +11,8 @@ if (!domains.length) console.log('引擎上还没有网站');
 let conflicted = false;
 for (const domain of domains) {
   const dir = siteDir(root, domain);
-  const engine = await engineItems(domain);
   const local = localItems(dir);
+  const engine = await engineItems(domain, local);
   const base = readBase(dir);
   const plan = pullPlan(local, engine, base);
   const take: Items = new Map(plan.take.map((k) => [k, engine.get(k)]));

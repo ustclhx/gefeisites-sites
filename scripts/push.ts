@@ -1,6 +1,7 @@
 // 仓库 → 引擎的草稿：node scripts/push.ts <域名> [--dry-run]
 // 改一个站分三步：1. 本脚本推草稿（预览能看到）→ 2. 体检通过、站长同意后，由 AI 用 publish 发布 → 3. 有站内数据改动时用 push-data.ts 推。
 // 站内数据（data/）在引擎里没有草稿，写进去正式站立刻生效：本脚本只列出来，不推。
+// 例外：站点设置里少数开关（暂停收款 pay_paused、暂停 AI ai_paused）引擎存了就生效，不等发布。
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { pushItem } from './lib/items.ts';
