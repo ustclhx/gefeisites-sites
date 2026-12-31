@@ -1,10 +1,13 @@
-// 仓库 → 引擎：node scripts/push.ts <域名> [--dry-run]
-// 只写到引擎的草稿（预览能看到），不发布。发布由 AI 在体检通过、站长同意后用 publish 做。
+// 仓库 → 引擎的草稿：node scripts/push.ts <域名> [--dry-run]
+// 改一个站分三步：1. 本脚本推草稿（预览能看到）→ 2. 体检通过、站长同意后，由 AI 用 publish 发布 → 3. 有站内数据改动时用 push-data.ts 推。
+// 站内数据（data/）在引擎里没有草稿，写进去正式站立刻生效：本脚本只列出来，不推。
+// 例外：站点设置里少数开关（暂停收款 pay_paused、暂停 AI ai_paused）引擎存了就生效，不等发布。
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { engineItems, localItems, pushItem, siteDir } from './lib/items.ts';
+import { pushItem } from './lib/items.ts';
 import { fingerprint } from './lib/layout.ts';
-import { plan, readBase, writeBase } from './lib/sync.ts';
+import { prepare } from './lib/push.ts';
+import { writeBase } from './lib/sync.ts';
 import { call } from './lib/mcp.ts';
 
 const args = process.argv.slice(2);
@@ -14,26 +17,24 @@ if (!domain) {
   console.error('用法：node scripts/push.ts <域名> [--dry-run]');
   process.exit(2);
 }
-const dir = siteDir(process.cwd(), domain);
-const local = localItems(dir);
-const engine = await engineItems(domain);
-const base = readBase(dir);
-const p = plan(local, engine, base);
+const { dir, local, base, drafts, remove, data } = await prepare(domain);
 
-if (p.conflicts.length || p.engineOnly.length) {
-  console.error('引擎里有仓库没有的改动（比如 SEO Agent 直接在引擎里改的），先拉回来再推：');
-  for (const k of [...p.conflicts, ...p.engineOnly]) console.error(`  ${k}`);
-  console.error(`运行 node scripts/pull.ts ${domain}，用 git diff 看清楚、合进你的改动后再推。`);
-  process.exit(1);
+/** 有站内数据改动时最后说一遍：列出键、为什么没推、发布后跑什么 */
+function dataNotice() {
+  if (!data.length) return;
+  console.log(`\n站内数据有 ${data.length} 项改动，${dry ? '推草稿时不会推' : '这次没有推'}：`);
+  for (const k of data) console.log(`  ${k}`);
+  console.log(`站内数据没有草稿，写进去正式站立刻生效，发布成功后再推：\n  node scripts/push-data.ts ${domain}`);
 }
-if (!p.push.length && !p.remove.length) {
-  console.log('仓库和引擎一致，没有要推的');
+if (!drafts.length && !remove.length) {
+  console.log(data.length ? '没有要推到草稿的改动' : '仓库和引擎一致，没有要推的');
+  dataNotice();
   process.exit(0);
 }
 // 站点设置先推，页面要用的游戏、工具在页面之前
-const order = (k: string) => ['site', 'game:', 'tool:', 'data:', 'theme:', 'page:'].findIndex((x) => k === x || k.startsWith(x));
-p.push.sort((a, b) => order(a) - order(b));
-for (const key of p.push) {
+const order = (k: string) => ['site', 'game:', 'tool:', 'theme:', 'page:'].findIndex((x) => k === x || k.startsWith(x));
+drafts.sort((a, b) => order(a) - order(b));
+for (const key of drafts) {
   if (dry) {
     console.log(`会推：${key}`);
     continue;
@@ -55,7 +56,7 @@ for (const key of p.push) {
   console.log(`已推：${key}`);
 }
 // 仓库里删掉的主题文件和游戏：页面都推完（不再引用它们）之后再从引擎删
-for (const key of p.remove) {
+for (const key of remove) {
   if (dry) {
     console.log(`会删：${key}`);
     continue;
@@ -67,4 +68,5 @@ for (const key of p.remove) {
   console.log(`已删：${key}`);
 }
 if (!dry) writeBase(dir, base);
-console.log(dry ? '（只看不推）' : `推完 ${p.push.length} 项、删掉 ${p.remove.length} 项。接着 preview 看效果、check 体检，站长同意后再 publish。`);
+console.log(dry ? '（只看不推）' : `推完 ${drafts.length} 项、删掉 ${remove.length} 项。接着 preview 看效果、check 体检，站长同意后再 publish。`);
+dataNotice();

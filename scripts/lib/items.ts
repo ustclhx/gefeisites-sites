@@ -42,14 +42,31 @@ export function withoutEngineManaged(site: Record<string, unknown>): Record<stri
   return { ...site, settings: rest };
 }
 
-export async function engineItems(domain: string): Promise<Items> {
+/** 和引擎 parsePublishAt 一样：0、"now" = 不定时 */
+const publishAt = (v: unknown) => (v === 0 || v === '0' || v === 'now' ? 0 : new Date(v as string | number).getTime());
+
+/**
+ * 页面的定时时间：写的时候叫 publish_at，引擎读回来是毫秒的 published_at，而且没定时的页面第一次发布时也会自动记上。
+ * - 和仓库写的是同一个时间：算一样，用仓库的写法；
+ * - 还没到的时间只可能是定时：带出来，仓库里没有就能看出引擎改过；
+ * - 其余是引擎自动记的首次发布时间：不带。
+ */
+export function enginePublishAt(published: unknown, local: unknown, now = Date.now()): Record<string, unknown> {
+  const at = Number(published) || 0;
+  if (local !== undefined && (publishAt(local) === at || (publishAt(local) === 0 && at <= now))) return { publish_at: local };
+  return at > now ? { publish_at: new Date(at).toISOString() } : {};
+}
+
+/** local：仓库里的条目，用来认出两边写法不同的同一个定时时间 */
+export async function engineItems(domain: string, local: Items): Promise<Items> {
   const items: Items = new Map();
   const s = await call<{ site: Record<string, unknown>; theme: { path: string }[]; pages: { path: string }[] }>('get_site', { site: domain });
   items.set('site', withoutEngineManaged(pick(s.site, SITE_FIELDS)));
   for (const f of s.theme || []) items.set(`theme:${f.path}`, await call<string>('theme_get', { site: domain, path: f.path }));
   for (const p of s.pages || []) {
     const full = await call<Record<string, unknown>>('page_get', { site: domain, path: p.path });
-    items.set(`page:${p.path}`, { meta: pick(full, PAGE_FIELDS), body: String(full.body ?? '') });
+    const mine = local.get(`page:${p.path}`) as { meta: Record<string, unknown> } | undefined;
+    items.set(`page:${p.path}`, { meta: { ...pick(full, PAGE_FIELDS), ...enginePublishAt(full.published_at, mine?.meta.publish_at) }, body: String(full.body ?? '') });
   }
   const toolList = await call<{ key: string }[] | { tools: { key: string }[] }>('site_tool_list', { site: domain });
   for (const t of Array.isArray(toolList) ? toolList : toolList.tools || []) {
@@ -147,13 +164,14 @@ function mkdirp(file: string) {
 /**
  * page_upsert 的参数。page_upsert 没传的字段保持原样，而 pick 会把 false / 空串当空值丢掉，所以要显式补回：
  * - 仓库里去掉了绑定的游戏：game_id 传空串，把引擎里的也解开；
+ * - 仓库里取消了定时（没写 publish_at）：传 "now"，已经上线过的页面引擎会保留首次发布时间；
  * - 仓库里取消了不收录（noindex 是 false 或不写）：noindex 传 false，不然引擎一直保持不收录（12-06 Neko Arcade 放开收录两次没送到引擎）。
  */
 export function pageUpsertArgs(domain: string, path: string, p: { meta: Record<string, unknown>; body: string }): Record<string, unknown> {
-  return { site: domain, path, game_id: '', ...p.meta, noindex: p.meta.noindex === true, body: p.body };
+  return { site: domain, path, game_id: '', publish_at: 'now', ...p.meta, noindex: p.meta.noindex === true, body: p.body };
 }
 
-/** 把一个条目写到引擎（只到草稿 / 预览，不发布）。返回新建游戏的 id（其余返回 undefined）。 */
+/** 把一个条目写到引擎的草稿（不发布；站点设置里 pay_paused 等少数开关存了就生效；站内数据没有草稿，走 pushData）。返回新建游戏的 id（其余返回 undefined）。 */
 export async function pushItem(domain: string, key: string, v: unknown): Promise<string | undefined> {
   if (key === 'site') {
     const s = v as Record<string, unknown>;
@@ -167,11 +185,15 @@ export async function pushItem(domain: string, key: string, v: unknown): Promise
     const r = await call<Record<string, unknown>>('game_upsert', { site: domain, ...(v as object) });
     const id = (r?.id ?? (r?.game as Record<string, unknown> | undefined)?.id) as string | undefined;
     return key.startsWith('game:new:') ? id : undefined;
-  } else if (key.startsWith('data:')) {
-    const rel = key.slice(5);
-    const i = rel.indexOf('/');
-    const d = v as { value: unknown; release_at?: unknown };
-    await call('data_put', { site: domain, collection: rel.slice(0, i), items: [{ key: rel.slice(i + 1), value: d.value, ...(d.release_at ? { release_at: d.release_at } : {}) }] });
-  }
+  } else throw new Error(`${key} 没有草稿，不能当草稿推`);
   return undefined;
+}
+
+/** 把一项站内数据写到引擎：没有草稿，正式站立刻生效，只给 push-data.ts 在确认已发布之后用。 */
+export async function pushData(domain: string, key: string, v: unknown): Promise<void> {
+  const rel = key.slice('data:'.length);
+  const i = rel.indexOf('/');
+  const d = v as { value: unknown; release_at?: unknown };
+  const r = await call<{ collection?: unknown; saved?: unknown } | null>('data_put', { site: domain, collection: rel.slice(0, i), items: [{ key: rel.slice(i + 1), value: d.value, ...(d.release_at ? { release_at: d.release_at } : {}) }] });
+  if (r?.collection !== rel.slice(0, i) || r.saved !== 1) throw new Error(`${key} 没有确认保存成功，没记成已推。引擎返回：${JSON.stringify(r)}`);
 }
