@@ -1,6 +1,7 @@
 // 发布之后推站内数据：node scripts/push-data.ts <域名> [--dry-run]
 // 站内数据（data/<集合>/<键>.json，如搜索索引、词库）在引擎里没有草稿，写进去正式站立刻生效，所以只在发布成功后推。
 // 推之前向引擎确认草稿都已发布，并逐个打开数据里链到的正式站网址；没发布、打不开、确认不了都拒绝，一项都不写。
+// 已知限制：最后一次确认完到写进去之间的极短时间里，如果有人回滚或发布，查不出来（发布由一个人控制，接受这个限制）。
 import { pushData } from './lib/items.ts';
 import { fingerprint } from './lib/layout.ts';
 import { checkPublished, closedLinks, prepare, siteLinks } from './lib/push.ts';
