@@ -153,7 +153,7 @@ export function pageUpsertArgs(domain: string, path: string, p: { meta: Record<s
   return { site: domain, path, game_id: '', ...p.meta, noindex: p.meta.noindex === true, body: p.body };
 }
 
-/** 把一个条目写到引擎（只到草稿 / 预览，不发布）。返回新建游戏的 id（其余返回 undefined）。 */
+/** 把一个条目写到引擎的草稿（不发布；站内数据没有草稿，走 pushData）。返回新建游戏的 id（其余返回 undefined）。 */
 export async function pushItem(domain: string, key: string, v: unknown): Promise<string | undefined> {
   if (key === 'site') {
     const s = v as Record<string, unknown>;
@@ -167,11 +167,14 @@ export async function pushItem(domain: string, key: string, v: unknown): Promise
     const r = await call<Record<string, unknown>>('game_upsert', { site: domain, ...(v as object) });
     const id = (r?.id ?? (r?.game as Record<string, unknown> | undefined)?.id) as string | undefined;
     return key.startsWith('game:new:') ? id : undefined;
-  } else if (key.startsWith('data:')) {
-    const rel = key.slice(5);
-    const i = rel.indexOf('/');
-    const d = v as { value: unknown; release_at?: unknown };
-    await call('data_put', { site: domain, collection: rel.slice(0, i), items: [{ key: rel.slice(i + 1), value: d.value, ...(d.release_at ? { release_at: d.release_at } : {}) }] });
-  }
+  } else throw new Error(`${key} 没有草稿，不能当草稿推`);
   return undefined;
+}
+
+/** 把一项站内数据写到引擎：没有草稿，正式站立刻生效，只给 push-data.ts 在确认已发布之后用。 */
+export async function pushData(domain: string, key: string, v: unknown): Promise<void> {
+  const rel = key.slice('data:'.length);
+  const i = rel.indexOf('/');
+  const d = v as { value: unknown; release_at?: unknown };
+  await call('data_put', { site: domain, collection: rel.slice(0, i), items: [{ key: rel.slice(i + 1), value: d.value, ...(d.release_at ? { release_at: d.release_at } : {}) }] });
 }

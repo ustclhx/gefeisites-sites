@@ -8,6 +8,7 @@
   "scripts": {
     "pull": "node scripts/pull.ts",
     "push": "node scripts/push.ts",
+    "push:data": "node scripts/push-data.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"test/**/*.test.ts\"",
     "check:secrets": "node scripts/check-secrets.ts",

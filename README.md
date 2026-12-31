@@ -11,10 +11,10 @@ sites/<域名>/
   pages/           每个页面一个 .md：开头 --- 之间是 JSON（标题、描述、类型、content…），之后是 Markdown 正文；/ 是 index.md
   tools/<key>/     在线工具：tool.json（名字、第三方库）、index.html、script.js、style.css
   games/games.json 游戏资料（地址、来源、封面）
-  data/<集合>/<键>.json  公共存储（题库、每日题）
+  data/<集合>/<键>.json  站内数据（搜索索引、题库、每日题），没有草稿，推上去正式站立刻生效
   .sync.json       上次同步时每一项的指纹，推送时靠它认出引擎里被别处改过的内容
 shared/            几个站共用的东西
-scripts/           推送和拉取脚本
+scripts/           推送草稿、推送站内数据和拉取的脚本
 ```
 
 素材（图片）用引擎的 asset_put 上传，不在仓库里同步。
@@ -23,10 +23,13 @@ scripts/           推送和拉取脚本
 
 1. `npm run pull -- <域名>`：先把引擎里的现状拉回来，`git diff` 看有没有别处（比如 SEO Agent）改过的，有就先提交。
 2. 改仓库里的文件。
-3. `npm run push -- <域名> --dry-run` 看要推哪些，再去掉 `--dry-run` 推。只写到引擎草稿，不发布。
+3. **推草稿**：`npm run push -- <域名> --dry-run` 看要推哪些，再去掉 `--dry-run` 推。只写草稿，不发布；`data/` 的改动只列出来，不推。
+   站点设置里少数开关例外（如暂停收款 `pay_paused`、暂停 AI `ai_paused`），引擎存了就生效，不等发布。
    引擎里有仓库没有的改动时脚本会停下，让你先 pull。
-4. 用引擎的 preview 看效果、check 体检，站长同意后再 publish。
-5. 提交。
+4. **体检、发布**：用引擎的 preview 看效果、check 体检，站长同意后再 publish，等到返回 `published: true`。
+5. **推站内数据**（第 3 步列出了 `data/` 改动才要）：`npm run push:data -- <域名>`，推上去正式站立刻生效。
+   脚本会先向引擎确认草稿都已发布、数据链到的页面访客打得开，没发布就拒绝。
+6. 提交。
 
 ## 引擎地址和令牌
 
